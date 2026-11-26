@@ -23,12 +23,11 @@ function resolveFFmpeg() {
 }
 
 async function renderFullVideo(videoId) {
-  const { WIDTH, HEIGHT, duration, storyboard, renderFrame } = createVideoRenderer(videoId);
+  const { WIDTH, HEIGHT, duration, storyboard, renderFrame, renderThumbnailPoster } = createVideoRenderer(videoId);
   const ffmpegBin = resolveFFmpeg();
   const audioPath = path.join(__dirname, `master_audio_video_${videoId}.m4a`);
   const outputPath = path.join(__dirname, `short_video_${videoId}.mp4`);
   const thumbJpg = path.join(__dirname, `thumbnail_video_${videoId}.jpg`);
-  const verifyPng = path.join(__dirname, `verify_s1_video_${videoId}.png`);
 
   if (!fs.existsSync(audioPath)) {
     throw new Error(`Audio file missing: ${audioPath}`);
@@ -37,11 +36,10 @@ async function renderFullVideo(videoId) {
     throw new Error(`Duration gate rejected Video #${videoId}: ${duration}s (must be 20s..59.8s for Shorts)`);
   }
 
-  // Generate thumbnail & Frame-1 verification snapshot (Rule 18)
-  const thumbCanvas = renderFrame(0.8);
-  fs.writeFileSync(thumbJpg, thumbCanvas.toBuffer('image/jpeg'));
-  fs.writeFileSync(verifyPng, thumbCanvas.toBuffer('image/png'));
-  console.log(`✓ Saved thumbnail: ${thumbJpg}`);
+  // Generate dedicated Everstoke-style 9:16 custom poster thumbnail (zero video subtitles)
+  const thumbCanvas = renderThumbnailPoster();
+  fs.writeFileSync(thumbJpg, thumbCanvas.toBuffer('image/jpeg', { quality: 92 }));
+  console.log(`✓ Saved custom poster thumbnail: ${thumbJpg}`);
 
   const FPS = 30;
   const TOTAL_FRAMES = Math.round(duration * FPS);
@@ -103,7 +101,7 @@ async function renderFullVideo(videoId) {
       if (code === 0 && fs.existsSync(outputPath)) {
         const sizeMB = (fs.statSync(outputPath).size / (1024 * 1024)).toFixed(2);
         console.log(`✅ Render complete: ${outputPath} (${sizeMB} MB, ${duration}s)\n`);
-        resolve({ outputPath, thumbJpg, verifyPng, duration, sizeMB });
+        resolve({ outputPath, thumbJpg, duration, sizeMB });
       } else {
         reject(new Error(`FFmpeg failed (code ${code}): ${stderrBuf.slice(-400)}`));
       }

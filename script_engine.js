@@ -1,14 +1,9 @@
 /**
- * script_engine.js - Script & Scene Generation Engine for Tiny Whys
- * Handles standard 8-scene structure, mascot actions, caption safety validation,
- * and saves active script for audio and rendering pipelines.
+ * script_engine.js - Script & Caption Validation Engine for Tiny Whys
+ * Provides curated scripts and 22-char/2-line caption validation for ai_story_generator.js.
  */
 
-const fs = require('fs');
-const path = require('path');
-require('dotenv').config();
-
-const { channelRules, validateCaption, validateHookScript } = require('./channel_config');
+const { validateCaption } = require('./channel_config');
 
 // Pre-scripted scenes for roadmap videos ensuring fact-checked quality & character voice
 const CURATED_SCRIPTS = {
@@ -378,74 +373,7 @@ function validateSceneCaptions(scenes) {
   return allValid;
 }
 
-/**
- * Prepare and save the active script for production
- */
-function prepareScript(videoId = 2) {
-  console.log(`\n======================================================`);
-  console.log(`📜 PREPARING SCRIPT FOR VIDEO #${videoId}`);
-  console.log(`======================================================`);
-
-  let scriptData = CURATED_SCRIPTS[videoId];
-
-  if (!scriptData) {
-    // Look up in channel_rules.json
-    const v = channelRules.video_queue.find(item => item.id === Number(videoId));
-    if (!v) {
-      throw new Error(`Video #${videoId} not found in queue or curated scripts.`);
-    }
-    console.log(`Loaded metadata from channel queue for: ${v.topic}`);
-    scriptData = {
-      topic: v.topic,
-      duration_target: 56.0,
-      science_concept: v.science_concept,
-      scenes: [] // Can be filled via AI generator
-    };
-  }
-
-  scriptData.id = Number(videoId);
-  scriptData.video_id = Number(videoId);
-
-  console.log(`Topic          : ${scriptData.topic}`);
-  console.log(`Target Duration: ${scriptData.duration_target}s (8 scenes)`);
-  console.log(`Science Concept: ${scriptData.science_concept}`);
-
-  const totalWords = scriptData.scenes.reduce((sum, s) => sum + s.text.split(/\s+/).length, 0);
-  console.log(`Total Wordcount: ${totalWords} words (~${(totalWords / 2.7).toFixed(1)}s speech at 160 WPM)`);
-
-  // Validate captions
-  const captionsValid = validateSceneCaptions(scriptData.scenes);
-  console.log(`Caption Safety : ${captionsValid ? '✅ All chunks <= 22 chars & max 2 lines' : '⚠️ Minor formatting adjustments needed'}`);
-
-  // Validate hook according to Rules 27, 28, 29 (Inverted Pyramid)
-  const hookAudit = validateHookScript(scriptData.scenes);
-  console.log(`Hook Wordcount : ${hookAudit.firstCardWords <= 8 ? '✅' : '⚠️'} ${hookAudit.firstCardWords} words in opening card (target <= 8 words)`);
-  if (hookAudit.valid) {
-    console.log(`Hook Integrity : ✅ Paradox-first & Frame 1 anomaly compliant (Zero throat-clearing)`);
-  } else {
-    console.warn(`Hook Integrity : ❌ Rule violation detected:`, hookAudit.errors);
-  }
-  if (hookAudit.warnings && hookAudit.warnings.length > 0) {
-    console.warn(`Hook Warnings  :`, hookAudit.warnings);
-  }
-
-  // Save as current_script.json for next stages (audio & renderer)
-  const scriptPath = path.join(__dirname, 'current_script.json');
-  fs.writeFileSync(scriptPath, JSON.stringify(scriptData, null, 2), 'utf8');
-  console.log(`Saved Script   : ${scriptPath}`);
-  console.log(`======================================================\n`);
-
-  return scriptData;
-}
-
-// CLI runner
-if (require.main === module) {
-  const vidArg = process.argv[2] || 2;
-  prepareScript(vidArg);
-}
-
 module.exports = {
-  prepareScript,
   createSafeCaptionChunks,
   validateSceneCaptions,
   CURATED_SCRIPTS

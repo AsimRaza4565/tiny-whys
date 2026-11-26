@@ -10,16 +10,26 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const { getNextPublishSlotISO, getRecentChannelVideos } = require('./yt_uploader');
 
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
+const RULES_PATH = path.join(__dirname, 'channel_rules.json');
+
+function loadJsonSafe(filePath, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
 
 async function runSweeper() {
   const DRY_RUN = process.argv.includes('--dry-run');
   const todayUTC = new Date().toISOString().slice(0, 10);
   const targetSlotISO = getNextPublishSlotISO(20, 30, 30);
+  const targetSlotDate = targetSlotISO.slice(0, 10);
   const targetDatePrefix = targetSlotISO.slice(0, 13);
 
   console.log('======================================================');
@@ -27,6 +37,14 @@ async function runSweeper() {
   console.log(`Check Date : ${todayUTC} | Target Slot: ${targetSlotISO} (8:30 PM PKT)`);
   console.log(`Dry Run    : ${DRY_RUN ? 'YES' : 'NO'}`);
   console.log('======================================================\n');
+
+  const state = loadJsonSafe(STATE_PATH, {});
+  const rules = loadJsonSafe(RULES_PATH, { video_queue: [] });
+
+  if (state.minScheduleDate && (todayUTC < state.minScheduleDate || targetSlotDate < state.minScheduleDate)) {
+    console.log(`✅ COVERED: Scheduled buffer covers through 27 Nov (generation resumes ${state.minScheduleDate}). Skipping heal.`);
+    return;
+  }
 
   const videos = await getRecentChannelVideos(20);
   const match = videos.find((v) =>
@@ -39,10 +57,13 @@ async function runSweeper() {
     return;
   }
 
-  let state = {};
-  try {
-    state = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
-  } catch { /* ignore */ }
+  const locallyScheduled = (rules.video_queue || []).find(
+    (v) => v.status === 'scheduled' && String(v.scheduled_slot || '').startsWith(targetDatePrefix)
+  );
+  if (locallyScheduled || String(state.lastSlotUtc || '').startsWith(targetDatePrefix)) {
+    console.log(`✅ COVERED: Local queue/state already records ${targetSlotISO} as scheduled. Skipping heal.`);
+    return;
+  }
 
   console.warn(`⚠️ MISSING SLOT: No Short found on YouTube for ${targetSlotISO} (state.lastRunDate=${state.lastRunDate}).`);
 

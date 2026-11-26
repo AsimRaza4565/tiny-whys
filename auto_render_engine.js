@@ -1138,7 +1138,57 @@ function drawCaptions(ctx, captions, t) {
 }
 
 /**
- * Factory: create a renderFrame(t) function bound to a specific video's storyboard, captions, and timings
+ * Clean poster text (remove emojis and hashtags for crisp Everstoke-style thumbnail typography)
+ */
+function stripPosterNoise(text) {
+  return String(text || '')
+    .replace(/#[\w-]+/g, '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+/**
+ * Split a hook or topic headline into 2-3 balanced poster lines with a highlighted power word
+ */
+function buildPosterHeadlineLines(storyboard) {
+  const source = stripPosterNoise(
+    storyboard.thumbHeadline ||
+    (Array.isArray(storyboard.titleLines) ? storyboard.titleLines.join(' ') : '') ||
+    storyboard.topic ||
+    'EVERYDAY SCIENCE?!'
+  );
+  const words = source.split(/\s+/).filter(Boolean);
+
+  if (words.length <= 1) {
+    return { lines: [words[0] || 'TINY WHYS', 'SCIENCE?!'], highlightIdx: 1 };
+  }
+  if (words.length === 2) {
+    return { lines: [words[0], words[1]], highlightIdx: 1 };
+  }
+  if (words.length === 3) {
+    return { lines: [words[0], words[1], words[2]], highlightIdx: 1 };
+  }
+  if (words.length === 4) {
+    return { lines: [`${words[0]} ${words[1]}`, words[2], words[3]], highlightIdx: 1 };
+  }
+
+  // 5+ words: group smoothly into 3 tight poster lines, keeping middle focal line punchy
+  const midStart = Math.max(1, Math.floor(words.length / 2) - 1);
+  const midEnd = Math.min(words.length - 1, midStart + (words.length >= 6 ? 2 : 1));
+  return {
+    lines: [
+      words.slice(0, midStart).join(' '),
+      words.slice(midStart, midEnd).join(' '),
+      words.slice(midEnd).join(' ')
+    ],
+    highlightIdx: 1
+  };
+}
+
+/**
+ * Factory: create renderFrame(t) and Everstoke-style renderThumbnailPoster() bound to a video's data
  */
 function createVideoRenderer(videoId) {
   const sbPath = path.join(__dirname, `storyboard_video_${videoId}.json`);
@@ -1188,7 +1238,114 @@ function createVideoRenderer(videoId) {
     return canvas;
   }
 
-  return { WIDTH, HEIGHT, duration, storyboard, renderFrame };
+  /**
+   * Everstoke-style dedicated 9:16 custom poster thumbnail (no white card frame, no UI pills, no captions)
+   */
+  function renderThumbnailPoster() {
+    const canvas = createCanvas(WIDTH, HEIGHT);
+    const ctx = canvas.getContext('2d');
+
+    // 1. Deep navy vertical gradient + bright royal-blue radial spotlight behind hero artwork
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    bgGrad.addColorStop(0, '#060D21');
+    bgGrad.addColorStop(0.55, '#0B1739');
+    bgGrad.addColorStop(1, '#060D21');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const glow = ctx.createRadialGradient(WIDTH / 2, 1140, 40, WIDTH / 2, 1140, 620);
+    glow.addColorStop(0, 'rgba(37, 99, 235, 0.62)');
+    glow.addColorStop(0.5, 'rgba(29, 78, 216, 0.28)');
+    glow.addColorStop(1, 'rgba(6, 13, 33, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // 2. Top Everstoke eyebrow + gold accent divider bar
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 32px ${FONT_FAMILY}`;
+    ctx.fillStyle = BASE_PALETTE.gold;
+    ctx.fillText('EVERYDAY SCIENCE // TINY WHYS', WIDTH / 2, 165);
+    ctx.restore();
+    drawRoundedRect(ctx, WIDTH / 2 - 120, 206, 240, 14, 7, BASE_PALETTE.gold, false);
+
+    // 3. Massive 2-3 line two-tone impact headline cleanly above y=790
+    const { lines, highlightIdx } = buildPosterHeadlineLines(storyboard);
+    const sized = lines.map((line, i) => {
+      let fs = i === highlightIdx && line.length <= 8 ? 168 : 118;
+      ctx.font = `900 ${fs}px ${FONT_FAMILY}`;
+      while (ctx.measureText(line).width > 910 && fs > 52) {
+        fs -= 4;
+        ctx.font = `900 ${fs}px ${FONT_FAMILY}`;
+      }
+      return { line, fs, color: i === highlightIdx ? BASE_PALETTE.gold : '#FFFFFF' };
+    });
+
+    const lineHeights = sized.map((s) => s.fs * 1.08);
+    const totalH = lineHeights.reduce((a, b) => a + b, 0);
+    let cursorY = 265 + Math.max(10, (515 - totalH) / 2);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    for (let i = 0; i < sized.length; i++) {
+      const { line, fs, color } = sized[i];
+      const cy = cursorY + lineHeights[i] / 2;
+      ctx.font = `900 ${fs}px ${FONT_FAMILY}`;
+      ctx.shadowColor = 'rgba(4, 9, 24, 0.72)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 10;
+      ctx.lineWidth = Math.max(10, Math.round(fs * 0.13));
+      ctx.strokeStyle = '#070E24';
+      ctx.strokeText(line, WIDTH / 2, cy);
+      ctx.fillStyle = color;
+      ctx.fillText(line, WIDTH / 2, cy);
+      cursorY += lineHeights[i];
+    }
+    ctx.restore();
+
+    // 4. Focal hero flat-vector prop + amazed Sam mascot
+    const scene1Visual = storyboard.scenes?.[0]?.visual || {};
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(330, 1135, 225, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(330, 1135, 290, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 201, 60, 0.14)';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.restore();
+
+    drawVectorProp(ctx, scene1Visual.propCenter || 'molecule', 330, 1135, 310, 0.35);
+    if (scene1Visual.propAccent && scene1Visual.propAccent !== scene1Visual.propCenter) {
+      drawVectorProp(ctx, scene1Visual.propAccent, 185, 920, 145, 0.7);
+    }
+
+    drawSam(ctx, 775, 1140, 0.86, {
+      wardrobe: storyboard.wardrobe || 'casual',
+      eyeState: scene1Visual.samMood === 'happy' ? 'happy' : 'shocked',
+      handsUp: true,
+      headBob: 0
+    });
+
+    // 5. Smooth dark bottom gradient keeping bottom ~18% Shorts safe zone empty & clean
+    const bottomFade = ctx.createLinearGradient(0, 1380, 0, 1620);
+    bottomFade.addColorStop(0, 'rgba(6, 13, 33, 0)');
+    bottomFade.addColorStop(0.7, 'rgba(6, 13, 33, 0.90)');
+    bottomFade.addColorStop(1, '#060D21');
+    ctx.fillStyle = bottomFade;
+    ctx.fillRect(0, 1380, WIDTH, HEIGHT - 1380);
+
+    return canvas;
+  }
+
+  return { WIDTH, HEIGHT, duration, storyboard, renderFrame, renderThumbnailPoster };
 }
 
 module.exports = {

@@ -6,7 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
-require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const { validateHookScript } = require('./channel_config');
 const { CURATED_SCRIPTS, validateSceneCaptions } = require('./script_engine');
@@ -237,7 +237,8 @@ Return strictly valid JSON with ALL 8 scenes (scene_id 1 through 8):
   "topic": "${videoMeta.topic}",
   "wardrobe": "${videoMeta.wardrobe || (/(popcorn|bread|banana|onion|food|cook|kitchen)/i.test(videoMeta.topic) ? 'cook' : 'casual')}",
   "theme": { "bgLight": "#EFF6FF", "accent": "#2563EB", "badgeBg": "#DBEAFE", "badgeText": "#1E40AF" },
-  "titleLines": ["TWO SHORT LINES", "FOR FRAME 1 BADGE 🔬"],
+  "titleLines": ["TWO SHORT LINES", "FOR FRAME 1 BADGE"],
+  "thumbHeadline": "SHORT 3-4 WORD HOOK",
   "scenes": [
     {
       "scene_id": 1,
@@ -309,6 +310,7 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every singl
 
     const theme = sanitizeTheme(result?.theme, videoMeta.topic);
     const titleLines = normalizeTitleLines(result?.titleLines, videoMeta.topic, videoMeta.emoji);
+    const thumbHeadline = cleanVideoTitle(result?.thumbHeadline || videoMeta.title || videoMeta.topic).toUpperCase();
     const wardrobe = result?.wardrobe === 'cook' ? 'cook' : (videoMeta.wardrobe || (/(popcorn|bread|banana|onion|food|cook|kitchen)/i.test(videoMeta.topic) ? 'cook' : 'casual'));
 
     const scriptData = {
@@ -328,6 +330,7 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every singl
       wardrobe,
       theme,
       titleLines,
+      thumbHeadline,
       scenes: scenes.map((s) => ({
         scene_id: s.scene_id,
         name: s.name,

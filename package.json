@@ -1,10 +1,13 @@
 {
-  "name": "content",
+  "name": "tiny-whys",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Automated daily YouTube Shorts science explainer pipeline for Tiny Whys",
+  "main": "daily_autopilot.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "autopilot": "node daily_autopilot.js",
+    "dry-run": "node daily_autopilot.js --dry-run",
+    "sweeper": "node daily_sweeper.js",
+    "auth": "node auth_channel.js"
   },
   "keywords": [],
   "author": "",

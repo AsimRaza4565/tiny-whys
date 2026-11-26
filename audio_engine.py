@@ -295,14 +295,16 @@ def mix_master_audio(total_duration, scene_timings, vid_id=4):
         wf.setframerate(SAMPLE_RATE)
         wf.writeframes(int_samples.tobytes())
 
-    # Convert to AAC m4a
+    # Convert to AAC m4a and remove intermediate WAV
     subprocess.run([
         FFMPEG, "-y", "-i", wav_path,
         "-c:a", "aac", "-b:a", "192k",
         m4a_path
     ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    import shutil
+    if os.path.exists(wav_path):
+        os.remove(wav_path)
+
     shutil.copyfile(m4a_path, "master_audio.m4a")
 
     print(f"  ✓ Master audio saved to: {m4a_path} and master_audio.m4a ({total_duration:.2f}s)")

@@ -3,7 +3,9 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-11-26",
+  "minScheduleDate": "2026-11-28",
+  "lastRunDate": "2026-11-27",
+  "lastSlotUtc": "2026-11-27T15:30:00.000Z",
   "nextAiVideoId": 10,
   "titleHistory": [
     {
@@ -11,6 +13,12 @@
       "title": "How Soap Destroys Viruses & Germs! 🧼 #Shorts",
       "publishAt": "2026-11-26T15:30:00.000Z",
       "videoId": "C9WVDT3IEAI"
+    },
+    {
+      "id": 5,
+      "title": "Why Do You Get Goosebumps?",
+      "publishAt": "2026-11-27T15:30:00.000Z",
+      "videoId": "Qjm550TK3Rc"
     }
   ],
   "lastVideos": [
@@ -20,7 +28,13 @@
       "title": "How Soap Destroys Viruses & Germs! 🧼 #Shorts",
       "publishAt": "2026-11-26T15:30:00.000Z",
       "url": "https://youtube.com/shorts/C9WVDT3IEAI"
+    },
+    {
+      "id": 5,
+      "videoId": "Qjm550TK3Rc",
+      "title": "Why Do You Get Goosebumps?",
+      "publishAt": "2026-11-27T15:30:00.000Z",
+      "url": "https://youtube.com/shorts/Qjm550TK3Rc"
     }
-  ],
-  "lastSlotUtc": "2026-11-26T15:30:00.000Z"
+  ]
 }

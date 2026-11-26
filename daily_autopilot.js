@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const {
   getNextPublishSlotISO,
@@ -85,8 +85,13 @@ async function runAutopilot() {
   console.log(`Mode       : ${DRY_RUN ? 'DRY RUN' : NO_UPLOAD ? 'RENDER ONLY (NO UPLOAD)' : 'LIVE PRODUCTION + SCHEDULE'}`);
   console.log('======================================================\n');
 
-  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.lastRunDate === todayUTC) {
-    console.log(`✓ Already produced & scheduled today (${todayUTC}). Skipping (use --force to override).`);
+  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.minScheduleDate && todayUTC < state.minScheduleDate) {
+    console.log(`✓ Scheduled buffer covers until ${state.minScheduleDate} (today=${todayUTC}). Production resumes on ${state.minScheduleDate}.`);
+    return;
+  }
+
+  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.lastRunDate && state.lastRunDate >= todayUTC) {
+    console.log(`✓ Already produced & scheduled through ${state.lastRunDate} (today=${todayUTC}). Skipping (use --force to override).`);
     return;
   }
 
@@ -99,30 +104,50 @@ async function runAutopilot() {
     console.warn(`[YouTube] Could not fetch live list (${e.message}) — falling back to local titleHistory.`);
   }
 
+  const queueKnownTitles = (rules.video_queue || [])
+    .filter((v) => v.id <= 6 || v.status === 'scheduled' || v.status === 'completed')
+    .flatMap((v) => [v.topic, v.title])
+    .filter(Boolean);
+
   const knownTitles = [
     ...liveVideos.map((v) => v.title),
-    ...(state.titleHistory || []).map((h) => h.title || h.t || h)
+    ...(state.titleHistory || []).map((h) => h.title || h.t || h),
+    ...queueKnownTitles
   ].filter(Boolean);
 
-  // Check if today's 15:30 UTC slot already has a video scheduled live on YouTube
+  // Check if target 15:30 UTC slot already has a video scheduled on YouTube or locally
   const targetSlotISO = getNextPublishSlotISO(20, 30, 45);
+  const targetSlotDate = targetSlotISO.slice(0, 10);
   const targetDatePrefix = targetSlotISO.slice(0, 13); // YYYY-MM-DDTHH
+  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.minScheduleDate && targetSlotDate < state.minScheduleDate) {
+    console.log(`✓ Target slot ${targetSlotISO} is before resume date ${state.minScheduleDate}. Skipping.`);
+    return;
+  }
+  const locallyScheduledForSlot = (rules.video_queue || []).find(
+    (v) => v.status === 'scheduled' && String(v.scheduled_slot || '').startsWith(targetDatePrefix)
+  );
+  const stateScheduledForSlot = String(state.lastSlotUtc || '').startsWith(targetDatePrefix);
   const alreadyScheduledForSlot = liveVideos.find((v) => (v.publishAt || '').startsWith(targetDatePrefix));
-  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && alreadyScheduledForSlot) {
-    console.log(`✓ Slot ${targetSlotISO} already occupied by "${alreadyScheduledForSlot.title}" (${alreadyScheduledForSlot.id}). Updating state and exiting.`);
+  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && (alreadyScheduledForSlot || locallyScheduledForSlot || stateScheduledForSlot)) {
+    const label = alreadyScheduledForSlot
+      ? `"${alreadyScheduledForSlot.title}" (${alreadyScheduledForSlot.id})`
+      : locallyScheduledForSlot
+        ? `"${locallyScheduledForSlot.title}" (${locallyScheduledForSlot.video_id || 'local'})`
+        : state.lastSlotUtc;
+    console.log(`✓ Slot ${targetSlotISO} already occupied by ${label}. Updating state and exiting.`);
     state.lastRunDate = todayUTC;
     saveJson(STATE_PATH, state);
     return;
   }
 
-  // 2. Pick next topic from queue (starting >= 6 unless explicit --video=N) or generate fresh AI topic
+  // 2. Pick next topic from queue (starting >= 7 unless explicit --video=N) or generate fresh AI topic
   let targetVideo = null;
   if (EXPLICIT_ID) {
     targetVideo = rules.video_queue.find((v) => v.id === EXPLICIT_ID);
     if (!targetVideo) throw new Error(`Video #${EXPLICIT_ID} not found in channel_rules.json`);
   } else {
     targetVideo = rules.video_queue.find((v) => {
-      if (v.id < 6) return false; // #1-#5 already prepared/completed
+      if (v.id <= 6) return false; // #1-#6 already completed/scheduled
       if (v.status === 'scheduled' || v.status === 'completed') return false;
       if (isDuplicateTopic(v.topic, knownTitles) || isDuplicateTopic(v.title, knownTitles)) {
         return false;
@@ -202,6 +227,7 @@ async function runAutopilot() {
   // 7. Persist State & Update Queue Status
   state.lastRunDate = todayUTC;
   state.lastSlotUtc = targetSlotISO;
+  delete state.minScheduleDate;
   state.titleHistory = [
     ...(state.titleHistory || []),
     { id: targetVideo.id, title: uploadRes.title, publishAt: uploadRes.publishAt, videoId: uploadRes.videoId }
