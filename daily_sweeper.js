@@ -1,0 +1,72 @@
+/**
+ * daily_sweeper.js - Self-Healing Outcome Sweeper for Tiny Whys
+ * Modeled after Everstoke's sweeper.mjs.
+ * Checks if today's 8:30 PM PKT (15:30 UTC) slot is already scheduled on YouTube;
+ * if missing, triggers daily_autopilot.js to backfill before release time.
+ *
+ * Usage: node daily_sweeper.js [--dry-run]
+ */
+
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+require('dotenv').config();
+
+const { getNextPublishSlotISO, getRecentChannelVideos } = require('./yt_uploader');
+
+const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
+
+async function runSweeper() {
+  const DRY_RUN = process.argv.includes('--dry-run');
+  const todayUTC = new Date().toISOString().slice(0, 10);
+  const targetSlotISO = getNextPublishSlotISO(20, 30, 30);
+  const targetDatePrefix = targetSlotISO.slice(0, 13);
+
+  console.log('======================================================');
+  console.log('🛠️ TINY WHYS DAILY SWEEPER');
+  console.log(`Check Date : ${todayUTC} | Target Slot: ${targetSlotISO} (8:30 PM PKT)`);
+  console.log(`Dry Run    : ${DRY_RUN ? 'YES' : 'NO'}`);
+  console.log('======================================================\n');
+
+  const videos = await getRecentChannelVideos(20);
+  const match = videos.find((v) =>
+    (v.publishAt || '').startsWith(targetDatePrefix) ||
+    (v.privacyStatus === 'public' && (v.publishedAt || '').startsWith(todayUTC))
+  );
+
+  if (match) {
+    console.log(`✅ HEALTHY: Slot already covered by "${match.title}" (${match.id}, ${match.privacyStatus}, publishAt=${match.publishAt || 'live'}).`);
+    return;
+  }
+
+  let state = {};
+  try {
+    state = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
+  } catch { /* ignore */ }
+
+  console.warn(`⚠️ MISSING SLOT: No Short found on YouTube for ${targetSlotISO} (state.lastRunDate=${state.lastRunDate}).`);
+
+  if (DRY_RUN) {
+    console.log('Dry-run mode: would invoke `node daily_autopilot.js --force` to heal.');
+    return;
+  }
+
+  console.log('🚀 Healing missing slot via daily_autopilot.js --force...');
+  const res = spawnSync('node', ['daily_autopilot.js', '--force'], {
+    cwd: __dirname,
+    stdio: 'inherit'
+  });
+  if (res.status !== 0) {
+    throw new Error(`Heal run failed with exit code ${res.status}`);
+  }
+  console.log('✅ Heal complete!');
+}
+
+if (require.main === module) {
+  runSweeper().catch((err) => {
+    console.error('❌ Sweeper failed:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { runSweeper };

@@ -1,0 +1,461 @@
+{
+  "channel": {
+    "name": "Tiny Whys",
+    "tagline": "Everyday mysteries, explained in under a minute.",
+    "alternatives": [
+      "Quick Whys",
+      "Why Though?",
+      "Simple Whys"
+    ],
+    "niche": "Simple, well-established explanations of everyday scientific phenomena with recurring mascots and consistent format.",
+    "target_audience": "General audience (curious minds of all ages, global reach).",
+    "language_strategy": {
+      "primary": "English (global audience, higher RPM/ad rates)",
+      "secondary": "Spoken Urdu / Roman Urdu captions (large regional reach, auto-dubbing / multi-language audio track)",
+      "audio_dubbing_notes": "YouTube multi-language audio allows single video to carry multiple audio tracks (>25% watch time from secondary languages)."
+    },
+    "account_type": "Brand Account (allows channel naming, delegating manager permissions, ownership transfer without exposing personal email)."
+  },
+  "mascots": {
+    "ollie": {
+      "name": "Ollie",
+      "species": "Cartoon Onion",
+      "appearance": "Round golden-brown onion body, small green sprout on top, big friendly expressive eyes, confident smirk, tiny red boxing gloves raised in a playful 'bring it on' pose.",
+      "personality": "Smug, mischievous, playful challenger who triggers the mystery or challenges the viewer.",
+      "color_hex": {
+        "body": "#ECA842",
+        "body_shadow": "#DC932E",
+        "sprout": "#8CB369",
+        "gloves": "#E74C3C",
+        "gloves_shade": "#C0392B"
+      }
+    },
+    "sam": {
+      "name": "Sam",
+      "species": "Cartoon Cook / Curious Guide",
+      "appearance": "Friendly round-headed cartoon cook, clean white apron, turquoise/teal shirt, rosy cheeks.",
+      "personality": "Curious, thoughtful, warm explainer who figures out the science and gives the practical 'try this' tip.",
+      "color_hex": {
+        "skin": "#FDD9B5",
+        "skin_shade": "#F4C095",
+        "shirt": "#2A9D8F",
+        "apron": "#FFFFFF",
+        "apron_shade": "#E2E8F0",
+        "cheeks": "#F07167"
+      }
+    }
+  },
+  "branding_assets": {
+    "profile_picture": {
+      "dimensions": "1024x1024 (crops to 800x800 circle)",
+      "safe_margin": "15% empty margin on all sides; subject fills ~65% of frame",
+      "prompt": "Create a square 1:1 YouTube channel profile picture (1024x1024) that will be cropped into a circle.\n\nSubject: \"Ollie\", a round golden-brown cartoon onion with a small green sprout on top, big friendly eyes, a small confident smirk, and tiny red boxing gloves raised in a playful \"bring it on\" pose. Use the attached reference sheet so Ollie looks identical.\n\nStyle: clean flat-vector 2D, thick rounded dark-navy outlines (#1F2A44), solid warm-yellow background (#FFC93C) with a slightly lighter circle behind the character. One small teal question mark as an accent.\n\nComposition: Ollie centered, filling about 65% of the frame, with at least 15% empty margin on all sides. The gloves and every part of the character must sit fully inside the circular crop.\n\nRules: NO text, letters, numbers, logos or watermarks. No border. No photorealism. No extra or missing limbs, fingers or eyes. Symmetrical, clean and high contrast. It must stay recognizable at 48x48 pixels. Check carefully that nothing is cropped, distorted or misaligned."
+    },
+    "banner": {
+      "dimensions": "2048x1152 (16:9 canvas)",
+      "safe_area": "1235x338 pixels centered band",
+      "prompt": "Create a wide 16:9 YouTube channel banner at 2048x1152 pixels.\n\nSAFE AREA (strict): every important element must sit inside the central band of about 1235x338 pixels, centered in the canvas. The area outside it is background only and may be cropped on phones and TVs.\n\nStyle: clean flat-vector 2D animation style, thick rounded navy outlines (#1F2A44), cream background (#FFF4DC) with soft warm-yellow (#FFC93C), teal (#2BB3A3) and coral (#FF6F59) shapes and subtle grain.\n\nCharacters (use the attached reference sheet, identical looks):\n- \"Ollie\", the golden-brown cartoon onion with a smug face and red boxing gloves.\n- \"Sam\", the friendly round-headed cartoon cook in a white apron.\nPlace them together on the LEFT half of the safe area, looking toward the center-right. Between and above them float 4 small, evenly spaced icons: a question mark, a lightbulb, an ice cube and a popcorn kernel.\n\nKeep the RIGHT half of the safe area as clean empty cream space for text I will add later. Extend only simple, low-contrast decoration (dots, soft shapes) to the outer edges.\n\nRules: NO text or letters anywhere. No logos or watermarks. No photorealism. No cropped, distorted, overlapping or extra limbs. Everything important stays inside the safe band. Check all edges before exporting.",
+      "post_generation_text": "Tiny Whys | Everyday mysteries, explained in under a minute."
+    },
+    "character_reference_sheet": {
+      "prompt": "Create a character reference sheet on a plain cream background, in clean flat-vector 2D style with thick rounded navy outlines (#1F2A44).\nLeft: \"Ollie\", a round golden-brown cartoon onion with a small green sprout, a smug face and tiny red boxing gloves, shown front view and 3/4 view, plus 4 expressions (neutral, smug, surprised, teary eyes).\nRight: \"Sam\", a friendly round-headed cartoon cook in a white apron, same views and 4 expressions (neutral, happy, surprised, teary eyes).\nKeep both designs simple and identical across all views. No text, logos or photorealism. No extra or missing limbs. Check that nothing is cropped or misaligned."
+    }
+  },
+  "visual_style_sheet": {
+    "style": "Flat-vector 2D, thick rounded navy (#1F2A44) outlines, plain simple backgrounds, max 3 elements per scene.",
+    "palette": {
+      "cream_bg": "#FFF4DC",
+      "warm_yellow": "#FFC93C",
+      "teal": "#2BB3A3",
+      "coral": "#FF6F59",
+      "dark_navy_outline": "#1F2A44"
+    },
+    "safe_zones": {
+      "sides_margin_percent": 8,
+      "top_margin_percent": 12,
+      "bottom_margin_percent": 22
+    },
+    "captions": {
+      "font": "Bold rounded font, white with thick dark outline",
+      "max_lines": 2,
+      "max_chars_per_line": 22,
+      "position": "Inside vertical safe zone (above bottom 22% YouTube Shorts UI overlay)"
+    },
+    "voice": {
+      "style": "Natural, relaxed, human, consistent volume, conversational clarity",
+      "avoid": "Overly robotic text-to-speech cadence or nursery-rhyme childish pitch"
+    },
+    "music": {
+      "type": "Soft lo-fi or light acoustic background music",
+      "mix_level": "Well below narration voice (-18dB to -24dB ducked)",
+      "licensing": "YouTube Audio Library or 100% royalty-free owned license"
+    },
+    "in_scene_text": "Strictly NO hardcoded text inside generated video footage (captions rendered via code overlay)",
+    "rendering_guardrails": [
+      "Rule 1 (Canvas Paths): NEVER stroke multiple disjoint arcs/circles in a single ctx.beginPath(). Every eyebrow, tear, or eye outline must have its own ctx.beginPath() ... ctx.stroke() to avoid accidental connecting bridge lines across faces.",
+      "Rule 2 (Concentric Alignment): Nested or background shadow circles must share exact identical center coordinates (X0, Y0) with their inner elements.",
+      "Rule 3 (Eye Diagram Centering): Default eye diagrams must center iris and pupil strictly at (0, 0) of the sclera ellipse unless an intentional, exaggerated gaze angle is explicitly scripted.",
+      "Rule 4 (Character Staging & Occlusion): NEVER place two characters on the exact same X coordinate in the same depth plane. Maintain horizontal separation (e.g., Sam at X=360 on left, Ollie at X=680 on right) so character silhouettes never merge or look like detached limbs/handles.",
+      "Rule 5 (Tear Droplet Anatomy): Tears must be rendered as proper teardrop droplets positioned below the eyes on the cheeks, never raw circular dots placed onto pupil rims.",
+      "Rule 6 (Vignette Centering): Background framing circles must dynamically align to the vertical center of mass of the foreground group (e.g. Y=840 for cutting board scenes) to ensure balanced top, bottom, and side margins.",
+      "Rule 7 (Subtitle Topic Integrity & Isolation): Every video must load its own isolated subtitle file (captions_video_<id>.json) and run a pre-render keyword check to verify that subtitles strictly match the active video topic before any frames are piped to FFmpeg."
+    ],
+    "prompt_injection_snippet": "STYLE SHEET: Flat-vector 2D, thick rounded navy (#1F2A44) outlines, plain simple backgrounds, max 3 elements per scene. Palette: cream #FFF4DC, warm yellow #FFC93C, teal #2BB3A3, coral #FF6F59. Characters: Ollie (golden-brown onion, smug face, red boxing gloves) and Sam (round-headed cook, white apron), identical in every scene. Captions: bold rounded font, white with thick dark outline, max 2 lines, 22 characters per line, inside the safe zone (8% sides, 12% top, 22% bottom). Voice: natural, relaxed, human, consistent volume. Music: soft lo-fi, well below the voice. No text inside footage."
+  },
+  "upload_defaults": {
+    "category": "Education (YouTube Category ID: 27)",
+    "audience_setting": "Not made for kids (general audience, avoids comments being disabled and algorithmic restrictions)",
+    "comments_moderation": "Hold potentially inappropriate comments for review",
+    "playlist_title": "Everyday Science in 60 Seconds",
+    "ai_disclosure": "Label altered or synthetic content if voice sounds realistically human (YouTube Creator Studio AI Disclosure requirement)",
+    "description_template": "Why does {topic}?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts\nMade with AI-assisted animation and a human-checked script.",
+    "global_hashtags": [
+      "#TinyWhys",
+      "#Science",
+      "#Shorts",
+      "#EverydayScience",
+      "#QuickFacts"
+    ]
+  },
+  "posting_schedule": {
+    "cadence_weeks_1_to_4": "1 Short every day ONLY if each passes strict quality checks; otherwise every other day (3 to 5 per week). Quality > Quantity.",
+    "cadence_weeks_5_onwards": "Maintain best performing cadence based on Average View Duration (AVD) and completion rate. Max 1 per day.",
+    "cardinal_rule": "NEVER upload two near-identical videos on the same day. Different topic every time.",
+    "optimal_time_pkt": "9:00 PM PKT (Pakistan Standard Time, UTC+5)",
+    "optimal_time_counterparts": {
+      "us_eastern": "11:00 AM EST",
+      "uk_london": "4:00 PM GMT",
+      "notes": "Allows 2 hours indexing before peak evening consumption in US & UK. Adjust after 3-4 weeks via YouTube Studio Analytics -> Audience -> When your viewers are on YouTube."
+    },
+    "scheduling_method": "Always use YouTube Studio 'Schedule' release feature."
+  },
+  "post_upload_engagement_sop": {
+    "hour_1": "Actively reply to every comment within the first 60 minutes to trigger engagement signals.",
+    "pinned_comment": "Always pin a question comment inviting viewers to share experiences or test the 'Try This' tip.",
+    "hours_24_to_48_audit": {
+      "viewed_vs_swiped_gate": {
+        "target": ">= 60% Viewed-vs-Swiped rate across the next 3 videos.",
+        "rule": "Automating a format that holds attention compounds; automating one that leaks doesn't. Require 2 consecutive uploads to clear >= 60% Viewed-vs-Swiped before enabling fully automated pipeline execution.",
+        "audit_window": "24 to 48 hours post-upload in YouTube Studio Analytics."
+      },
+      "metric_1": "Viewed vs. Swiped Away (Minimum 60% gate, target >70%). If <60% swiped early, audit Frame 1 anomaly and first 8 words.",
+      "metric_2": "Average Percentage Viewed (APV) (Aim for >85% for Shorts). If viewers drop mid-video, trim the middle explanation.",
+      "retention_rule": "Do not delete low-performing videos early; let YouTube algorithm test audiences over 10+ uploads."
+    }
+  },
+  "monetization_policy_rules": {
+    "subscribers_needed": 1000,
+    "current_threshold_shorts": "10 million valid public Shorts views in 90 days OR 4,000 valid public long-form watch hours in 365 days",
+    "feb_2027_threshold": "20 million valid public Shorts views in 90 days OR 8,000 valid public long-form watch hours in 365 days",
+    "retention_threshold": "10 million Shorts views in 90 days required to maintain active monetization once accepted",
+    "anti_mass_production_layer": [
+      "Original fact-checked scientific script for every single video.",
+      "Recurring branded mascots (Ollie & Sam) with recognizable character dynamics.",
+      "Every video ends with an actionable, unique 'Try This' tip viewers can test at home.",
+      "Differentiated format with hand-crafted scene animations rather than generic templates."
+    ],
+    "long_term_strategy": "Use Shorts as high-velocity discovery engine; produce 4-6 min compiled long-form videos ('5 Everyday Mysteries Explained') later to harvest watch hours."
+  },
+  "quality_checklist": [
+    "1. Aspect Ratio: Strict 9:16 vertical (1080x1920).",
+    "2. Safe Zones: No critical visual elements or captions within top 12%, bottom 22%, or side 8%.",
+    "3. Caption Rules: Maximum 22 characters per line, maximum 2 lines simultaneously, clear contrast outline.",
+    "4. Voiceover Sync: Natural cadence, crisp pronunciation, no overlap with scene transitions.",
+    "5. Scientific Accuracy: Facts verified by research/scientific consensus before recording.",
+    "6. Music Volume: Lo-fi background track kept subtle (-18dB to -24dB relative to speech).",
+    "7. Total Duration: Strictly under 60 seconds (target 50-58s for maximum retention).",
+    "8. Actionable Tip: Contains a concrete 'Try This' life tip before the final hook.",
+    "9. Visual Consistency: Mascot designs strictly adhere to reference sheet color & outline rules.",
+    "10. Disjoint Path Isolation: Disjoint stroked elements (eyebrows, tears) MUST use separate beginPath() calls to prevent connecting bridge lines.",
+    "11. Concentric Ring Alignment: Nested backdrop and highlight circles MUST share identical (X, Y) centers.",
+    "12. Diagram Iris Centering: Anatomical eye close-ups must center iris/pupil at (0, 0) unless an exaggerated glance is scripted.",
+    "13. Character Staging Separation: Mascots MUST NOT share the same X axis in the same depth plane to avoid overlapping silhouettes.",
+    "14. Teardrop Anatomical Placement: Tears must be shaped as droplets on the cheeks below the eyes, never raw circles on pupils.",
+    "15. Vignette Centering Balance: Foreground groups (characters + props) must be centered within framing circles with balanced top and bottom margins.",
+    "16. Subtitle Topic Verification: Validate that subtitle text matches the video topic prior to rendering.",
+    "17. Topic-Unique Objects & Mascot Rule: Visual objects and props must be strictly tailored to the topic. Never reuse topic-specific characters (such as Ollie the Onion) in unrelated topics (such as physics, astronomy, optics). Visuals must directly explain the subject matter.",
+    "18. Title Frame & Thumbnail Rule: The video title must be prominently displayed at the upper side of the shadow circle on the first screen (Frame 0-2.8s) so that the first frame naturally serves as a high-retention Shorts thumbnail, and a dedicated thumbnail (thumbnail_video_<id>.jpg) must be generated for each video.",
+    "19. Dynamic Bespoke Backgrounds: Never force a generic beige shadow circle across all videos. Each topic must feature bespoke background art (e.g. split space/sky cards, full-bleed sunset gradients, physics studio layouts).",
+    "20. Context-Appropriate Wardrobe: Mascots must wear attire matching the topic. Chef hats and aprons are strictly restricted to culinary/cooking videos. Science, physics, and nature topics must use casual explorer clothing (hoodies, casual jackets, regular hair).",
+    "21. Auto-Padded Text Containers: All pill badges and cards must dynamically compute width based on text width + a minimum of 48px padding on both sides to prevent text from touching or spilling past container borders.",
+    "22. Upright Typography in Rotated Objects: Text labels inside rotating elements (such as gas molecules or planets) must maintain 0-degree upright rotation so chemical formulas remain strictly readable.",
+    "23. Realistic Prop & Equipment Rigging: Scientific instruments like telescopes must be properly mounted on sturdy stands (such as tripods) or realistically held with rigged hands, never floating unanchored or intersecting faces.",
+    "24. Tag Stacking Strategy: Never delete or replace the channel default tags (Tiny Whys, science explained, everyday science, why questions, educational shorts). Always append topic-specific tags to them, combining brand authority with topic relevance within the 500-character limit.",
+    "25. Mathematical Container Centering & Clearance Rule: Every visual element, badge, and mascot must maintain at least 35px calculated clearance from parent card borders and rounded corners. Central diagrams (molecules, particles, icons) must be placed at the exact mathematical midpoint between top and bottom container labels ((topLabelBottom + bottomLabelTop) / 2). Connecting badges placed in the gap between adjacent containers must be strictly narrower than the gap space to prevent border overlap.",
+    "26. Subscribe Button & Call-to-Action Non-Occlusion Rule: The YouTube Subscribe button and CTA badges must NEVER be placed on top of or overlapping character bodies, faces, or props. Staging must position the characters in the upper or mid-frame, with the subscribe button cleanly anchored at the bottom of all visual content above the caption safe zone, with at least 50px clearance from all characters.",
+    "27. Anomaly Visible in Frame 1 Rule: The visual paradox or physical anomaly must be actively occurring on Frame 1 (0.0s). Zero character walk-ins, generic greetings, ambient scene-setting, or delayed reveals. The viewer must see the impossible or surprising event the instant the video appears on screen.",
+    "28. Hook Caption Density Rule (<= 8 Words): The opening caption card displayed during seconds 0–2 must contain 8 words or fewer (while respecting <= 22 chars/line, max 2 lines). Hook cards must be instantly readable in a single glance before the viewer can swipe.",
+    "29. Paradox-First / Cut Throat-Clearing Audio Rule: The very first spoken words must state the paradox, counter-intuitive fact, or mystery directly. Any preamble or setup ('Have you ever wondered...', 'The secret starts with...', 'Normally, when...', 'Drop almost any...') is considered throat-clearing and is strictly forbidden."
+  ],
+  "video_queue": [
+    {
+      "id": 1,
+      "topic": "Why Do Onions Make You Cry?",
+      "slug": "why-onions-make-you-cry",
+      "status": "completed",
+      "science_concept": "Cutting onions damages plant cells, mixing sulfoxides and alliinase enzymes to form Syn-propanethial-S-oxide gas, which reacts with eye moisture to form mild sulfuric acid.",
+      "try_this_tip": "Chill the onion in the fridge for 30 minutes before chopping to slow down enzyme reactions.",
+      "title": "Why Do Onions Make You Cry? 🧅 #Shorts",
+      "title_alternatives": [
+        "The Science Behind Onion Tears! 🧅 #Shorts",
+        "Why Onions Fight Back When You Chop Them! 🧅 #Shorts"
+      ],
+      "description": "Why does cutting an onion make you cry?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #FoodScience #OnionHack\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Did you ever try chilling your onion in the fridge before chopping? Did it stop the tears? 👇🧅",
+      "tags": [
+        "why do onions make you cry",
+        "onion tears science",
+        "kitchen hacks",
+        "food science",
+        "tiny whys",
+        "shorts",
+        "everyday science",
+        "cooking tips",
+        "chemistry facts"
+      ],
+      "mascot_roles": "Ollie puts on boxing gloves to defend his cells; Sam weeps while cutting, then solves it with the fridge trick."
+    },
+    {
+      "id": 2,
+      "topic": "Why is the Sky Blue?",
+      "slug": "why-is-the-sky-blue",
+      "status": "rendered",
+      "science_concept": "Rayleigh Scattering: Sunlight is made of all colors, but blue light travels as smaller, shorter waves and gets scattered in all directions by atmospheric gas molecules much more than red light.",
+      "try_this_tip": "Look at the sky during sunset — because sunlight travels through much more atmosphere, the blue scatters away, leaving brilliant reds and oranges!",
+      "title": "Why Is The Sky Actually Blue? ☀️ #Shorts",
+      "title_alternatives": [
+        "The Real Reason The Sky Is Blue! 🌤️ #Shorts",
+        "Why Isn't The Sky Violet? Everyday Science! 🌈 #Shorts"
+      ],
+      "description": "Why is the sky blue instead of any other color?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #SpaceFacts #Physics\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Did you know the sky actually scatters violet light even more than blue? Guess why we don't see it violet! 👇👀",
+      "tags": [
+        "why is the sky blue",
+        "rayleigh scattering",
+        "physics facts",
+        "sky science",
+        "sunlight spectrum",
+        "tiny whys",
+        "shorts",
+        "everyday science",
+        "curiosity"
+      ],
+      "mascot_roles": "Ollie shines a flashlight prism, Sam watches blue waves bounce off air molecules like pinballs.",
+      "video_file": "sky_blue_explainer_shorts_57s.mp4",
+      "thumbnail_file": "thumbnail_video_2.jpg"
+    },
+    {
+      "id": 3,
+      "topic": "Why Does Ice Float?",
+      "slug": "why-does-ice-float",
+      "status": "rendered",
+      "science_concept": "Hydrogen bonding causes water molecules to align into a hexagonal crystal lattice as it freezes, creating extra space between molecules. This makes solid ice ~9% less dense than liquid water.",
+      "try_this_tip": "Drop an ice cube into regular water (it floats), then test it in rubbing alcohol (it sinks, because alcohol is less dense than ice)!",
+      "title": "Why Does Ice Float On Water? 🧊 #Shorts",
+      "title_alternatives": [
+        "Why Solid Water Doesn't Sink! ❄️ #Shorts",
+        "The Weird Physics of Ice Cubes! 🧊 #Shorts"
+      ],
+      "description": "Why does solid ice float on liquid water when most solids sink?\nHere's the simple science behind hydrogen bonding and density in under a minute!\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #Chemistry #Physics\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "If ice sank like other solids, oceans and lakes would freeze solid from the bottom up! Did you know that? 👇🧊",
+      "tags": [
+        "Tiny Whys",
+        "science explained",
+        "everyday science",
+        "why questions",
+        "educational shorts",
+        "why does ice float",
+        "water density",
+        "hydrogen bonds",
+        "ice physics",
+        "chemistry facts",
+        "why does ice float on water",
+        "density anomaly",
+        "science experiment",
+        "shorts"
+      ],
+      "mascot_roles": "Sam in a cozy winter jacket demonstrates why ice floats while heavy solids sink, revealing the open hexagonal crystal lattice cage.",
+      "video_file": "ice_float_explainer_shorts_58s.mp4",
+      "thumbnail_file": "thumbnail_video_3.jpg"
+    },
+    {
+      "id": 4,
+      "topic": "Why Does Popcorn Pop?",
+      "slug": "why-does-popcorn-pop",
+      "status": "rendered",
+      "hook_framework": "Inverted Pyramid (Frame 1 anomaly: Popcorn mid-pop frozen in air with steam burst; Hook caption: 'Every kernel hides a tiny bomb.' - 6 words)",
+      "opening_speech": "Every kernel hides a tiny bomb! The bomb is water. And popcorn is the only food that turns itself inside out.",
+      "science_concept": "Each popcorn kernel contains a droplet of water surrounded by hard starch and pericarp shell. Heating turns water to pressurized steam; at 180°C (~356°F) and 135 psi, the hull bursts and inside-out starch foams and instantly cools.",
+      "try_this_tip": "If popcorn kernels are too old and dried out, soak them in water for 10 minutes and pat dry before popping to restore the inner moisture!",
+      "title": "Why Does Popcorn Actually Pop? 🍿 #Shorts",
+      "title_alternatives": [
+        "How a Popcorn Kernel Explodes! 🍿 #Shorts",
+        "The Secret Pressure Bomb Inside Popcorn! 💥 #Shorts"
+      ],
+      "description": "Why does popcorn explode into fluffy snacks while sweetcorn doesn't?\nHere's the simple science of trapped steam and pressure in under a minute!\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #FoodScience #SnackFacts\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Have you ever gotten unpopped kernels at the bottom of the bowl? Now you know they were just out of water! 🍿👇",
+      "tags": [
+        "Tiny Whys",
+        "science explained",
+        "everyday science",
+        "why questions",
+        "educational shorts",
+        "why does popcorn pop",
+        "popcorn science",
+        "food chemistry",
+        "steam pressure",
+        "how popcorn works",
+        "kitchen science",
+        "popcorn hack",
+        "shorts",
+        "fun science"
+      ],
+      "mascot_roles": "Frame 1 opens on a golden kernel exploding into white fluff frozen mid-air, with Sam startled. Ollie diagrams the trapped water droplet bursting under 135 psi steam pressure.",
+      "video_file": "popcorn_explainer_shorts_58s.mp4",
+      "thumbnail_file": "thumbnail_video_4.jpg",
+      "scheduled_slot": "2026-11-24T15:30:00.000Z (8:30 PM PKT today)"
+    },
+    {
+      "id": 5,
+      "topic": "Why Do We Get Goosebumps?",
+      "slug": "why-do-we-get-goosebumps",
+      "status": "rendered",
+      "hook_framework": "Inverted Pyramid (Frame 1 anomaly: Macro goosebumps popping up on skin with hair standing; Hook caption: 'Your body still thinks you're a wolf.' - 7 words)",
+      "opening_speech": "Your body still thinks you're a wolf! When you get cold or scared, your brain tries to raise thick fur you don't even have.",
+      "science_concept": "Vestigial reflex (piloerection): Arrector pili muscles contract when cold or experiencing intense emotion, pulling hair follicles upright. In furry ancestors, this trapped warm air and made them look bigger to predators.",
+      "try_this_tip": "Listen to your favorite emotional song with headphones on in a quiet dark room — notice how music alone can trigger instant goosebumps via dopamine release!",
+      "title": "Why Do You Get Goosebumps? 🥶 #Shorts",
+      "title_alternatives": [
+        "Your Body Still Thinks You're a Wolf! 🐺 #Shorts",
+        "The Ancient Survival Secret of Goosebumps! 🥶 #Shorts"
+      ],
+      "description": "Your body still thinks you're a wolf!\nWhy does your skin break into tiny goosebumps when you're cold, scared, or listening to great music? Here's the simple evolution answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #HumanBody #Biology\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Do you get goosebumps more from the cold or from epic music chills? Let me know below! 👇🎶",
+      "tags": [
+        "Tiny Whys",
+        "science explained",
+        "everyday science",
+        "why questions",
+        "educational shorts",
+        "why do we get goosebumps",
+        "goosebumps science",
+        "piloerection",
+        "arrector pili",
+        "human body facts",
+        "evolution science",
+        "biology shorts",
+        "shorts"
+      ],
+      "mascot_roles": "Frame 1 opens macro on goosebumps snapping upright on skin while a ghostly wolf silhouette howls. Sam shivers in casual teal hoodie as tiny arrector pili muscles contract.",
+      "video_file": "goosebumps_explainer_shorts_58s.mp4",
+      "thumbnail_file": "thumbnail_video_5.jpg",
+      "scheduled_slot": "2026-11-26T15:30:00.000Z (8:30 PM PKT today)"
+    },
+    {
+      "id": 6,
+      "topic": "Why Does Soap Kill Germs?",
+      "slug": "why-does-soap-kill-germs",
+      "status": "planned",
+      "hook_framework": "Inverted Pyramid (Frame 1 anomaly: Microscopic germs violently pried off skin cell; Hook caption: 'Soap doesn't kill germs.' - 4 words)",
+      "opening_speech": "Soap doesn't kill germs. It bullies them off your hands.",
+      "science_concept": "Soap molecules are hybrid (amphiphilic): hydrophilic head bonds with water, lipophilic tail bonds with oils and fats. Bacteria and viruses have fatty lipid bilayer membranes. Soap pinches in, rips the membrane apart, and washes the fragments away.",
+      "try_this_tip": "Pepper water trick: Sprinkle black pepper onto a bowl of water, touch a drop of soap on your finger to the center, and watch the pepper violently flee as surface tension breaks!",
+      "title": "How Soap Destroys Viruses & Germs! 🧼 #Shorts",
+      "title_alternatives": [
+        "Why Soap Is Deadlier Than Hand Sanitizer! 🧼 #Shorts",
+        "The Chemistry of How Soap Rips Germs Apart! 🦠 #Shorts"
+      ],
+      "description": "Why is simple soap and water one of humanity's most powerful weapons against germs?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #Biology #HealthTips\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Have you tried the pepper-and-soap surface tension experiment at home? It's magic! 👇🧼",
+      "tags": [
+        "how soap works",
+        "why soap kills germs",
+        "handwashing science",
+        "chemistry of soap",
+        "lipid bilayer",
+        "tiny whys",
+        "shorts",
+        "everyday science"
+      ],
+      "mascot_roles": "Frame 1 opens on sneering germs being pried and lifted off a skin cell by soap molecules. Sam rinses them away while Ollie explains the bully mechanism."
+    },
+    {
+      "id": 7,
+      "topic": "Why Do Bananas Turn Brown?",
+      "slug": "why-do-bananas-turn-brown",
+      "status": "planned",
+      "science_concept": "Ethylene gas and Polyphenol Oxidase (PPO): Bananas release ethylene hormone to ripen. Once skin cells break or age, oxygen reacts with phenolic compounds via PPO enzyme to create melanin pigments.",
+      "try_this_tip": "Wrap the banana stem tightly in plastic wrap or foil — it stops ethylene gas from escaping down the fruit, keeping bananas fresh days longer!",
+      "title": "Why Do Bananas Turn Brown So Fast? 🍌 #Shorts",
+      "title_alternatives": [
+        "The Easy Trick To Stop Bananas Turning Brown! 🍌 #Shorts",
+        "Why Bananas Bruise Themselves! 🍌 #Shorts"
+      ],
+      "description": "Why do yellow bananas turn brown and spotty in just a couple of days?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #FoodHacks #KitchenScience\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Wrapping the stems in foil really works! Try it on your next bunch and tell me if it saved them! 👇🍌",
+      "tags": [
+        "why bananas turn brown",
+        "ethylene gas",
+        "food preservation",
+        "kitchen hacks",
+        "banana science",
+        "tiny whys",
+        "shorts",
+        "everyday science"
+      ],
+      "mascot_roles": "Sam is sad his fresh banana has polka dots; Ollie shows ethylene gas floating out of the crown stem."
+    },
+    {
+      "id": 8,
+      "topic": "Why Do We Get Dizzy When We Spin?",
+      "slug": "why-do-we-get-dizzy-when-we-spin",
+      "status": "planned",
+      "science_concept": "Inner ear vestibular system: Semicircular canals are filled with fluid (endolymph) and tiny hair cells (cupula). When you spin, fluid sloshes. When you stop suddenly, inertia keeps fluid swirling for seconds, confusing your brain into thinking you're still turning.",
+      "try_this_tip": "If you get dizzy, fix your gaze on one single stationary object directly ahead of you (like dancers do when 'spotting') to help your brain sync back up!",
+      "title": "Why Do You Get Dizzy After Spinning? 😵 #Shorts",
+      "title_alternatives": [
+        "What Spinning Does To Your Inner Ear! 🌀 #Shorts",
+        "The Dancer's Secret To Never Getting Dizzy! 🩰 #Shorts"
+      ],
+      "description": "Why does the room keep spinning even after you've come to a dead stop?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #HumanBody #BrainFacts\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Ever tried the dancer 'spotting' trick to stop dizziness? Fix your eyes on one spot! 👇🌀",
+      "tags": [
+        "why do we get dizzy",
+        "inner ear fluid",
+        "vestibular system",
+        "motion sickness",
+        "brain facts",
+        "tiny whys",
+        "shorts",
+        "human biology"
+      ],
+      "mascot_roles": "Ollie spins around on an office chair until his eyes go swirly; Sam diagrams the inner ear fluid swirling like a cup of tea."
+    },
+    {
+      "id": 9,
+      "topic": "Why Does Bread Rise?",
+      "slug": "why-does-bread-rise",
+      "status": "planned",
+      "science_concept": "Yeast fermentation and Gluten elasticity: Living yeast cells feast on sugars in flour, releasing carbon dioxide gas and ethanol. Kneading creates stretchy gluten webs that trap CO2 bubbles, inflating dough like billions of tiny balloons.",
+      "try_this_tip": "To test if your baking yeast is alive before making dough, mix it in warm water (105°F) with a pinch of sugar — if it foams after 5 minutes, it's alive!",
+      "title": "Why Does Bread Actually Rise? 🍞 #Shorts",
+      "title_alternatives": [
+        "The Tiny Living Creature That Bakes Your Bread! 🍞 #Shorts",
+        "How Yeast Blows Billions Of Dough Balloons! 🎈 #Shorts"
+      ],
+      "description": "Why does dense flour and water inflate into a soft, fluffy loaf of bread?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #BakingScience #FoodScience\nMade with AI-assisted animation and a human-checked script.",
+      "pinned_comment": "Did you know bread has billions of yeast-blown carbon dioxide pockets inside? Drop your favorite bread below! 👇🍞",
+      "tags": [
+        "why does bread rise",
+        "yeast fermentation",
+        "gluten network",
+        "baking science",
+        "fluffy bread chemistry",
+        "tiny whys",
+        "shorts",
+        "food facts"
+      ],
+      "mascot_roles": "Sam kneads stretchy dough; Ollie gets lifted into the air as the dough inflates like an edible bouncy castle."
+    }
+  ]
+}

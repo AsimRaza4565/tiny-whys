@@ -1,0 +1,37 @@
+# Secrets & OAuth tokens (NEVER commit)
+.env
+youtube_token.json
+client_secret*.json
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# Rendered media & intermediate assets
+*.mp4
+*.m4a
+*.wav
+*.mp3
+*.tmp
+audio_scenes/
+audio_scenes_v*/
+preview_frames/
+quality_check_frames/
+tts_test_dir/
+voice_test_*/
+v*_preview_*.png
+v*_verify_*.png
+audit_scene_*.png
+verify_*.png
+test_*.png
+test_cli.vtt
+thumbnail_video_*.jpg
+thumbnail_video_*.png
+captions_video_*.json
+scene_timings_video_*.json
+storyboard_video_*.json
+global_captions.json
+scene_timings.json
+current_script.json
+all_scenes_captions.json

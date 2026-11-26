@@ -1,0 +1,92 @@
+# Tiny Whys Daily Autopilot — Produces & schedules 1 Short every day for 8:30 PM PKT (15:30 UTC).
+# Mirrors Everstoke's channel-autopilot.yml pattern:
+#   - Primary trigger: cron-job.org firing repository_dispatch ("autopilot")
+#   - Backup trigger : GitHub Actions schedule cron
+#   - Manual trigger : workflow_dispatch (with optional dry_run / force / video_id)
+
+name: "🎬 Tiny Whys Daily Autopilot (8:30 PM PKT)"
+
+on:
+  repository_dispatch:
+    types: [autopilot]
+  schedule:
+    # 07:15 UTC = 12:15 PM PKT (8+ hours before 8:30 PM PKT release)
+    - cron: '15 7 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Test generation + render only, skip YouTube upload (true/false)"
+        required: false
+        default: "false"
+      force:
+        description: "Ignore daily guard and force run (true/false)"
+        required: false
+        default: "false"
+      video_id:
+        description: "Optional explicit queue ID (leave blank for auto-next)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tinywhys-autopilot
+  cancel-in-progress: false
+
+jobs:
+  produce-and-schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 🐍 Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: 📦 Install Node Dependencies
+        run: npm ci || npm install
+
+      - name: 🔊 Install FFmpeg, Fonts & Emoji Support
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core fonts-noto-color-emoji fontconfig
+          fc-cache -fv
+
+      - name: 🗣️ Install Python TTS & Audio Dependencies
+        run: python3 -m pip install --quiet -r requirements.txt
+
+      - name: 🚀 Run Tiny Whys Daily Autopilot
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YT_TOKEN_TINY_WHYS: ${{ secrets.YT_TOKEN_TINY_WHYS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
+          if [ -n "${{ inputs.video_id }}" ]; then ARGS="$ARGS --video=${{ inputs.video_id }}"; fi
+          node daily_autopilot.js $ARGS
+
+      - name: 💾 Commit Updated State & Queue
+        if: ${{ inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "tinywhys-bot"
+          git config user.email "bot@tinywhys.local"
+          git add autopilot_state.json channel_rules.json || true
+          git diff --cached --quiet || git commit -m "chore(autopilot): update daily state and queue [skip ci]"
+          git pull --rebase --autostash origin main || true
+          git push || echo "::warning::state push failed — check repo permissions"
