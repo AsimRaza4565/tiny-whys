@@ -321,7 +321,7 @@
       "id": 5,
       "topic": "Why Do We Get Goosebumps?",
       "slug": "why-do-we-get-goosebumps",
-      "status": "rendered",
+      "status": "scheduled",
       "hook_framework": "Inverted Pyramid (Frame 1 anomaly: Macro goosebumps popping up on skin with hair standing; Hook caption: 'Your body still thinks you're a wolf.' - 7 words)",
       "opening_speech": "Your body still thinks you're a wolf! When you get cold or scared, your brain tries to raise thick fur you don't even have.",
       "science_concept": "Vestigial reflex (piloerection): Arrector pili muscles contract when cold or experiencing intense emotion, pulling hair follicles upright. In furry ancestors, this trapped warm air and made them look bigger to predators.",
@@ -351,7 +351,8 @@
       "mascot_roles": "Frame 1 opens macro on goosebumps snapping upright on skin while a ghostly wolf silhouette howls. Sam shivers in casual teal hoodie as tiny arrector pili muscles contract.",
       "video_file": "goosebumps_explainer_shorts_58s.mp4",
       "thumbnail_file": "thumbnail_video_5.jpg",
-      "scheduled_slot": "2026-11-27T15:30:00.000Z (27 Nov pending Studio fix)"
+      "scheduled_slot": "2026-11-27T15:30:00.000Z (8:30 PM PKT on 27 Nov)",
+      "video_id": "Qjm550TK3Rc"
     },
     {
       "id": 6,
