@@ -3,8 +3,24 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": null,
+  "lastRunDate": "2026-11-26",
   "nextAiVideoId": 10,
-  "titleHistory": [],
-  "lastVideos": []
+  "titleHistory": [
+    {
+      "id": 6,
+      "title": "How Soap Destroys Viruses & Germs! 🧼 #Shorts",
+      "publishAt": "2026-11-26T15:30:00.000Z",
+      "videoId": "C9WVDT3IEAI"
+    }
+  ],
+  "lastVideos": [
+    {
+      "id": 6,
+      "videoId": "C9WVDT3IEAI",
+      "title": "How Soap Destroys Viruses & Germs! 🧼 #Shorts",
+      "publishAt": "2026-11-26T15:30:00.000Z",
+      "url": "https://youtube.com/shorts/C9WVDT3IEAI"
+    }
+  ],
+  "lastSlotUtc": "2026-11-26T15:30:00.000Z"
 }

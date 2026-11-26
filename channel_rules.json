@@ -355,7 +355,7 @@
       "id": 6,
       "topic": "Why Does Soap Kill Germs?",
       "slug": "why-does-soap-kill-germs",
-      "status": "planned",
+      "status": "scheduled",
       "hook_framework": "Inverted Pyramid (Frame 1 anomaly: Microscopic germs violently pried off skin cell; Hook caption: 'Soap doesn't kill germs.' - 4 words)",
       "opening_speech": "Soap doesn't kill germs. It bullies them off your hands.",
       "science_concept": "Soap molecules are hybrid (amphiphilic): hydrophilic head bonds with water, lipophilic tail bonds with oils and fats. Bacteria and viruses have fatty lipid bilayer membranes. Soap pinches in, rips the membrane apart, and washes the fragments away.",
@@ -377,7 +377,9 @@
         "shorts",
         "everyday science"
       ],
-      "mascot_roles": "Frame 1 opens on sneering germs being pried and lifted off a skin cell by soap molecules. Sam rinses them away while Ollie explains the bully mechanism."
+      "mascot_roles": "Frame 1 opens on sneering germs being pried and lifted off a skin cell by soap molecules. Sam rinses them away while Ollie explains the bully mechanism.",
+      "video_id": "C9WVDT3IEAI",
+      "scheduled_slot": "2026-11-26T15:30:00.000Z (8:30 PM PKT)"
     },
     {
       "id": 7,
