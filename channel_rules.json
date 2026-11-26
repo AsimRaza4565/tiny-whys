@@ -107,8 +107,8 @@
     "audience_setting": "Not made for kids (general audience, avoids comments being disabled and algorithmic restrictions)",
     "comments_moderation": "Hold potentially inappropriate comments for review",
     "playlist_title": "Everyday Science in 60 Seconds",
-    "ai_disclosure": "Label altered or synthetic content if voice sounds realistically human (YouTube Creator Studio AI Disclosure requirement)",
-    "description_template": "Why does {topic}?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts\nMade with AI-assisted animation and a human-checked script.",
+    "ai_disclosure": "Use YouTube Creator Studio altered-content checkbox only when applicable; never append AI-assisted footer text in descriptions.",
+    "description_template": "Why does {topic}?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts",
     "global_hashtags": [
       "#TinyWhys",
       "#Science",
@@ -185,7 +185,9 @@
     "26. Subscribe Button & Call-to-Action Non-Occlusion Rule: The YouTube Subscribe button and CTA badges must NEVER be placed on top of or overlapping character bodies, faces, or props. Staging must position the characters in the upper or mid-frame, with the subscribe button cleanly anchored at the bottom of all visual content above the caption safe zone, with at least 50px clearance from all characters.",
     "27. Anomaly Visible in Frame 1 Rule: The visual paradox or physical anomaly must be actively occurring on Frame 1 (0.0s). Zero character walk-ins, generic greetings, ambient scene-setting, or delayed reveals. The viewer must see the impossible or surprising event the instant the video appears on screen.",
     "28. Hook Caption Density Rule (<= 8 Words): The opening caption card displayed during seconds 0–2 must contain 8 words or fewer (while respecting <= 22 chars/line, max 2 lines). Hook cards must be instantly readable in a single glance before the viewer can swipe.",
-    "29. Paradox-First / Cut Throat-Clearing Audio Rule: The very first spoken words must state the paradox, counter-intuitive fact, or mystery directly. Any preamble or setup ('Have you ever wondered...', 'The secret starts with...', 'Normally, when...', 'Drop almost any...') is considered throat-clearing and is strictly forbidden."
+    "29. Paradox-First / Cut Throat-Clearing Audio Rule: The very first spoken words must state the paradox, counter-intuitive fact, or mystery directly. Any preamble or setup ('Have you ever wondered...', 'The secret starts with...', 'Normally, when...', 'Drop almost any...') is considered throat-clearing and is strictly forbidden.",
+    "30. Clean Video Title Rule: Video titles MUST NOT contain emojis or #Shorts hashtags (e.g., 'How Soap Destroys Viruses & Germs!' instead of 'How Soap Destroys Viruses & Germs! 🧼 #Shorts').",
+    "31. Clean Description Rule: Never include 'Made with AI-assisted animation and a human-checked script.' in video descriptions."
   ],
   "video_queue": [
     {
@@ -324,12 +326,12 @@
       "opening_speech": "Your body still thinks you're a wolf! When you get cold or scared, your brain tries to raise thick fur you don't even have.",
       "science_concept": "Vestigial reflex (piloerection): Arrector pili muscles contract when cold or experiencing intense emotion, pulling hair follicles upright. In furry ancestors, this trapped warm air and made them look bigger to predators.",
       "try_this_tip": "Listen to your favorite emotional song with headphones on in a quiet dark room — notice how music alone can trigger instant goosebumps via dopamine release!",
-      "title": "Why Do You Get Goosebumps? 🥶 #Shorts",
+      "title": "Why Do You Get Goosebumps?",
       "title_alternatives": [
-        "Your Body Still Thinks You're a Wolf! 🐺 #Shorts",
-        "The Ancient Survival Secret of Goosebumps! 🥶 #Shorts"
+        "Your Body Still Thinks You're a Wolf!",
+        "The Ancient Survival Secret of Goosebumps!"
       ],
-      "description": "Your body still thinks you're a wolf!\nWhy does your skin break into tiny goosebumps when you're cold, scared, or listening to great music? Here's the simple evolution answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #HumanBody #Biology\nMade with AI-assisted animation and a human-checked script.",
+      "description": "Your body still thinks you're a wolf!\nWhy does your skin break into tiny goosebumps when you're cold, scared, or listening to great music? Here's the simple evolution answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #HumanBody #Biology",
       "pinned_comment": "Do you get goosebumps more from the cold or from epic music chills? Let me know below! 👇🎶",
       "tags": [
         "Tiny Whys",
@@ -349,7 +351,7 @@
       "mascot_roles": "Frame 1 opens macro on goosebumps snapping upright on skin while a ghostly wolf silhouette howls. Sam shivers in casual teal hoodie as tiny arrector pili muscles contract.",
       "video_file": "goosebumps_explainer_shorts_58s.mp4",
       "thumbnail_file": "thumbnail_video_5.jpg",
-      "scheduled_slot": "2026-11-26T15:30:00.000Z (8:30 PM PKT today)"
+      "scheduled_slot": "2026-11-27T15:30:00.000Z (27 Nov pending Studio fix)"
     },
     {
       "id": 6,
@@ -388,12 +390,12 @@
       "status": "planned",
       "science_concept": "Ethylene gas and Polyphenol Oxidase (PPO): Bananas release ethylene hormone to ripen. Once skin cells break or age, oxygen reacts with phenolic compounds via PPO enzyme to create melanin pigments.",
       "try_this_tip": "Wrap the banana stem tightly in plastic wrap or foil — it stops ethylene gas from escaping down the fruit, keeping bananas fresh days longer!",
-      "title": "Why Do Bananas Turn Brown So Fast? 🍌 #Shorts",
+      "title": "Why Do Bananas Turn Brown So Fast?",
       "title_alternatives": [
-        "The Easy Trick To Stop Bananas Turning Brown! 🍌 #Shorts",
-        "Why Bananas Bruise Themselves! 🍌 #Shorts"
+        "The Easy Trick To Stop Bananas Turning Brown!",
+        "Why Bananas Bruise Themselves!"
       ],
-      "description": "Why do yellow bananas turn brown and spotty in just a couple of days?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #FoodHacks #KitchenScience\nMade with AI-assisted animation and a human-checked script.",
+      "description": "Why do yellow bananas turn brown and spotty in just a couple of days?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #FoodHacks #KitchenScience",
       "pinned_comment": "Wrapping the stems in foil really works! Try it on your next bunch and tell me if it saved them! 👇🍌",
       "tags": [
         "why bananas turn brown",
@@ -414,12 +416,12 @@
       "status": "planned",
       "science_concept": "Inner ear vestibular system: Semicircular canals are filled with fluid (endolymph) and tiny hair cells (cupula). When you spin, fluid sloshes. When you stop suddenly, inertia keeps fluid swirling for seconds, confusing your brain into thinking you're still turning.",
       "try_this_tip": "If you get dizzy, fix your gaze on one single stationary object directly ahead of you (like dancers do when 'spotting') to help your brain sync back up!",
-      "title": "Why Do You Get Dizzy After Spinning? 😵 #Shorts",
+      "title": "Why Do You Get Dizzy After Spinning?",
       "title_alternatives": [
-        "What Spinning Does To Your Inner Ear! 🌀 #Shorts",
-        "The Dancer's Secret To Never Getting Dizzy! 🩰 #Shorts"
+        "What Spinning Does To Your Inner Ear!",
+        "The Dancer's Secret To Never Getting Dizzy!"
       ],
-      "description": "Why does the room keep spinning even after you've come to a dead stop?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #HumanBody #BrainFacts\nMade with AI-assisted animation and a human-checked script.",
+      "description": "Why does the room keep spinning even after you've come to a dead stop?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #HumanBody #BrainFacts",
       "pinned_comment": "Ever tried the dancer 'spotting' trick to stop dizziness? Fix your eyes on one spot! 👇🌀",
       "tags": [
         "why do we get dizzy",
@@ -440,12 +442,12 @@
       "status": "planned",
       "science_concept": "Yeast fermentation and Gluten elasticity: Living yeast cells feast on sugars in flour, releasing carbon dioxide gas and ethanol. Kneading creates stretchy gluten webs that trap CO2 bubbles, inflating dough like billions of tiny balloons.",
       "try_this_tip": "To test if your baking yeast is alive before making dough, mix it in warm water (105°F) with a pinch of sugar — if it foams after 5 minutes, it's alive!",
-      "title": "Why Does Bread Actually Rise? 🍞 #Shorts",
+      "title": "Why Does Bread Actually Rise?",
       "title_alternatives": [
-        "The Tiny Living Creature That Bakes Your Bread! 🍞 #Shorts",
-        "How Yeast Blows Billions Of Dough Balloons! 🎈 #Shorts"
+        "The Tiny Living Creature That Bakes Your Bread!",
+        "How Yeast Blows Billions Of Dough Balloons!"
       ],
-      "description": "Why does dense flour and water inflate into a soft, fluffy loaf of bread?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #BakingScience #FoodScience\nMade with AI-assisted animation and a human-checked script.",
+      "description": "Why does dense flour and water inflate into a soft, fluffy loaf of bread?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #BakingScience #FoodScience",
       "pinned_comment": "Did you know bread has billions of yeast-blown carbon dioxide pockets inside? Drop your favorite bread below! 👇🍞",
       "tags": [
         "why does bread rise",

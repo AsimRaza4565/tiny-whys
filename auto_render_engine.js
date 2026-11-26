@@ -1027,8 +1027,14 @@ function renderWaveSpectrum(ctx, storyboard, scene, t) {
   drawVectorProp(ctx, v.propCenter, cx - 190, 650, 150, t);
   drawVectorProp(ctx, v.propAccent || v.rightProp, cx + 190, 650, 150, t + 1.0);
 
-  drawPillBadge(ctx, v.leftFooter || 'INPUT ENERGY ⚡', cx - 220, 965, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
-  drawPillBadge(ctx, v.rightFooter || 'REACTION! 💥', cx + 220, 965, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
+  const leftLbl = v.leftFooter || v.subBadgeLeft;
+  const rightLbl = v.rightFooter || v.subBadgeRight;
+  if (leftLbl) {
+    drawPillBadge(ctx, leftLbl, cx - 220, 965, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
+  }
+  if (rightLbl) {
+    drawPillBadge(ctx, rightLbl, cx + 220, 965, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
+  }
   drawPillBadge(ctx, v.footerBadge, cx, 1110, 860, theme.badgeBg, theme.badgeText, 26);
 }
 

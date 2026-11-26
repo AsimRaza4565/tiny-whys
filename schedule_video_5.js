@@ -1,55 +1,34 @@
 /**
  * schedule_video_5.js - Schedules Video #5 for Tiny Whys
- * Topic: "Why Do You Get Goosebumps? 🥶 #Shorts"
- * Target release: Today's slot at 8:30 PM PKT (15:30 UTC)
+ * Topic: "Why Do You Get Goosebumps?"
+ * Target release: 27 Nov 2026 at 8:30 PM PKT (2026-11-27T15:30:00.000Z)
+ * Uses yt_uploader.js uploadScheduledShort (60s processing wait + Everstoke thumbnail uploader + Rule 24/30/31).
  */
 
 const fs = require('fs');
 const path = require('path');
-const { getYouTubeClient } = require('./yt_uploader');
+const { uploadScheduledShort, stackTags, cleanVideoTitle, cleanVideoDescription } = require('./yt_uploader');
 
-// Calculates release slot for today at 8:30 PM PKT (15:30 UTC)
-function getScheduledReleaseSlotISO() {
-  const now = new Date();
-  const todaySlot = new Date(Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-    15, 30, 0, 0
-  ));
-
-  if (todaySlot.getTime() <= now.getTime()) {
-    todaySlot.setUTCDate(todaySlot.getUTCDate() + 1);
-  }
-  return todaySlot.toISOString();
+function getScheduledReleaseSlotISO(targetDate = '2026-11-27') {
+  const dateArg = process.argv.find((a) => a.startsWith('--date='));
+  const dateStr = dateArg ? dateArg.split('=')[1] : targetDate;
+  return `${dateStr}T15:30:00.000Z`;
 }
 
 async function scheduleVideo5(isDryRun = false) {
   const videoPath = path.join(__dirname, 'goosebumps_explainer_shorts_58s.mp4');
   const thumbnailPath = path.join(__dirname, 'thumbnail_video_5.jpg');
-  const publishAt = getScheduledReleaseSlotISO();
+  const publishAt = getScheduledReleaseSlotISO('2026-11-27');
 
   const metadata = {
-    title: 'Why Do You Get Goosebumps? 🥶 #Shorts',
-    titleAlternatives: [
-      'Your Body Still Thinks You\'re a Wolf! 🐺 #Shorts',
-      'The Ancient Survival Secret of Goosebumps! 🥶 #Shorts'
-    ],
-    description: `Your body still thinks you're a wolf!
+    title: cleanVideoTitle('Why Do You Get Goosebumps?'),
+    description: cleanVideoDescription(`Your body still thinks you're a wolf!
 Why does your skin break into tiny goosebumps when you're cold, scared, or listening to great music? Here's the simple evolution answer in under a minute.
 
 New everyday mystery explained on Tiny Whys.
 
-#TinyWhys #Science #Shorts #HumanBody #Biology
-Made with AI-assisted animation and a human-checked script.`,
+#TinyWhys #Science #Shorts #HumanBody #Biology`),
     tags: [
-      // Channel default tags (Brand & Niche authority - Rule 24)
-      'Tiny Whys',
-      'science explained',
-      'everyday science',
-      'why questions',
-      'educational shorts',
-      // Topic-specific tags for Video #5 (kept within 500-char limit)
       'why do we get goosebumps',
       'goosebumps science',
       'piloerection',
@@ -60,8 +39,10 @@ Made with AI-assisted animation and a human-checked script.`,
       'shorts'
     ],
     pinnedComment: "Do you get goosebumps more from the cold or from epic music chills? Let me know below! 👇🎶",
-    publishAt: publishAt
+    publishAt
   };
+
+  const finalTags = stackTags(metadata.tags);
 
   console.log('======================================================');
   console.log('📅 SCHEDULING VIDEO #5 FOR TINY WHYS');
@@ -69,108 +50,61 @@ Made with AI-assisted animation and a human-checked script.`,
   console.log(`Video File       : ${videoPath}`);
   console.log(`Thumbnail File   : ${thumbnailPath}`);
   console.log(`Title            : ${metadata.title}`);
-  console.log(`Tag Char Length  : ${metadata.tags.join(',').length}/500`);
-  console.log(`Scheduled Slot   : ${publishAt} (8:30 PM PKT today)`);
+  console.log(`Tag Char Length  : ${finalTags.join(',').length}/500`);
+  console.log(`Scheduled Slot   : ${publishAt} (8:30 PM PKT on 27 Nov)`);
   console.log(`Visibility       : Private (Scheduled)`);
   console.log(`Dry Run Mode     : ${isDryRun ? 'YES (Simulated)' : 'NO (Live Upload)'}`);
   console.log('======================================================\n');
 
+  if (!fs.existsSync(videoPath)) {
+    throw new Error(`Video file not found: ${videoPath}`);
+  }
+  if (!fs.existsSync(thumbnailPath)) {
+    throw new Error(`Thumbnail file not found: ${thumbnailPath}`);
+  }
+
   if (isDryRun) {
-    console.log('✅ DRY RUN SUCCESSFUL: Video #5 and metadata are 100% ready for upload.');
+    console.log('✅ DRY RUN SUCCESSFUL: Video #5 and metadata are 100% ready for 27 Nov.');
     return;
   }
 
-  if (!fs.existsSync(videoPath)) {
-    throw new Error(`Video file not found: ${videoPath}. Please render first!`);
-  }
+  const res = await uploadScheduledShort({
+    videoPath,
+    thumbnailPath,
+    title: metadata.title,
+    description: metadata.description,
+    tags: finalTags,
+    pinnedComment: metadata.pinnedComment,
+    publishAt
+  });
 
-  const yt = getYouTubeClient();
-
-  console.log('📤 Uploading video binary...');
-  const stats = fs.statSync(videoPath);
-  const fileSize = stats.size;
-
-  const res = await yt.videos.insert(
-    {
-      part: ['snippet', 'status'],
-      requestBody: {
-        snippet: {
-          title: metadata.title.slice(0, 100),
-          description: metadata.description.slice(0, 5000),
-          tags: metadata.tags,
-          categoryId: '27', // Education
-          defaultLanguage: 'en',
-          defaultAudioLanguage: 'en'
-        },
-        status: {
-          privacyStatus: 'private',
-          publishAt: metadata.publishAt,
-          selfDeclaredMadeForKids: false
-        }
-      },
-      media: {
-        body: fs.createReadStream(videoPath)
-      }
-    },
-    {
-      onUploadProgress: evt => {
-        const progress = ((evt.bytesRead / fileSize) * 100).toFixed(1);
-        process.stdout.write(`Upload progress: ${progress}%\r`);
-      }
+  // Mark Video #5 scheduled in channel_rules.json so daily_autopilot skips it safely
+  const rulesPath = path.join(__dirname, 'channel_rules.json');
+  try {
+    const rules = JSON.parse(fs.readFileSync(rulesPath, 'utf8'));
+    const idx = rules.video_queue.findIndex((v) => v.id === 5);
+    if (idx >= 0) {
+      rules.video_queue[idx].status = 'scheduled';
+      rules.video_queue[idx].video_id = res.videoId;
+      rules.video_queue[idx].scheduled_slot = `${publishAt} (8:30 PM PKT on 27 Nov)`;
+      fs.writeFileSync(rulesPath, JSON.stringify(rules, null, 2) + '\n', 'utf8');
     }
-  );
-
-  const videoId = res.data.id;
-  console.log(`\n✅ Video uploaded successfully! Video ID: ${videoId}`);
-  console.log(`🔗 Watch URL: https://youtube.com/shorts/${videoId}`);
-
-  if (fs.existsSync(thumbnailPath)) {
-    try {
-      console.log('🖼️ Setting custom thumbnail...');
-      await yt.thumbnails.set({
-        videoId: videoId,
-        media: {
-          body: fs.createReadStream(thumbnailPath)
-        }
-      });
-      console.log('✅ Custom thumbnail set successfully.');
-    } catch (thumbErr) {
-      console.warn('⚠️ Custom thumbnail could not be set automatically:', thumbErr.message);
-    }
-  }
-
-  if (metadata.pinnedComment) {
-    try {
-      console.log('💬 Posting pinned comment...');
-      await yt.commentThreads.insert({
-        part: ['snippet'],
-        requestBody: {
-          snippet: {
-            videoId: videoId,
-            topLevelComment: {
-              snippet: {
-                textOriginal: metadata.pinnedComment
-              }
-            }
-          }
-        }
-      });
-      console.log('✅ Pinned comment posted.');
-    } catch (commentErr) {
-      console.warn('⚠️ Could not post comment automatically:', commentErr.message);
-    }
+  } catch (e) {
+    console.warn('Could not update channel_rules.json:', e.message);
   }
 
   console.log('\n======================================================');
   console.log(`🎉 VIDEO #5 SCHEDULING COMPLETE!`);
-  console.log(`Release Time: ${publishAt} (8:30 PM PKT today)`);
+  console.log(`Short URL    : ${res.shortUrl}`);
+  console.log(`Release Time : ${publishAt} (8:30 PM PKT on 27 Nov)`);
+  console.log(`Thumbnail OK : ${res.thumbResult?.ok ? 'YES (' + res.thumbResult.method + ')' : 'NO (' + (res.thumbResult?.reason || 'unknown') + ')'}`);
   console.log('======================================================\n');
 }
 
 if (require.main === module) {
   const isDryRun = process.argv.includes('--dry-run');
-  scheduleVideo5(isDryRun).catch(err => {
-    console.error('Scheduling failed:', err);
+  scheduleVideo5(isDryRun).catch((err) => {
+    console.error('Scheduling failed:', err.message);
     process.exit(1);
   });
 }

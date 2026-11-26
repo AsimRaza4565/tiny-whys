@@ -10,6 +10,7 @@ require('dotenv').config();
 
 const { validateHookScript } = require('./channel_config');
 const { CURATED_SCRIPTS, validateSceneCaptions } = require('./script_engine');
+const { cleanVideoTitle, cleanVideoDescription } = require('./yt_uploader');
 
 const ALLOWED_PROPS = [
   'germ', 'soap_pin', 'micelle', 'hand_bubbles', 'water_drop', 'oil_drop',
@@ -163,16 +164,21 @@ Return strictly JSON:
   "emoji": "🦴",
   "science_concept": "Concise verified 1-2 sentence scientific mechanism (e.g. cavitation bubbles in synovial fluid).",
   "try_this_tip": "Concrete harmless 1-sentence home experiment or practical tip.",
-  "title": "Why Do Your Knuckles Crack? 💥 #Shorts",
-  "description": "2-sentence curiosity description + #TinyWhys #Science #Shorts hashtags + Made with AI-assisted animation and a human-checked script.",
+  "title": "Why Do Your Knuckles Crack?",
+  "description": "2-sentence curiosity description + #TinyWhys #Science #Shorts hashtags.",
   "pinned_comment": "1-sentence engaging question for viewers ending with emojis 👇",
   "tags": ["topic tag 1", "topic tag 2", "topic tag 3", "topic tag 4", "shorts"]
 }
-Note: wardrobe MUST be "cook" ONLY for food/kitchen topics, otherwise "casual".`;
+Rules:
+- "title" MUST NOT contain ANY emojis and MUST NOT contain "#Shorts" or any hashtags.
+- "description" MUST NOT contain "Made with AI-assisted animation and a human-checked script.".
+- wardrobe MUST be "cook" ONLY for food/kitchen topics, otherwise "casual".`;
 
   for (let attempt = 1; attempt <= 3; attempt++) {
     const topicObj = await callLLMJson(prompt);
     if (!topicObj?.topic || !topicObj?.title) continue;
+    topicObj.title = cleanVideoTitle(topicObj.title);
+    topicObj.description = cleanVideoDescription(topicObj.description);
     if (!isDuplicateTopic(topicObj.topic, existingTitles) && !isDuplicateTopic(topicObj.title, existingTitles)) {
       return {
         id: videoId,
@@ -252,6 +258,7 @@ Return strictly valid JSON with ALL 8 scenes (scene_id 1 through 8):
 }
 Include layout-specific fields only where used:
 - For split_vs or try_this_experiment: include leftTitle, leftProp, leftFooter, rightTitle, rightProp, rightFooter, connectorText.
+- For wave_spectrum: include leftFooter (2-3 word label under left prop) and rightFooter (2-3 word label under right prop).
 - For gauge_burst: include gaugeValue, gaugeMax, gaugeUnit.
 - For scene 8 (outro_cta): include nextTeaser ("NEXT: ...").
 Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every single one of the 8 scenes MUST have its own unique topic-accurate visual object.`;

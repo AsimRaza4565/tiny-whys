@@ -16,7 +16,9 @@ const {
   getNextPublishSlotISO,
   getRecentChannelVideos,
   uploadScheduledShort,
-  stackTags
+  stackTags,
+  cleanVideoTitle,
+  cleanVideoDescription
 } = require('./yt_uploader');
 const {
   generateNextTopic,
@@ -167,9 +169,12 @@ async function runAutopilot() {
   const renderOut = await renderFullVideo(targetVideo.id);
   console.log(`✓ Verified render: ${renderOut.outputPath} (${renderOut.duration}s, ${renderOut.sizeMB} MB)`);
 
+  const cleanTitle = cleanVideoTitle(targetVideo.title);
+  const cleanDesc = cleanVideoDescription(targetVideo.description);
+
   // 6. Final Duplicate Gate + Upload & Schedule at 8:30 PM PKT (15:30 UTC)
-  if (isDuplicateTopic(targetVideo.title, knownTitles) && !EXPLICIT_ID && !FORCE) {
-    throw new Error(`Duplicate title gate blocked upload: "${targetVideo.title}"`);
+  if (isDuplicateTopic(cleanTitle, knownTitles) && !EXPLICIT_ID && !FORCE) {
+    throw new Error(`Duplicate title gate blocked upload: "${cleanTitle}"`);
   }
 
   if (NO_UPLOAD) {
@@ -177,7 +182,7 @@ async function runAutopilot() {
     console.log(`✅ PIPELINE TEST COMPLETE (Upload Skipped)`);
     console.log(`Video     : ${renderOut.outputPath}`);
     console.log(`Thumbnail : ${renderOut.thumbJpg}`);
-    console.log(`Title     : ${targetVideo.title}`);
+    console.log(`Title     : ${cleanTitle}`);
     console.log(`Tags      : ${stackTags(targetVideo.tags).join(', ')}`);
     console.log(`TargetSlot: ${targetSlotISO} (8:30 PM PKT)`);
     console.log('======================================================\n');
@@ -187,8 +192,8 @@ async function runAutopilot() {
   const uploadRes = await uploadScheduledShort({
     videoPath: renderOut.outputPath,
     thumbnailPath: renderOut.thumbJpg,
-    title: targetVideo.title,
-    description: targetVideo.description,
+    title: cleanTitle,
+    description: cleanDesc,
     tags: targetVideo.tags || [],
     pinnedComment: targetVideo.pinned_comment,
     publishAt: targetSlotISO

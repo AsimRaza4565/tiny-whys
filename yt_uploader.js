@@ -5,6 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { Readable } = require('stream');
 const { google } = require('googleapis');
 require('dotenv').config();
 
@@ -19,6 +20,30 @@ const DEFAULT_CHANNEL_TAGS = [
   'why questions',
   'educational shorts'
 ];
+
+/**
+ * Clean video title: remove #Shorts / hashtags and all emojis (Rule 30).
+ */
+function cleanVideoTitle(title) {
+  return String(title || '')
+    .replace(/#shorts\b/gi, '')
+    .replace(/#[\w-]+/g, '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/**
+ * Clean video description: remove boilerplate AI-assisted line (Rule 31).
+ */
+function cleanVideoDescription(description) {
+  return String(description || '')
+    .split(/\r?\n/)
+    .filter((line) => !/made with ai-assisted animation/i.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
 
 /**
  * Stack topic tags onto channel default tags cleanly within YouTube's 500-char limit (Rule 24).
@@ -43,10 +68,9 @@ function stackTags(topicTags = []) {
 }
 
 /**
- * Initialize authenticated YouTube client using stored refresh token
- * Supports YOUTUBE_REFRESH_TOKEN env, YT_TOKEN_TINY_WHYS JSON env, or local youtube_token.json.
+ * Build raw OAuth2 client with stored refresh token
  */
-function getYouTubeClient() {
+function getOAuthClient() {
   if (!CLIENT_ID || !CLIENT_SECRET) {
     throw new Error('YOUTUBE_CLIENT_ID or YOUTUBE_CLIENT_SECRET missing from environment/.env');
   }
@@ -74,7 +98,15 @@ function getYouTubeClient() {
 
   const oauth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET);
   oauth2Client.setCredentials({ refresh_token: refreshToken });
-  return google.youtube({ version: 'v3', auth: oauth2Client });
+  return oauth2Client;
+}
+
+/**
+ * Initialize authenticated YouTube client using stored refresh token
+ * Supports YOUTUBE_REFRESH_TOKEN env, YT_TOKEN_TINY_WHYS JSON env, or local youtube_token.json.
+ */
+function getYouTubeClient() {
+  return google.youtube({ version: 'v3', auth: getOAuthClient() });
 }
 
 /**
@@ -106,9 +138,9 @@ function getNextPublishSlotISO(targetHourPKT = 20, targetMinutePKT = 30, minMinu
 }
 
 /**
- * Wait briefly for YouTube initial processing before setting custom thumbnail
+ * Wait for YouTube initial video processing before setting custom thumbnail (60s window like Everstoke)
  */
-async function waitForVideoProcessing(yt, videoId, maxWaitMs = 45000) {
+async function waitForVideoProcessing(yt, videoId, maxWaitMs = 60000) {
   const deadline = Date.now() + maxWaitMs;
   while (Date.now() < deadline) {
     try {
@@ -118,9 +150,71 @@ async function waitForVideoProcessing(yt, videoId, maxWaitMs = 45000) {
     } catch {
       return null;
     }
-    await new Promise((r) => setTimeout(r, 4000));
+    await new Promise((r) => setTimeout(r, 5000));
   }
   return null;
+}
+
+/**
+ * Upload custom thumbnail matching Everstoke's pattern:
+ * 1. Wait up to 60s for processingStatus !== 'processing'
+ * 2. Upload via googleapis Readable + explicit mimeType 'image/jpeg'
+ * 3. Fallback to direct REST thumbnails/set?uploadType=media (Everstoke ab-runner.mjs pattern)
+ */
+async function uploadThumbnailWithFallback(videoId, thumbnailPath) {
+  if (!thumbnailPath || !fs.existsSync(thumbnailPath)) {
+    return { ok: false, reason: 'thumbnail file missing' };
+  }
+  const oauth2Client = getOAuthClient();
+  const yt = google.youtube({ version: 'v3', auth: oauth2Client });
+  const buf = fs.readFileSync(thumbnailPath);
+
+  const procStatus = await waitForVideoProcessing(yt, videoId, 60000);
+  console.log(`🖼️ Setting custom thumbnail (processingStatus=${procStatus || 'timeout'}, ${Math.round(buf.length / 1024)} KB)...`);
+
+  try {
+    const thumbRes = await yt.thumbnails.set({
+      videoId,
+      media: {
+        mimeType: 'image/jpeg',
+        body: Readable.from(buf)
+      }
+    });
+    console.log(`✓ Custom thumbnail set (via googleapis):`, thumbRes.data?.items?.[0]?.default?.url || 'OK');
+    return { ok: true, method: 'googleapis', data: thumbRes.data };
+  } catch (err1) {
+    const msg1 = err1?.response?.data ? JSON.stringify(err1.response.data) : err1.message;
+    console.warn(`⚠ googleapis thumbnails.set attempt failed (${msg1}), trying Everstoke direct REST upload...`);
+
+    await new Promise((r) => setTimeout(r, 5000));
+    try {
+      const tokenResp = await oauth2Client.getAccessToken();
+      const accessToken = typeof tokenResp === 'string' ? tokenResp : tokenResp?.token;
+      if (!accessToken) throw new Error('Could not obtain fresh access token');
+
+      const restRes = await fetch(
+        `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(videoId)}&uploadType=media`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'image/jpeg',
+            'Content-Length': String(buf.length)
+          },
+          body: buf
+        }
+      );
+      const bodyText = await restRes.text();
+      if (!restRes.ok) {
+        throw new Error(`HTTP ${restRes.status}: ${bodyText.slice(0, 220)}`);
+      }
+      console.log(`✓ Custom thumbnail set (via direct REST)!`);
+      return { ok: true, method: 'rest', data: bodyText };
+    } catch (err2) {
+      console.warn(`⚠ Thumbnail upload FAILED for ${videoId}: ${err2.message}`);
+      return { ok: false, reason: err2.message };
+    }
+  }
 }
 
 /**
@@ -180,6 +274,8 @@ async function uploadScheduledShort(options) {
     throw new Error(`Video file not found at: ${videoPath}`);
   }
 
+  const cleanTitle = cleanVideoTitle(title);
+  const cleanDescription = cleanVideoDescription(description);
   const finalTags = stackTags(tags);
   const stats = fs.statSync(videoPath);
   const sizeMB = (stats.size / (1024 * 1024)).toFixed(2);
@@ -187,7 +283,7 @@ async function uploadScheduledShort(options) {
   console.log(`📤 UPLOADING SHORT TO YOUTUBE`);
   console.log(`======================================================`);
   console.log(`File             : ${videoPath} (${sizeMB} MB)`);
-  console.log(`Title            : ${title}`);
+  console.log(`Title            : ${cleanTitle}`);
   console.log(`Tags (${finalTags.length})        : ${finalTags.join(',').length}/500 chars`);
   console.log(`Scheduled Release: ${publishAt} (8:30 PM PKT)`);
   console.log(`Category         : Education (27) | MadeForKids: false`);
@@ -200,8 +296,8 @@ async function uploadScheduledShort(options) {
       part: ['snippet', 'status'],
       requestBody: {
         snippet: {
-          title: title.slice(0, 100),
-          description: description.slice(0, 5000),
+          title: cleanTitle.slice(0, 100),
+          description: cleanDescription.slice(0, 5000),
           tags: finalTags,
           categoryId: '27', // Education
           defaultLanguage: 'en',
@@ -231,18 +327,9 @@ async function uploadScheduledShort(options) {
   console.log(`Short URL: https://youtube.com/shorts/${videoId}`);
   console.log(`Status   : Private (Scheduled for ${publishAt})`);
 
+  let thumbResult = { ok: false, reason: 'no thumbnailPath provided' };
   if (thumbnailPath && fs.existsSync(thumbnailPath)) {
-    try {
-      await waitForVideoProcessing(yt, videoId, 20000);
-      console.log(`🖼️ Setting custom thumbnail...`);
-      await yt.thumbnails.set({
-        videoId,
-        media: { body: fs.createReadStream(thumbnailPath) }
-      });
-      console.log(`✓ Custom thumbnail set`);
-    } catch (thumbErr) {
-      console.warn(`⚠ Thumbnail upload skipped/failed:`, thumbErr.message);
-    }
+    thumbResult = await uploadThumbnailWithFallback(videoId, thumbnailPath);
   }
 
   if (pinnedComment && videoId) {
@@ -271,7 +358,8 @@ async function uploadScheduledShort(options) {
     videoId,
     shortUrl: `https://youtube.com/shorts/${videoId}`,
     publishAt,
-    title
+    title: cleanTitle,
+    thumbResult
   };
 }
 
@@ -305,7 +393,17 @@ async function testAuth() {
 
 if (require.main === module) {
   const args = process.argv.slice(2);
-  if (args.includes('--test') || args.length === 0) {
+  if (args[0] === '--set-thumb' && args[1] && args[2]) {
+    uploadThumbnailWithFallback(args[1], path.resolve(args[2]))
+      .then((r) => {
+        if (!r.ok) process.exit(1);
+        process.exit(0);
+      })
+      .catch((err) => {
+        console.error('❌ Thumbnail set failed:', err.message);
+        process.exit(1);
+      });
+  } else if (args.includes('--test') || args.length === 0) {
     testAuth()
       .then(() => process.exit(0))
       .catch((err) => {
@@ -317,10 +415,14 @@ if (require.main === module) {
 
 module.exports = {
   DEFAULT_CHANNEL_TAGS,
+  cleanVideoTitle,
+  cleanVideoDescription,
   stackTags,
+  getOAuthClient,
   getYouTubeClient,
   getNextPublishSlotISO,
   getRecentChannelVideos,
+  uploadThumbnailWithFallback,
   uploadScheduledShort,
   testAuth
 };
