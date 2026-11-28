@@ -64,6 +64,7 @@ async function runAutopilot() {
   const DRY_RUN = args.includes('--dry-run');
   const NO_UPLOAD = args.includes('--no-upload') || DRY_RUN;
   const FORCE = args.includes('--force');
+  const HEAL = args.includes('--heal');
   const videoArg = args.find((a) => a.startsWith('--video='));
   const EXPLICIT_ID = videoArg ? Number(videoArg.split('=')[1]) : null;
 
@@ -82,7 +83,7 @@ async function runAutopilot() {
   console.log('🚀 TINY WHYS DAILY AUTOPILOT');
   console.log(`Date (UTC) : ${todayUTC}`);
   console.log(`Target Slot: 8:30 PM PKT (15:30 UTC) — Everyday`);
-  console.log(`Mode       : ${DRY_RUN ? 'DRY RUN' : NO_UPLOAD ? 'RENDER ONLY (NO UPLOAD)' : 'LIVE PRODUCTION + SCHEDULE'}`);
+  console.log(`Mode       : ${DRY_RUN ? 'DRY RUN' : NO_UPLOAD ? 'RENDER ONLY (NO UPLOAD)' : HEAL ? 'SWEEPER HEAL + SCHEDULE' : 'LIVE PRODUCTION + SCHEDULE'}`);
   console.log('======================================================\n');
 
   if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.minScheduleDate && todayUTC < state.minScheduleDate) {
@@ -90,7 +91,7 @@ async function runAutopilot() {
     return;
   }
 
-  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.lastRunDate && state.lastRunDate >= todayUTC) {
+  if (!FORCE && !HEAL && !DRY_RUN && !EXPLICIT_ID && state.lastRunDate && state.lastRunDate >= todayUTC) {
     console.log(`✓ Already produced & scheduled through ${state.lastRunDate} (today=${todayUTC}). Skipping (use --force to override).`);
     return;
   }

@@ -35,7 +35,7 @@ async function callGemini(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY missing');
 
-  const models = ['gemini-3.8-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+  const models = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.8-flash'];
   let lastErr = null;
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -44,7 +44,7 @@ async function callGemini(prompt) {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(25000),
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -201,10 +201,10 @@ async function generateScriptAndStoryboard(videoMeta, nextTopicHint = 'another e
   const curatedInstruction = curated
     ? `USE THESE EXACT CURATED NARRATION SCENES FOR "scenes" (keep every "scene_id", "name", "target_sec", "text", and "mascot_action" verbatim, and generate the matching "visual" storyboard object for each scene):\n${JSON.stringify(curated.scenes, null, 2)}`
     : `WRITE ALL 8 NARRATION SCENES FOLLOWING THE INVERTED-PYRAMID RULES:
-- Total spoken wordcount across all 8 scenes MUST be between 130 and 150 words (so speech at +15% stays around 50-56s, strictly < 59s).
+- Total spoken wordcount across all 8 scenes MUST be between 95 and 135 words (so speech at +15% stays around 35-50s, punchy and strictly < 58s).
 - Scene 1 (Hook):
   * Rule 27 (Frame 1 Anomaly): Visual paradox actively happening at 0.0s. Zero walk-ins or greetings.
-  * Rule 28 (Hook Caption <= 8 words): The VERY FIRST sentence (ending in !, ?, or .) MUST be <= 8 words! Example: "Soap doesn't kill germs." or "Chili peppers trick your pain nerves!"
+  * Rule 28 (Hook Caption <= 8 words): The VERY FIRST sentence (ending in !, ?, or .) MUST be 4 to 7 words max! Example: "Soap doesn't kill germs." (4 words) or "Spinning fools your balance fluid!" (5 words).
   * Rule 29 (Paradox-First): ZERO preamble ("Have you ever wondered", "Did you know", "Normally when", "The secret starts with"). Start directly with the shock/paradox.
 - Scene 2: Wrong everyday intuition (why people assume wrong).
 - Scene 3-5: Clear step-by-step core scientific mechanism.
@@ -212,7 +212,7 @@ async function generateScriptAndStoryboard(videoMeta, nextTopicHint = 'another e
 - Scene 7: Actionable "Try This" home tip ("Try this: ...").
 - Scene 8: 1-sentence crisp recap + tease next topic ("${nextTopicHint}") + "Subscribe to find out next!"`;
 
-  const prompt = `You are directing an animated 2D flat-vector YouTube Short for "Tiny Whys".
+  const basePrompt = `You are directing an animated 2D flat-vector YouTube Short for "Tiny Whys".
 Video #${vidId}: "${videoMeta.topic}"
 Science Concept: ${videoMeta.science_concept}
 Try-This Tip: ${videoMeta.try_this_tip}
@@ -264,9 +264,26 @@ Include layout-specific fields only where used:
 - For scene 8 (outro_cta): include nextTeaser ("NEXT: ...").
 Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every single one of the 8 scenes MUST have its own unique topic-accurate visual object.`;
 
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const result = await callLLMJson(prompt);
+  let retryFeedback = '';
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const attemptPrompt = retryFeedback
+      ? `${basePrompt}\n\nPREVIOUS ATTEMPT FAILED VALIDATION:\n${retryFeedback}\nFix this exact issue strictly and output valid JSON with all 8 scenes.`
+      : basePrompt;
+
+    let result = null;
+    if (attempt >= 3 && process.env.GROQ_API_KEY) {
+      try {
+        result = await callGroq(attemptPrompt);
+      } catch (groqErr) {
+        console.warn(`[AI] Groq escalation failed (${groqErr.message}), falling back to Gemini...`);
+        result = await callLLMJson(attemptPrompt);
+      }
+    } else {
+      result = await callLLMJson(attemptPrompt);
+    }
+
     if (!Array.isArray(result?.scenes) || result.scenes.length !== 8) {
+      retryFeedback = `Expected exactly 8 scenes in "scenes" array, got ${result?.scenes?.length || 0}.`;
       console.warn(`[Story] Attempt ${attempt}: expected 8 scenes from LLM, got ${result?.scenes?.length || 0}`);
       continue;
     }
@@ -283,6 +300,7 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every singl
     }));
 
     if (scenes.length !== 8) {
+      retryFeedback = `Expected 8 scenes, got ${scenes.length}.`;
       console.warn(`[Story] Attempt ${attempt}: expected 8 scenes, got ${scenes.length}`);
       continue;
     }
@@ -292,18 +310,22 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every singl
     const totalWords = scenes.reduce((sum, s) => sum + s.text.split(/\s+/).filter(Boolean).length, 0);
 
     if (!hookAudit.valid) {
+      retryFeedback = hookAudit.errors.join(' ');
       console.warn(`[Story] Attempt ${attempt} hook rule violation:`, hookAudit.errors);
       continue;
     }
     if (!curated && hookAudit.firstCardWords > 8) {
+      retryFeedback = `Scene 1 opening sentence ("${hookAudit.firstSentence}") has ${hookAudit.firstCardWords} words. Shorten the VERY FIRST sentence (before the first period/exclamation/question mark) to 4-7 words!`;
       console.warn(`[Story] Attempt ${attempt} Rule 28 violation: ${hookAudit.firstCardWords} words in opening card`);
       continue;
     }
-    if (!curated && (totalWords < 110 || totalWords > 165)) {
-      console.warn(`[Story] Attempt ${attempt} wordcount ${totalWords} out of safe range (110-165), retrying...`);
+    if (!curated && (totalWords < 80 || totalWords > 155)) {
+      retryFeedback = `Total wordcount across all 8 scenes was ${totalWords} words. Rewrite the 8 scenes so total narration wordcount is between 95 and 135 words.`;
+      console.warn(`[Story] Attempt ${attempt} wordcount ${totalWords} out of safe range (80-155), retrying...`);
       continue;
     }
     if (!captionOk) {
+      retryFeedback = `A single word exceeded 22 characters for captions. Replace long/hyphenated words with shorter words (<= 18 chars each).`;
       console.warn(`[Story] Attempt ${attempt} had long unbreakable caption words, retrying...`);
       continue;
     }
@@ -341,7 +363,7 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every singl
     return { scriptData, storyboardData, hookAudit, totalWords };
   }
 
-  throw new Error(`Failed to generate compliant 8-scene storyboard for "${videoMeta.topic}" after 3 attempts.`);
+  throw new Error(`Failed to generate compliant 8-scene storyboard for "${videoMeta.topic}" after 4 attempts.`);
 }
 
 function sanitizeProp(propName, fallback = 'question_spark') {

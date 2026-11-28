@@ -12,7 +12,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
-const { getNextPublishSlotISO, getRecentChannelVideos } = require('./yt_uploader');
+const { getRecentChannelVideos } = require('./yt_uploader');
 
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
@@ -27,14 +27,18 @@ function loadJsonSafe(filePath, fallback) {
 
 async function runSweeper() {
   const DRY_RUN = process.argv.includes('--dry-run');
-  const todayUTC = new Date().toISOString().slice(0, 10);
-  const targetSlotISO = getNextPublishSlotISO(20, 30, 30);
-  const targetSlotDate = targetSlotISO.slice(0, 10);
+  const now = new Date();
+  const todayUTC = now.toISOString().slice(0, 10);
+  // Check strictly TODAY's 8:30 PM PKT (15:30 UTC) slot so late runs after 8:00 PM PKT
+  // never roll forward and force-trigger tomorrow's slot early.
+  const targetSlotISO = `${todayUTC}T15:30:00.000Z`;
+  const targetSlotMs = Date.parse(targetSlotISO);
+  const targetSlotDate = todayUTC;
   const targetDatePrefix = targetSlotISO.slice(0, 13);
 
   console.log('======================================================');
   console.log('🛠️ TINY WHYS DAILY SWEEPER');
-  console.log(`Check Date : ${todayUTC} | Target Slot: ${targetSlotISO} (8:30 PM PKT)`);
+  console.log(`Check Date : ${todayUTC} | Today Slot: ${targetSlotISO} (8:30 PM PKT)`);
   console.log(`Dry Run    : ${DRY_RUN ? 'YES' : 'NO'}`);
   console.log('======================================================\n');
 
@@ -53,7 +57,7 @@ async function runSweeper() {
   );
 
   if (match) {
-    console.log(`✅ HEALTHY: Slot already covered by "${match.title}" (${match.id}, ${match.privacyStatus}, publishAt=${match.publishAt || 'live'}).`);
+    console.log(`✅ HEALTHY: Today's slot already covered by "${match.title}" (${match.id}, ${match.privacyStatus}, publishAt=${match.publishAt || 'live'}).`);
     return;
   }
 
@@ -65,15 +69,20 @@ async function runSweeper() {
     return;
   }
 
-  console.warn(`⚠️ MISSING SLOT: No Short found on YouTube for ${targetSlotISO} (state.lastRunDate=${state.lastRunDate}).`);
-
-  if (DRY_RUN) {
-    console.log('Dry-run mode: would invoke `node daily_autopilot.js --force` to heal.');
+  if (now.getTime() >= targetSlotMs - 20 * 60 * 1000) {
+    console.log(`⏭️ Today's 8:30 PM PKT (${targetSlotISO}) slot has already passed or is <20m away. Skipping heal until tomorrow's autopilot.`);
     return;
   }
 
-  console.log('🚀 Healing missing slot via daily_autopilot.js --force...');
-  const res = spawnSync('node', ['daily_autopilot.js', '--force'], {
+  console.warn(`⚠️ MISSING SLOT: No Short found on YouTube for ${targetSlotISO} (state.lastRunDate=${state.lastRunDate}).`);
+
+  if (DRY_RUN) {
+    console.log('Dry-run mode: would invoke `node daily_autopilot.js --heal` to backfill today.');
+    return;
+  }
+
+  console.log('🚀 Healing missing slot via daily_autopilot.js --heal...');
+  const res = spawnSync('node', ['daily_autopilot.js', '--heal'], {
     cwd: __dirname,
     stdio: 'inherit'
   });
