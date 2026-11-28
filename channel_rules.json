@@ -388,7 +388,7 @@
       "id": 7,
       "topic": "Why Do Bananas Turn Brown?",
       "slug": "why-do-bananas-turn-brown",
-      "status": "planned",
+      "status": "scheduled",
       "science_concept": "Ethylene gas and Polyphenol Oxidase (PPO): Bananas release ethylene hormone to ripen. Once skin cells break or age, oxygen reacts with phenolic compounds via PPO enzyme to create melanin pigments.",
       "try_this_tip": "Wrap the banana stem tightly in plastic wrap or foil — it stops ethylene gas from escaping down the fruit, keeping bananas fresh days longer!",
       "title": "Why Do Bananas Turn Brown So Fast?",
@@ -408,7 +408,9 @@
         "shorts",
         "everyday science"
       ],
-      "mascot_roles": "Sam is sad his fresh banana has polka dots; Ollie shows ethylene gas floating out of the crown stem."
+      "mascot_roles": "Sam is sad his fresh banana has polka dots; Ollie shows ethylene gas floating out of the crown stem.",
+      "video_id": "fBKzb5VMQcg",
+      "scheduled_slot": "2026-11-28T15:30:00.000Z (8:30 PM PKT)"
     },
     {
       "id": 8,
