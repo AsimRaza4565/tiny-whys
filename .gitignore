@@ -21,6 +21,7 @@ preview_frames/
 quality_check_frames/
 tts_test_dir/
 voice_test_*/
+voice_samples/
 v*_preview_*.png
 v*_verify_*.png
 audit_scene_*.png

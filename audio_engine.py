@@ -6,25 +6,26 @@ boundaries, builds safe caption cards, and mixes narration with ducked lo-fi mus
 """
 
 import asyncio
+import importlib
 import json
 import os
 import re
 import shutil
 import subprocess
-import time
 import wave
 import numpy as np
 import edge_tts
 
 SAMPLE_RATE = 44100
 EDGE_VOICES = [
-    "en-US-AndrewMultilingualNeural",
-    "en-US-AndrewNeural",
-    "en-US-BrianMultilingualNeural",
+    "en-IN-NeerjaNeural",
+    "en-IN-NeerjaExpressiveNeural",
+    "en-IN-AartiNeural",
+    "en-US-JennyNeural",
 ]
-RATE = "+15%"  # Speeds speech slightly to keep total Shorts length comfortably punchy
-KOKORO_VOICE = os.environ.get("TINYWHYS_KOKORO_VOICE", "am_michael")
-KOKORO_SPEED = float(os.environ.get("TINYWHYS_KOKORO_SPEED", "1.12"))
+RATE = "+0%"  # Natural, easy-to-follow cadence chosen with girl_02_Neerja_in
+KOKORO_VOICE = os.environ.get("TINYWHYS_KOKORO_VOICE", "af_heart")
+KOKORO_SPEED = float(os.environ.get("TINYWHYS_KOKORO_SPEED", "0.96"))
 
 _KOKORO_INSTANCE = None
 
@@ -164,7 +165,7 @@ def _get_kokoro():
     global _KOKORO_INSTANCE
     if _KOKORO_INSTANCE is not None:
         return _KOKORO_INSTANCE
-    from kokoro_onnx import Kokoro
+    Kokoro = importlib.import_module("kokoro_onnx").Kokoro
     base_dir = os.path.dirname(os.path.abspath(__file__))
     for folder in [os.environ.get("KOKORO_DIR", ""), os.path.join(base_dir, "kokoro_models")]:
         if not folder:
@@ -189,7 +190,8 @@ def synthesize_scene_kokoro(text, wav_path):
     """Synthesize a single scene with local Kokoro-82M neural TTS (zero rate limits/IP blocks)."""
     k = _get_kokoro()
     clean_text = normalize_tts_text(text)
-    samples, sr = k.create(clean_text, voice=KOKORO_VOICE, speed=KOKORO_SPEED, lang="en-us")
+    lang = "en-gb" if KOKORO_VOICE.startswith("b") else "en-us"
+    samples, sr = k.create(clean_text, voice=KOKORO_VOICE, speed=KOKORO_SPEED, lang=lang)
     pcm = np.clip(samples, -1.0, 1.0)
     int_pcm = (pcm * 32767.0).astype(np.int16)
     tmp_wav = wav_path + ".tmp.wav"
@@ -207,15 +209,15 @@ def synthesize_scene_kokoro(text, wav_path):
 
 
 def synthesize_scene_gtts(text, mp3_path):
-    """Emergency fallback TTS via Google Translate TTS + FFmpeg pace match."""
-    from gtts import gTTS
+    """Emergency fallback TTS via Google Translate Indian-English female voice."""
+    gTTS = importlib.import_module("gtts").gTTS
     clean_text = normalize_tts_text(text)
     raw_mp3 = mp3_path + ".raw.mp3"
     tmp_mp3 = mp3_path + ".tmp.mp3"
-    tts = gTTS(text=clean_text, lang="en", tld="com", slow=False)
+    tts = gTTS(text=clean_text, lang="en", tld="co.in", slow=False)
     tts.save(raw_mp3)
     res = subprocess.run(
-        [FFMPEG, "-y", "-i", raw_mp3, "-filter:a", "atempo=1.12", tmp_mp3],
+        [FFMPEG, "-y", "-i", raw_mp3, "-filter:a", "atempo=1.02", tmp_mp3],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
     )
     if res.returncode == 0 and os.path.exists(tmp_mp3) and os.path.getsize(tmp_mp3) > 1000:
@@ -237,9 +239,10 @@ async def synthesize_scene_edge(text, mp3_path, sc_id):
     clean_text = normalize_tts_text(text)
     voice_plan = [
         (EDGE_VOICES[0], 0.8),
-        (EDGE_VOICES[0], 2.2),
+        (EDGE_VOICES[0], 2.0),
         (EDGE_VOICES[1], 1.5),
-        (EDGE_VOICES[2], 2.0),
+        (EDGE_VOICES[2], 1.5),
+        (EDGE_VOICES[3], 1.5),
     ]
     tmp_audio = mp3_path + ".tmp"
     last_err = None

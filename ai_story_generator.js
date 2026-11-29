@@ -193,7 +193,8 @@ async function generateScriptAndStoryboard(videoMeta, nextTopicHint = 'another e
   const curatedInstruction = curated
     ? `USE THESE EXACT CURATED NARRATION SCENES FOR "scenes" (keep every "scene_id", "name", "target_sec", "text", and "mascot_action" verbatim, and generate the matching "visual" storyboard object for each scene):\n${JSON.stringify(curated.scenes, null, 2)}`
     : `WRITE ALL 8 NARRATION SCENES FOLLOWING THE INVERTED-PYRAMID RULES:
-- Total spoken wordcount across all 8 scenes MUST be between 95 and 135 words (so speech at +15% stays around 35-50s, punchy and strictly < 58s).
+- Total spoken wordcount across all 8 scenes MUST be between 85 and 115 words (so clear +0% narration stays around 36-50s, easy to understand and strictly < 58s).
+- Language style: Use simple, everyday English words easily understood in Pakistan, India, and worldwide — short crisp sentences, zero complex academic jargon unless explained simply.
 - Scene 1 (Hook):
   * Rule 27 (Frame 1 Anomaly): Visual paradox actively happening at 0.0s. Zero walk-ins or greetings.
   * Rule 28 (Hook Caption <= 8 words): The VERY FIRST sentence (ending in !, ?, or .) MUST be 4 to 7 words max! Example: "Soap doesn't kill germs." (4 words) or "Spinning fools your balance fluid!" (5 words).
@@ -311,9 +312,9 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width and verify e
       console.warn(`[Story] Attempt ${attempt} Rule 28 violation: ${hookAudit.firstCardWords} words in opening card`);
       continue;
     }
-    if (!curated && (totalWords < 80 || totalWords > 155)) {
-      retryFeedback = `Total wordcount across all 8 scenes was ${totalWords} words. Rewrite the 8 scenes so total narration wordcount is between 95 and 135 words.`;
-      console.warn(`[Story] Attempt ${attempt} wordcount ${totalWords} out of safe range (80-155), retrying...`);
+    if (!curated && (totalWords < 70 || totalWords > 130)) {
+      retryFeedback = `Total wordcount across all 8 scenes was ${totalWords} words. Rewrite the 8 scenes so total narration wordcount is between 85 and 115 words.`;
+      console.warn(`[Story] Attempt ${attempt} wordcount ${totalWords} out of safe range (70-130), retrying...`);
       continue;
     }
     if (!captionOk) {
