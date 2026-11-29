@@ -7,7 +7,9 @@
     "autopilot": "node daily_autopilot.js",
     "dry-run": "node daily_autopilot.js --dry-run",
     "sweeper": "node daily_sweeper.js",
-    "auth": "node auth_channel.js"
+    "auth": "node auth_channel.js",
+    "check": "node visual_quality_gate.js",
+    "test": "node visual_quality_gate.js"
   },
   "keywords": [],
   "author": "",

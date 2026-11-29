@@ -26,6 +26,7 @@ const {
   isDuplicateTopic
 } = require('./ai_story_generator');
 const { renderFullVideo } = require('./auto_render_full');
+const { runStaticVisualGate, runVideoStoryboardGate } = require('./visual_quality_gate');
 
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
@@ -78,6 +79,9 @@ async function runAutopilot() {
   });
   const rules = loadJson(RULES_PATH, null);
   if (!rules) throw new Error('channel_rules.json not found');
+
+  const gateRes = runStaticVisualGate();
+  console.log(`✓ Visual & Prop Gate ready (${gateRes.propCount} verified props + Sam face checks passed).\n`);
 
   console.log('======================================================');
   console.log('🚀 TINY WHYS DAILY AUTOPILOT');
@@ -191,7 +195,10 @@ async function runAutopilot() {
     throw new Error(`audio_engine.py failed with exit code ${audioRes.status}`);
   }
 
-  // 5. Render 1080x1920 30fps MP4 + Thumbnail + Verification Frame
+  // 5. Verify generated storyboard, props & key frames before encoding & uploading
+  runVideoStoryboardGate(targetVideo.id);
+
+  // 6. Render 1080x1920 30fps MP4 + Thumbnail + Verification Frame
   const renderOut = await renderFullVideo(targetVideo.id);
   console.log(`✓ Verified render: ${renderOut.outputPath} (${renderOut.duration}s, ${renderOut.sizeMB} MB)`);
 

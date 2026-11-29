@@ -254,7 +254,7 @@ Include layout-specific fields only where used:
 - For wave_spectrum: include leftFooter (2-3 word label under left prop) and rightFooter (2-3 word label under right prop).
 - For gauge_burst: include gaugeValue, gaugeMax, gaugeUnit.
 - For scene 8 (outro_cta): include nextTeaser ("NEXT: ...").
-Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every single one of the 8 scenes MUST have its own unique topic-accurate visual object.`;
+Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every single one of the 8 scenes MUST have its own unique topic-accurate visual object from the allowed prop list — NEVER leave Scene 1 as "question_spark" or invent prop names outside the list! Use tangible physical props matching the topic (e.g. ear_spiral/dizzy_spiral for balance, bread/yeast_bubbles for baking, onion/eye for tears, bone for joints/knuckles).`;
 
   let retryFeedback = '';
   for (let attempt = 1; attempt <= 4; attempt++) {
@@ -319,6 +319,22 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every singl
     if (!captionOk) {
       retryFeedback = `A single word exceeded 22 characters for captions. Replace long/hyphenated words with shorter words (<= 18 chars each).`;
       console.warn(`[Story] Attempt ${attempt} had long unbreakable caption words, retrying...`);
+      continue;
+    }
+
+    const unknownProps = [];
+    for (const rawSc of result.scenes) {
+      const rv = rawSc?.visual || {};
+      for (const field of ['propCenter', 'leftProp', 'rightProp']) {
+        if (rv[field] && resolvePropName(rv[field], null) === null) {
+          unknownProps.push(String(rv[field]));
+        }
+      }
+    }
+    const scene1Prop = scenes[0]?.visual?.propCenter;
+    if (attempt < 4 && (unknownProps.length >= 2 || scene1Prop === 'question_spark')) {
+      retryFeedback = `Scene 1 propCenter must be a real physical prop from ALLOWED_PROPS (got "${result.scenes[0]?.visual?.propCenter || ''}") and avoid unsupported prop names (${unknownProps.slice(0, 4).join(', ') || 'none'}). Pick exact names from ALLOWED_PROPS.`;
+      console.warn(`[Story] Attempt ${attempt} weak/unsupported props (scene1=${scene1Prop}, unknown=${unknownProps.join(',')}), retrying...`);
       continue;
     }
 
