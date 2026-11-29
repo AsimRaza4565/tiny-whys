@@ -222,14 +222,21 @@ function drawSam(ctx, x, y, scale = 1.0, opts = {}) {
   ctx.lineWidth = BASE_PALETTE.strokeWidth;
   ctx.stroke();
 
-  // Cheeks (isolated paths - Rule 1)
-  ctx.fillStyle = BASE_PALETTE.cheeks;
-  ctx.beginPath();
-  ctx.arc(-60, 55, 22, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(60, 55, 22, 0, Math.PI * 2);
-  ctx.fill();
+  // Soft feathered oval blush cheeks placed naturally lower/wider on cheekbones (Rule 1)
+  for (const cx of [-76, 76]) {
+    ctx.save();
+    ctx.translate(cx, 68);
+    ctx.scale(1.65, 1.0);
+    const blush = ctx.createRadialGradient(0, 0, 1, 0, 0, 15);
+    blush.addColorStop(0, 'rgba(244, 63, 94, 0.34)');
+    blush.addColorStop(0.55, 'rgba(244, 63, 94, 0.16)');
+    blush.addColorStop(1, 'rgba(244, 63, 94, 0)');
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fillStyle = blush;
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Eyes (strictly isolated beginPath per stroke - Rule 1)
   ctx.strokeStyle = BASE_PALETTE.navyDark;
@@ -237,39 +244,49 @@ function drawSam(ctx, x, y, scale = 1.0, opts = {}) {
   ctx.lineCap = 'round';
 
   if (eyeState === 'shocked') {
-    ctx.beginPath();
-    ctx.arc(-42, 22, 22, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.stroke();
+    for (const ex of [-42, 42]) {
+      ctx.beginPath();
+      ctx.arc(ex, 24, 21, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.beginPath();
-    ctx.arc(42, 22, 22, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ex, 24, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = BASE_PALETTE.navyDark;
+      ctx.fill();
 
+      // White eye catchlight so shocked eyes match Sam's lively normal gaze
+      ctx.beginPath();
+      ctx.arc(ex - 3.5, 20.5, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      // Eyebrow clearly spaced between bangs and eye rim
+      ctx.beginPath();
+      ctx.arc(ex, -2, 18, 1.22 * Math.PI, 1.78 * Math.PI);
+      ctx.stroke();
+    }
+
+    // Expressive shocked "O" mouth with inner coral tongue
+    ctx.save();
+    ctx.translate(0, 82);
     ctx.beginPath();
-    ctx.arc(-42, 22, 9, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 14, 18, 0, 0, Math.PI * 2);
     ctx.fillStyle = BASE_PALETTE.navyDark;
     ctx.fill();
-
+    ctx.clip();
     ctx.beginPath();
-    ctx.arc(42, 22, 9, 0, Math.PI * 2);
-    ctx.fillStyle = BASE_PALETTE.navyDark;
+    ctx.ellipse(0, 14, 13, 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#FB7185';
     ctx.fill();
+    ctx.restore();
 
     ctx.beginPath();
-    ctx.arc(-42, -14, 22, 1.2 * Math.PI, 1.8 * Math.PI);
+    ctx.ellipse(0, 82, 14, 18, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = BASE_PALETTE.navyDark;
+    ctx.lineWidth = 5;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(42, -14, 22, 1.2 * Math.PI, 1.8 * Math.PI);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(0, 74, 18, 0, Math.PI * 2);
-    ctx.fillStyle = BASE_PALETTE.navyDark;
-    ctx.fill();
   } else if (eyeState === 'happy') {
     ctx.beginPath();
     ctx.arc(-42, 26, 18, 1.1 * Math.PI, 1.9 * Math.PI);
