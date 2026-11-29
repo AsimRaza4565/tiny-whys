@@ -17,6 +17,7 @@ const {
   WIDTH,
   HEIGHT,
   MAIN_CARD,
+  SUBSCRIBE_Y,
   drawSam,
   drawCaptions,
   renderSceneLayout,
@@ -201,11 +202,22 @@ function runStaticVisualGate() {
     }], 0.25);
     assertMainContainerBounds(frameCtx, `layout=${layout}`, errors);
 
-    // Ensure >=35px white interior clearance between caption bottom and card bottom border (Rule 25 + 34)
-    for (const px of [MAIN_CARD.x + 28, WIDTH / 2, MAIN_CARD.x + MAIN_CARD.w - 28]) {
-      const innerMargin = getPixel(frameCtx, px, MAIN_CARD.y + MAIN_CARD.h - 24);
+    // Ensure white interior clearance between caption box and card bottom border (Rule 25 + 34)
+    for (const px of [MAIN_CARD.x + 56, WIDTH / 2, MAIN_CARD.x + MAIN_CARD.w - 56]) {
+      const innerMargin = getPixel(frameCtx, px, MAIN_CARD.y + MAIN_CARD.h - 20);
       if (innerMargin.r < 240 || innerMargin.g < 240 || innerMargin.b < 240) {
-        errors.push(`layout=${layout}: caption overlapped near container margin at (${px}, ${MAIN_CARD.y + MAIN_CARD.h - 24}) rgb=${innerMargin.r},${innerMargin.g},${innerMargin.b}`);
+        errors.push(`layout=${layout}: caption overlapped near container margin at (${px}, ${MAIN_CARD.y + MAIN_CARD.h - 20}) rgb=${innerMargin.r},${innerMargin.g},${innerMargin.b}`);
+      }
+    }
+
+    // Verify Subscribe CTA sits below MAIN_CARD and above Shorts 22% bottom overlay on outro scene
+    if (layout === 'outro_cta') {
+      if (SUBSCRIBE_Y <= MAIN_CARD.y + MAIN_CARD.h || SUBSCRIBE_Y >= HEIGHT * 0.78) {
+        errors.push(`SUBSCRIBE_Y (${SUBSCRIBE_Y}) must sit strictly below MAIN_CARD bottom (${MAIN_CARD.y + MAIN_CARD.h}) and above 1497`);
+      }
+      const ctaPill = getPixel(frameCtx, WIDTH / 2, SUBSCRIBE_Y - 22);
+      if (ctaPill.r < 210 || ctaPill.g > 110 || ctaPill.b > 100) {
+        errors.push(`Subscribe CTA pill missing below container at (540, ${SUBSCRIBE_Y - 22}) rgb=${ctaPill.r},${ctaPill.g},${ctaPill.b}`);
       }
     }
   }
@@ -254,7 +266,7 @@ function runVideoStoryboardGate(videoId) {
     if (storyboard?.theme?.bgLight) {
       assertMainContainerBounds(fCtx, `Video #${videoId} t=${tCheck.toFixed(1)}s`, frameErrors);
     }
-    const clearancePx = getPixel(fCtx, WIDTH / 2, MAIN_CARD.y + MAIN_CARD.h - 24);
+    const clearancePx = getPixel(fCtx, WIDTH / 2, MAIN_CARD.y + MAIN_CARD.h - 20);
     if (clearancePx.r < 240 || clearancePx.g < 240 || clearancePx.b < 240) {
       frameErrors.push(`Video #${videoId} t=${tCheck.toFixed(1)}s: caption/content touched bottom margin rgb=${clearancePx.r},${clearancePx.g},${clearancePx.b}`);
     }

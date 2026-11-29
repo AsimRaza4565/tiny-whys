@@ -17,9 +17,10 @@ const {
 const WIDTH = 1080;
 const HEIGHT = 1920;
 
-// Unified outer container locked across ALL 8 scenes (Rule 34: zero height jumping, encloses 2-line captions)
-const MAIN_CARD = { x: 60, y: 220, w: WIDTH - 120, h: 1270, radius: 48 };
-const CAPTION_Y = 1335;
+// Unified outer container locked across ALL 8 scenes (Rule 34: zero height jumping, encloses 2-line captions, leaves bottom safe slot for CTA)
+const MAIN_CARD = { x: 60, y: 220, w: WIDTH - 120, h: 1165, radius: 48 };
+const CAPTION_Y = 1265;
+const SUBSCRIBE_Y = 1448;
 
 function drawMainContainer(ctx) {
   drawRoundedRect(ctx, MAIN_CARD.x, MAIN_CARD.y, MAIN_CARD.w, MAIN_CARD.h, MAIN_CARD.radius, BASE_PALETTE.bgCard, true);
@@ -424,42 +425,42 @@ function renderHookAnomaly(ctx, storyboard, scene, t) {
 
   // Rule 18 + Safe Zone: Title Banner anchored inside container below top Shorts player chrome (0..220px)
   const titleAlpha = t < 2.4 ? 1.0 : Math.max(0, 1.0 - (t - 2.4) / 0.4);
-  drawTitleBadge(ctx, WIDTH / 2, 325, storyboard.titleLines, titleAlpha);
+  drawTitleBadge(ctx, WIDTH / 2, 318, storyboard.titleLines, titleAlpha);
 
   if (titleAlpha < 0.6) {
-    drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
+    drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 295, 860, theme.badgeBg, theme.badgeText, 28);
   }
 
   // Frame 1 Active Shockwaves + Focal Anomaly on left-center
-  const blastR = 175 + Math.sin(t * 5) * 14;
+  const blastR = 170 + Math.sin(t * 5) * 14;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(410, 690, blastR, 0, Math.PI * 2);
+  ctx.arc(410, 655, blastR, 0, Math.PI * 2);
   ctx.strokeStyle = theme.accent;
   ctx.globalAlpha = 0.35;
   ctx.lineWidth = 12;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(410, 690, blastR * 1.25, 0, Math.PI * 2);
+  ctx.arc(410, 655, blastR * 1.25, 0, Math.PI * 2);
   ctx.globalAlpha = 0.18;
   ctx.lineWidth = 8;
   ctx.stroke();
   ctx.restore();
 
-  drawVectorProp(ctx, v.propCenter, 410, 690, 250, t);
+  drawVectorProp(ctx, v.propCenter, 410, 655, 245, t);
   if (v.propAccent && v.propAccent !== v.propCenter) {
-    drawVectorProp(ctx, v.propAccent, 210, 510, 110, t * 1.4);
+    drawVectorProp(ctx, v.propAccent, 210, 485, 110, t * 1.4);
   }
 
   // Sam reacting cleanly on right side without overlapping prop
-  drawSam(ctx, 800, 770, 0.68, {
+  drawSam(ctx, 800, 730, 0.68, {
     wardrobe: storyboard.wardrobe,
     eyeState: v.samMood === 'happy' ? 'happy' : 'shocked',
     handsUp: true,
     headBob: Math.sin(t * 4) * 5
   });
 
-  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1100, 860, BASE_PALETTE.red, '#FFFFFF', 26);
+  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1075, 860, BASE_PALETTE.red, '#FFFFFF', 26);
 }
 
 function renderSplitVs(ctx, storyboard, scene, t) {
@@ -467,28 +468,28 @@ function renderSplitVs(ctx, storyboard, scene, t) {
   const theme = storyboard.theme;
   drawMainContainer(ctx);
 
-  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
+  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 295, 860, theme.badgeBg, theme.badgeText, 28);
 
   const cardW = 410;
-  const cardH = 660;
-  const topY = 405;
+  const cardH = 630;
+  const topY = 365;
 
   // Left card (Rule 25: >=35px clearance inside card)
   drawRoundedRect(ctx, 100, topY, cardW, cardH, 36, '#F8FAFC', true);
-  drawPillBadge(ctx, v.leftTitle, 305, topY + 62, 340, '#FEE2E2', '#B91C1C', 22);
+  drawPillBadge(ctx, v.leftTitle, 305, topY + 58, 340, '#FEE2E2', '#B91C1C', 22);
   drawVectorProp(ctx, v.leftProp, 305, topY + cardH / 2, 190, t);
-  drawPillBadge(ctx, v.leftFooter, 305, topY + cardH - 62, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
+  drawPillBadge(ctx, v.leftFooter, 305, topY + cardH - 58, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
 
   // Gap connector strictly narrower than 60px gap
   drawPillBadge(ctx, v.connectorText || 'VS', WIDTH / 2, topY + cardH / 2, 56, BASE_PALETTE.gold, BASE_PALETTE.navyDark, 22, 12);
 
   // Right card
   drawRoundedRect(ctx, 570, topY, cardW, cardH, 36, '#F8FAFC', true);
-  drawPillBadge(ctx, v.rightTitle, 775, topY + 62, 340, theme.badgeBg, theme.badgeText, 22);
+  drawPillBadge(ctx, v.rightTitle, 775, topY + 58, 340, theme.badgeBg, theme.badgeText, 22);
   drawVectorProp(ctx, v.rightProp, 775, topY + cardH / 2, 190, t + 1.0);
-  drawPillBadge(ctx, v.rightFooter, 775, topY + cardH - 62, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
+  drawPillBadge(ctx, v.rightFooter, 775, topY + cardH - 58, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
 
-  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1140, 860, theme.badgeBg, theme.badgeText, 25);
+  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1085, 860, theme.badgeBg, theme.badgeText, 25);
 }
 
 function renderMacroZoom(ctx, storyboard, scene, t) {
@@ -496,16 +497,16 @@ function renderMacroZoom(ctx, storyboard, scene, t) {
   const theme = storyboard.theme;
   drawMainContainer(ctx);
 
-  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
+  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 295, 860, theme.badgeBg, theme.badgeText, 28);
 
   const cx = WIDTH / 2;
-  const cy = 665;
+  const cy = 605;
   // Magnifying Chamber Card
-  drawRoundedRect(ctx, cx - 380, cy - 225, 760, 450, 44, '#F8FAFC', true);
+  drawRoundedRect(ctx, cx - 380, cy - 220, 760, 440, 44, '#F8FAFC', true);
 
   // Subtle concentric highlight circle (Rule 2)
   ctx.beginPath();
-  ctx.arc(cx, cy, 175, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 170, 0, Math.PI * 2);
   ctx.fillStyle = theme.badgeBg;
   ctx.fill();
 
@@ -515,13 +516,13 @@ function renderMacroZoom(ctx, storyboard, scene, t) {
   }
 
   if (v.subBadgeLeft && v.subBadgeRight) {
-    drawPillBadge(ctx, v.subBadgeLeft, cx - 225, 980, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
-    drawPillBadge(ctx, v.subBadgeRight, cx + 225, 980, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
+    drawPillBadge(ctx, v.subBadgeLeft, cx - 225, 905, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
+    drawPillBadge(ctx, v.subBadgeRight, cx + 225, 905, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
   } else if (v.leftFooter || v.subBadgeLeft) {
-    drawPillBadge(ctx, v.leftFooter || v.subBadgeLeft, cx, 980, 820, '#FFFFFF', BASE_PALETTE.navyDark, 24);
+    drawPillBadge(ctx, v.leftFooter || v.subBadgeLeft, cx, 905, 820, '#FFFFFF', BASE_PALETTE.navyDark, 24);
   }
 
-  drawPillBadge(ctx, v.footerBadge, cx, 1105, 860, theme.badgeBg, theme.badgeText, 26);
+  drawPillBadge(ctx, v.footerBadge, cx, 1065, 860, theme.badgeBg, theme.badgeText, 26);
 }
 
 function renderGaugeBurst(ctx, storyboard, scene, t, progress) {
@@ -529,14 +530,14 @@ function renderGaugeBurst(ctx, storyboard, scene, t, progress) {
   const theme = storyboard.theme;
   drawMainContainer(ctx);
 
-  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, '#FEE2E2', '#B91C1C', 28);
+  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 295, 860, '#FEE2E2', '#B91C1C', 28);
 
   const animVal = Math.round(v.gaugeValue * Math.min(1, 0.55 + progress * 0.55));
-  drawGauge(ctx, WIDTH / 2, 540, 140, animVal, v.gaugeMax, v.gaugeUnit);
+  drawGauge(ctx, WIDTH / 2, 510, 135, animVal, v.gaugeMax, v.gaugeUnit);
 
-  drawVectorProp(ctx, v.propCenter, WIDTH / 2, 835, 190, t);
+  drawVectorProp(ctx, v.propCenter, WIDTH / 2, 815, 185, t);
 
-  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1105, 860, BASE_PALETTE.red, '#FFFFFF', 26);
+  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1065, 860, BASE_PALETTE.red, '#FFFFFF', 26);
 }
 
 function renderWaveSpectrum(ctx, storyboard, scene, t) {
@@ -544,40 +545,40 @@ function renderWaveSpectrum(ctx, storyboard, scene, t) {
   const theme = storyboard.theme;
   drawMainContainer(ctx);
 
-  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
+  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 295, 860, theme.badgeBg, theme.badgeText, 28);
 
   const cx = WIDTH / 2;
-  drawRoundedRect(ctx, cx - 390, 420, 780, 460, 40, '#F8FAFC', true);
+  drawRoundedRect(ctx, cx - 390, 375, 780, 440, 40, '#F8FAFC', true);
 
   // Animated Sine Wave across chamber
   ctx.save();
   ctx.beginPath();
-  ctx.rect(cx - 370, 430, 740, 440);
+  ctx.rect(cx - 370, 385, 740, 420);
   ctx.clip();
   ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 10;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (let x = cx - 350; x <= cx + 350; x += 12) {
-    const y = 650 + Math.sin((x * 0.025) - t * 6) * 85;
+    const y = 595 + Math.sin((x * 0.025) - t * 6) * 82;
     if (x === cx - 350) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
   ctx.restore();
 
-  drawVectorProp(ctx, v.propCenter, cx - 190, 650, 150, t);
-  drawVectorProp(ctx, v.propAccent || v.rightProp, cx + 190, 650, 150, t + 1.0);
+  drawVectorProp(ctx, v.propCenter, cx - 190, 595, 150, t);
+  drawVectorProp(ctx, v.propAccent || v.rightProp, cx + 190, 595, 150, t + 1.0);
 
   const leftLbl = v.leftFooter || v.subBadgeLeft;
   const rightLbl = v.rightFooter || v.subBadgeRight;
   if (leftLbl) {
-    drawPillBadge(ctx, leftLbl, cx - 220, 965, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
+    drawPillBadge(ctx, leftLbl, cx - 220, 895, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
   }
   if (rightLbl) {
-    drawPillBadge(ctx, rightLbl, cx + 220, 965, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
+    drawPillBadge(ctx, rightLbl, cx + 220, 895, 400, '#FFFFFF', BASE_PALETTE.navyDark, 22);
   }
-  drawPillBadge(ctx, v.footerBadge, cx, 1110, 860, theme.badgeBg, theme.badgeText, 26);
+  drawPillBadge(ctx, v.footerBadge, cx, 1065, 860, theme.badgeBg, theme.badgeText, 26);
 }
 
 function renderTryThisExperiment(ctx, storyboard, scene, t) {
@@ -585,25 +586,25 @@ function renderTryThisExperiment(ctx, storyboard, scene, t) {
   const theme = storyboard.theme;
   drawMainContainer(ctx);
 
-  drawPillBadge(ctx, 'TRY THIS AT HOME! 💡', WIDTH / 2, 325, 860, '#FEF3C7', '#92400E', 28);
+  drawPillBadge(ctx, 'TRY THIS AT HOME! 💡', WIDTH / 2, 295, 860, '#FEF3C7', '#92400E', 28);
 
   const cardW = 410;
-  const cardH = 650;
-  const topY = 405;
+  const cardH = 625;
+  const topY = 365;
 
   drawRoundedRect(ctx, 100, topY, cardW, cardH, 36, '#F8FAFC', true);
-  drawPillBadge(ctx, v.leftTitle || 'STEP 1: TEST', 305, topY + 62, 340, theme.badgeBg, theme.badgeText, 22);
+  drawPillBadge(ctx, v.leftTitle || 'STEP 1: TEST', 305, topY + 58, 340, theme.badgeBg, theme.badgeText, 22);
   drawVectorProp(ctx, v.leftProp, 305, topY + cardH / 2, 190, t);
-  drawPillBadge(ctx, v.leftFooter, 305, topY + cardH - 62, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
+  drawPillBadge(ctx, v.leftFooter, 305, topY + cardH - 58, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
 
   drawPillBadge(ctx, '➡️', WIDTH / 2, topY + cardH / 2, 52, BASE_PALETTE.gold, BASE_PALETTE.navyDark, 22, 12);
 
   drawRoundedRect(ctx, 570, topY, cardW, cardH, 36, '#F8FAFC', true);
-  drawPillBadge(ctx, v.rightTitle || 'STEP 2: RESULT', 775, topY + 62, 340, '#FEF3C7', '#92400E', 22);
+  drawPillBadge(ctx, v.rightTitle || 'STEP 2: RESULT', 775, topY + 58, 340, '#FEF3C7', '#92400E', 22);
   drawVectorProp(ctx, v.rightProp, 775, topY + cardH / 2, 190, t + 1.0);
-  drawPillBadge(ctx, v.rightFooter, 775, topY + cardH - 62, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
+  drawPillBadge(ctx, v.rightFooter, 775, topY + cardH - 58, 340, '#FFFFFF', BASE_PALETTE.navyDark, 21);
 
-  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1135, 860, theme.badgeBg, theme.badgeText, 25);
+  drawPillBadge(ctx, v.footerBadge, WIDTH / 2, 1085, 860, theme.badgeBg, theme.badgeText, 25);
 }
 
 function renderOutroCta(ctx, storyboard, scene, t) {
@@ -611,25 +612,25 @@ function renderOutroCta(ctx, storyboard, scene, t) {
   const theme = storyboard.theme;
   drawMainContainer(ctx);
 
-  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 315, 860, '#FEF3C7', '#92400E', 27);
+  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 295, 860, '#FEF3C7', '#92400E', 27);
 
-  // Sam in Upper Center (Rule 26: zero overlap with Next teaser or Subscribe button)
-  drawSam(ctx, WIDTH / 2, 505, 0.80, {
+  // Sam in Upper Center inside container (Rule 26: zero overlap with Next teaser or Subscribe CTA)
+  drawSam(ctx, WIDTH / 2, 510, 0.80, {
     wardrobe: storyboard.wardrobe,
     eyeState: 'happy',
     headBob: Math.sin(t * 3) * 5,
     waving: true
   });
 
-  drawVectorProp(ctx, v.propCenter, 185, 505, 125, t);
-  drawVectorProp(ctx, v.propAccent || v.propCenter, 895, 505, 125, t + 1.2);
+  drawVectorProp(ctx, v.propCenter, 185, 510, 125, t);
+  drawVectorProp(ctx, v.propAccent || v.propCenter, 895, 510, 125, t + 1.2);
 
-  drawPillBadge(ctx, v.nextTeaser, WIDTH / 2, 885, 860, theme.badgeBg, theme.badgeText, 25);
+  drawPillBadge(ctx, v.nextTeaser, WIDTH / 2, 955, 860, theme.badgeBg, theme.badgeText, 25);
 
-  // Pulsing Subscribe Pill cleanly anchored at bottom of content above captions (Rule 26)
+  // Pulsing Subscribe CTA strictly below MAIN_CARD bottom border and above bottom 22% YouTube UI overlay
   const pulse = 1.0 + Math.sin(t * 4) * 0.035;
   ctx.save();
-  ctx.translate(WIDTH / 2, 1030);
+  ctx.translate(WIDTH / 2, SUBSCRIBE_Y);
   ctx.scale(pulse, pulse);
   drawPillBadge(ctx, 'SUBSCRIBE FOR DAILY WHYS! 🔔', 0, 0, 860, BASE_PALETTE.red, '#FFFFFF', 30);
   ctx.restore();
@@ -907,6 +908,7 @@ module.exports = {
   HEIGHT,
   MAIN_CARD,
   CAPTION_Y,
+  SUBSCRIBE_Y,
   createVideoRenderer,
   renderSceneLayout,
   drawPillBadge,

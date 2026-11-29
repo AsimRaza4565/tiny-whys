@@ -52,8 +52,26 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core fonts-noto-color-emoji fontconfig
           fc-cache -fv
 
+      - name: 💾 Restore Kokoro Neural TTS Cache
+        uses: actions/cache@v4
+        with:
+          path: kokoro_models
+          key: kokoro-models-v1
+
       - name: 🗣️ Install Python TTS & Audio Dependencies
-        run: python3 -m pip install --quiet -r requirements.txt
+        run: |
+          python3 -m pip install --quiet --upgrade edge-tts numpy gTTS
+          python3 -m pip install --quiet kokoro-onnx || true
+          mkdir -p kokoro_models
+          if [ ! -s kokoro_models/kokoro-v1.0.onnx ]; then
+            curl -sL --retry 3 -o kokoro_models/kokoro-v1.0.onnx "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx" || true
+          fi
+          if [ ! -s kokoro_models/voices-v1.0.bin ]; then
+            curl -sL --retry 3 -o kokoro_models/voices-v1.0.bin "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" || true
+          fi
+
+      - name: 🛡️ Run Visual & Prop Quality Gate
+        run: node visual_quality_gate.js
 
       - name: 🛠️ Verify & Heal Today's 8:30 PM PKT Slot
         env:
