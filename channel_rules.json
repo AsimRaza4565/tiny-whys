@@ -187,7 +187,8 @@
     "28. Hook Caption Density Rule (<= 8 Words): The opening caption card displayed during seconds 0–2 must contain 8 words or fewer (while respecting <= 22 chars/line, max 2 lines). Hook cards must be instantly readable in a single glance before the viewer can swipe.",
     "29. Paradox-First / Cut Throat-Clearing Audio Rule: The very first spoken words must state the paradox, counter-intuitive fact, or mystery directly. Any preamble or setup ('Have you ever wondered...', 'The secret starts with...', 'Normally, when...', 'Drop almost any...') is considered throat-clearing and is strictly forbidden.",
     "30. Clean Video Title Rule: Video titles MUST NOT contain emojis or #Shorts hashtags (e.g., 'How Soap Destroys Viruses & Germs!' instead of 'How Soap Destroys Viruses & Germs! 🧼 #Shorts').",
-    "31. Clean Description Rule: Never include 'Made with AI-assisted animation and a human-checked script.' in video descriptions."
+    "31. Clean Description Rule: Never include 'Made with AI-assisted animation and a human-checked script.' in video descriptions.",
+    "32. Authentic Multi-Layer Props & Non-Breaking Evolution Rule: Every prop in ALLOWED_PROPS must have a dedicated multi-layer Canvas artwork implementation in prop_library.js (zero silent molecule fallbacks; authentic biological/botanical forms, stems, shading, and clipped details), and future improvements must never alter proven scheduling/metadata contracts or break automated CI execution."
   ],
   "video_queue": [
     {

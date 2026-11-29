@@ -11,15 +11,7 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const { validateHookScript } = require('./channel_config');
 const { CURATED_SCRIPTS, validateSceneCaptions } = require('./script_engine');
 const { cleanVideoTitle, cleanVideoDescription } = require('./yt_uploader');
-
-const ALLOWED_PROPS = [
-  'germ', 'soap_pin', 'micelle', 'hand_bubbles', 'water_drop', 'oil_drop',
-  'skin_cell', 'pepper_bowl', 'banana', 'banana_brown', 'ethylene_gas',
-  'bread', 'yeast_bubbles', 'ear_spiral', 'dizzy_spiral', 'brain', 'lightning',
-  'sun', 'prism', 'wave', 'ice_cube', 'kernel', 'popcorn', 'beaker', 'flame',
-  'gauge', 'timer', 'headphones', 'wolf', 'leaf', 'lock', 'shield',
-  'magnifier', 'molecule', 'heart', 'battery', 'apple', 'rocket', 'question_spark'
-];
+const { ALLOWED_PROPS, resolvePropName } = require('./prop_library');
 
 const ALLOWED_LAYOUTS = [
   'hook_anomaly',
@@ -228,7 +220,7 @@ Note:
 - Scene 7 SHOULD use "try_this_experiment" (or "split_vs").
 - Scenes 2-6 should vary nicely across: "split_vs", "macro_zoom", "gauge_burst", "wave_spectrum".
 
-Allowed flat-vector props for "propCenter", "propLeft", "propRight":
+Allowed flat-vector props for "propCenter", "propAccent", "leftProp", "rightProp":
 ${ALLOWED_PROPS.join(', ')}
 
 Return strictly valid JSON with ALL 8 scenes (scene_id 1 through 8):
@@ -367,8 +359,7 @@ Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every singl
 }
 
 function sanitizeProp(propName, fallback = 'question_spark') {
-  const p = String(propName || '').toLowerCase().trim();
-  return ALLOWED_PROPS.includes(p) ? p : fallback;
+  return resolvePropName(propName, fallback);
 }
 
 function sanitizeVisual(v = {}, sceneId, videoMeta, nextTopicHint) {
@@ -381,15 +372,15 @@ function sanitizeVisual(v = {}, sceneId, videoMeta, nextTopicHint) {
     layout,
     headerBadge: String(v.headerBadge || videoMeta.topic).toUpperCase().slice(0, 38),
     footerBadge: String(v.footerBadge || 'SCIENCE EXPLAINED! ✨').toUpperCase().slice(0, 38),
-    propCenter: sanitizeProp(v.propCenter, 'molecule'),
+    propCenter: sanitizeProp(v.propCenter, 'question_spark'),
     propAccent: v.propAccent ? sanitizeProp(v.propAccent, null) : null,
     samMood: ['shocked', 'happy', 'shiver', 'normal', 'wonder'].includes(v.samMood) ? v.samMood : (sceneId === 1 ? 'shocked' : sceneId === 8 ? 'happy' : 'normal'),
     samPose: ['handsUp', 'waving', 'pointing', 'normal'].includes(v.samPose) ? v.samPose : (sceneId === 1 ? 'handsUp' : sceneId === 8 ? 'waving' : 'normal'),
     leftTitle: String(v.leftTitle || 'BEFORE').toUpperCase().slice(0, 24),
-    leftProp: sanitizeProp(v.leftProp, 'water_drop'),
+    leftProp: sanitizeProp(v.leftProp, 'question_spark'),
     leftFooter: v.leftFooter ? String(v.leftFooter).toUpperCase().slice(0, 26) : '',
     rightTitle: String(v.rightTitle || 'AFTER').toUpperCase().slice(0, 24),
-    rightProp: sanitizeProp(v.rightProp, 'molecule'),
+    rightProp: sanitizeProp(v.rightProp, 'question_spark'),
     rightFooter: v.rightFooter ? String(v.rightFooter).toUpperCase().slice(0, 26) : '',
     connectorText: String(v.connectorText || 'VS').toUpperCase().slice(0, 4),
     gaugeValue: Number.isFinite(Number(v.gaugeValue)) ? Number(v.gaugeValue) : 135,
