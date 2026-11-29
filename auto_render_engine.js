@@ -19,6 +19,7 @@ const HEIGHT = 1920;
 
 // Unified outer container locked across ALL 8 scenes (Rule 34: zero height jumping, encloses 2-line captions)
 const MAIN_CARD = { x: 60, y: 220, w: WIDTH - 120, h: 1270, radius: 48 };
+const CAPTION_Y = 1335;
 
 function drawMainContainer(ctx) {
   drawRoundedRect(ctx, MAIN_CARD.x, MAIN_CARD.y, MAIN_CARD.w, MAIN_CARD.h, MAIN_CARD.radius, BASE_PALETTE.bgCard, true);
@@ -639,20 +640,25 @@ function drawCaptions(ctx, captions, t) {
   if (!activeCard) return;
 
   ctx.save();
-  const cardY = 1380;
+  const cardY = CAPTION_Y;
   const lines = activeCard.lines || [];
+  const maxBoxWidth = MAIN_CARD.w - 80; // Enforce >=40px horizontal clearance inside MAIN_CARD
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `900 46px ${FONT_FAMILY}`;
+  let fs = 46;
+  ctx.font = `900 ${fs}px ${FONT_FAMILY}`;
 
-  let maxW = 0;
-  for (const line of lines) {
-    const w = ctx.measureText(line).width;
-    if (w > maxW) maxW = w;
+  const measureLongest = () => lines.reduce((m, line) => Math.max(m, ctx.measureText(line).width), 0);
+  let maxW = measureLongest();
+  while (maxW + 90 > maxBoxWidth && fs > 26) {
+    fs -= 2;
+    ctx.font = `900 ${fs}px ${FONT_FAMILY}`;
+    maxW = measureLongest();
   }
-  const badgeW = Math.max(460, maxW + 90);
-  const badgeH = lines.length === 1 ? 84 : 142;
+
+  const badgeW = Math.min(maxBoxWidth, Math.max(460, maxW + 90));
+  const badgeH = lines.length === 1 ? Math.max(76, fs + 38) : Math.max(126, fs * 2 + 50);
   const badgeX = WIDTH / 2 - badgeW / 2;
   const badgeY = cardY - badgeH / 2;
 
@@ -668,11 +674,12 @@ function drawCaptions(ctx, captions, t) {
   if (lines.length === 1) {
     ctx.strokeText(lines[0], WIDTH / 2, cardY);
     ctx.fillText(lines[0], WIDTH / 2, cardY);
-  } else if (lines.length === 2) {
-    ctx.strokeText(lines[0], WIDTH / 2, cardY - 28);
-    ctx.fillText(lines[0], WIDTH / 2, cardY - 28);
-    ctx.strokeText(lines[1], WIDTH / 2, cardY + 28);
-    ctx.fillText(lines[1], WIDTH / 2, cardY + 28);
+  } else if (lines.length >= 2) {
+    const offset = Math.round(fs * 0.61);
+    ctx.strokeText(lines[0], WIDTH / 2, cardY - offset);
+    ctx.fillText(lines[0], WIDTH / 2, cardY - offset);
+    ctx.strokeText(lines[1], WIDTH / 2, cardY + offset);
+    ctx.fillText(lines[1], WIDTH / 2, cardY + offset);
   }
 
   ctx.restore();
@@ -899,9 +906,11 @@ module.exports = {
   WIDTH,
   HEIGHT,
   MAIN_CARD,
+  CAPTION_Y,
   createVideoRenderer,
   renderSceneLayout,
   drawPillBadge,
+  drawCaptions,
   drawSam,
   drawVectorProp
 };

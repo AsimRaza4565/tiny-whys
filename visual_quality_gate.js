@@ -18,6 +18,7 @@ const {
   HEIGHT,
   MAIN_CARD,
   drawSam,
+  drawCaptions,
   renderSceneLayout,
   createVideoRenderer
 } = require('./auto_render_engine');
@@ -193,7 +194,20 @@ function runStaticVisualGate() {
       }
     };
     renderSceneLayout(frameCtx, mockStoryboard, mockScene, 0.25, 0.5);
+    drawCaptions(frameCtx, [{
+      start: 0,
+      end: 5,
+      lines: ['WWWWWWWWWWWWWWWWWWWWWW', 'turn brown right here!']
+    }], 0.25);
     assertMainContainerBounds(frameCtx, `layout=${layout}`, errors);
+
+    // Ensure >=35px white interior clearance between caption bottom and card bottom border (Rule 25 + 34)
+    for (const px of [MAIN_CARD.x + 28, WIDTH / 2, MAIN_CARD.x + MAIN_CARD.w - 28]) {
+      const innerMargin = getPixel(frameCtx, px, MAIN_CARD.y + MAIN_CARD.h - 24);
+      if (innerMargin.r < 240 || innerMargin.g < 240 || innerMargin.b < 240) {
+        errors.push(`layout=${layout}: caption overlapped near container margin at (${px}, ${MAIN_CARD.y + MAIN_CARD.h - 24}) rgb=${innerMargin.r},${innerMargin.g},${innerMargin.b}`);
+      }
+    }
   }
 
   if (errors.length > 0) {
@@ -236,8 +250,13 @@ function runVideoStoryboardGate(videoId) {
   const frameErrors = [];
   for (const tCheck of [0, Math.max(0.5, duration * 0.5), Math.max(1, duration - 0.5)]) {
     const fc = renderFrame(tCheck);
+    const fCtx = fc.getContext('2d');
     if (storyboard?.theme?.bgLight) {
-      assertMainContainerBounds(fc.getContext('2d'), `Video #${videoId} t=${tCheck.toFixed(1)}s`, frameErrors);
+      assertMainContainerBounds(fCtx, `Video #${videoId} t=${tCheck.toFixed(1)}s`, frameErrors);
+    }
+    const clearancePx = getPixel(fCtx, WIDTH / 2, MAIN_CARD.y + MAIN_CARD.h - 24);
+    if (clearancePx.r < 240 || clearancePx.g < 240 || clearancePx.b < 240) {
+      frameErrors.push(`Video #${videoId} t=${tCheck.toFixed(1)}s: caption/content touched bottom margin rgb=${clearancePx.r},${clearancePx.g},${clearancePx.b}`);
     }
   }
   if (frameErrors.length > 0) {
