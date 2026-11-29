@@ -189,7 +189,8 @@
     "30. Clean Video Title Rule: Video titles MUST NOT contain emojis or #Shorts hashtags (e.g., 'How Soap Destroys Viruses & Germs!' instead of 'How Soap Destroys Viruses & Germs! 🧼 #Shorts').",
     "31. Clean Description Rule: Never include 'Made with AI-assisted animation and a human-checked script.' in video descriptions.",
     "32. Authentic Multi-Layer Props & Non-Breaking Evolution Rule: Every prop in ALLOWED_PROPS must have a dedicated multi-layer Canvas artwork implementation in prop_library.js (zero silent molecule fallbacks; authentic biological/botanical forms, stems, shading, and clipped details), and future improvements must never alter proven scheduling/metadata contracts or break automated CI execution.",
-    "33. Sam Cheek/Eye Separation & Automated Pre-Upload Gate Rule: Sam's blush cheeks must use soft feathered radial ovals on outer cheekbones strictly below eye rims, shocked eyes must retain white catchlights cleanly clear of bangs, and visual_quality_gate.js must pass all prop, anatomy, and storyboard frame checks automatically before rendering or uploading."
+    "33. Sam Cheek/Eye Separation & Automated Pre-Upload Gate Rule: Sam's blush cheeks must use soft feathered radial ovals on outer cheekbones strictly below eye rims, shocked eyes must retain white catchlights cleanly clear of bangs, and visual_quality_gate.js must pass all prop, anatomy, and storyboard frame checks automatically before rendering or uploading.",
+    "34. Fixed Main Container Height & Safe Zone Enclosure Rule: All scene layouts (1-8) must share identical outer main card container bounds (MAIN_CARD: x=60, y=220, w=960, h=1270, bottom=1490) inside Shorts UI safe margins so the container never resizes or jumps between scenes and encloses all headers, visuals, CTAs, and 2-line caption boxes cleanly."
   ],
   "video_queue": [
     {

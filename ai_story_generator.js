@@ -254,7 +254,7 @@ Include layout-specific fields only where used:
 - For wave_spectrum: include leftFooter (2-3 word label under left prop) and rightFooter (2-3 word label under right prop).
 - For gauge_burst: include gaugeValue, gaugeMax, gaugeUnit.
 - For scene 8 (outro_cta): include nextTeaser ("NEXT: ...").
-Keep ALL badge strings <= 36 chars so pills fit inside 1080px width! Every single one of the 8 scenes MUST have its own unique topic-accurate visual object from the allowed prop list — NEVER leave Scene 1 as "question_spark" or invent prop names outside the list! Use tangible physical props matching the topic (e.g. ear_spiral/dizzy_spiral for balance, bread/yeast_bubbles for baking, onion/eye for tears, bone for joints/knuckles).`;
+Keep ALL badge strings <= 36 chars so pills fit inside 1080px width and verify exact English spelling on "titleLines" and "thumbHeadline" (no typos)! Every single one of the 8 scenes MUST have its own unique topic-accurate visual object from the allowed prop list — NEVER leave Scene 1 as "question_spark" or invent prop names outside the list! Use tangible physical props matching the topic (e.g. ear_spiral/dizzy_spiral for balance, bread/yeast_bubbles for baking, onion/eye for tears, bone for joints/knuckles).`;
 
   let retryFeedback = '';
   for (let attempt = 1; attempt <= 4; attempt++) {
@@ -419,8 +419,9 @@ function normalizeGaugeUnit(raw) {
 
 function sanitizeTheme(theme = {}, topic = '') {
   const isHex = (c) => /^#[0-9A-Fa-f]{6}$/.test(String(c || ''));
+  const validBg = isHex(theme.bgLight) && !/^#FFFFFF$/i.test(String(theme.bgLight).trim());
   return {
-    bgLight: isHex(theme.bgLight) ? theme.bgLight : (/soap|water|ice|ocean/i.test(topic) ? '#EFF6FF' : /banana|sun|bread|popcorn/i.test(topic) ? '#FFFBEB' : '#F3F4F6'),
+    bgLight: validBg ? theme.bgLight : (/soap|water|ice|ocean/i.test(topic) ? '#EFF6FF' : /banana|sun|bread|popcorn/i.test(topic) ? '#FFFBEB' : '#F3F4F6'),
     accent: isHex(theme.accent) ? theme.accent : '#0EA5E9',
     badgeBg: isHex(theme.badgeBg) ? theme.badgeBg : '#E0F2FE',
     badgeText: isHex(theme.badgeText) ? theme.badgeText : '#0369A1'

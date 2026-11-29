@@ -17,6 +17,13 @@ const {
 const WIDTH = 1080;
 const HEIGHT = 1920;
 
+// Unified outer container locked across ALL 8 scenes (Rule 34: zero height jumping, encloses 2-line captions)
+const MAIN_CARD = { x: 60, y: 220, w: WIDTH - 120, h: 1270, radius: 48 };
+
+function drawMainContainer(ctx) {
+  drawRoundedRect(ctx, MAIN_CARD.x, MAIN_CARD.y, MAIN_CARD.w, MAIN_CARD.h, MAIN_CARD.radius, BASE_PALETTE.bgCard, true);
+}
+
 /**
  * Auto-Padded & Auto-Fitting Pill Badge (Rule 21 & Rule 25):
  * Dynamically computes width with generous padding and automatically shrinks font if needed
@@ -412,11 +419,11 @@ function drawGauge(ctx, cx, cy, radius, value, maxVal, unit) {
 function renderHookAnomaly(ctx, storyboard, scene, t) {
   const v = scene.visual;
   const theme = storyboard.theme;
-  drawRoundedRect(ctx, 60, 240, WIDTH - 120, 1200, 48, BASE_PALETTE.bgCard, true);
+  drawMainContainer(ctx);
 
-  // Rule 18: Title Banner on Frame 0 - 2.8s
+  // Rule 18 + Safe Zone: Title Banner anchored inside container below top Shorts player chrome (0..220px)
   const titleAlpha = t < 2.4 ? 1.0 : Math.max(0, 1.0 - (t - 2.4) / 0.4);
-  drawTitleBadge(ctx, WIDTH / 2, 230, storyboard.titleLines, titleAlpha);
+  drawTitleBadge(ctx, WIDTH / 2, 325, storyboard.titleLines, titleAlpha);
 
   if (titleAlpha < 0.6) {
     drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
@@ -440,7 +447,7 @@ function renderHookAnomaly(ctx, storyboard, scene, t) {
 
   drawVectorProp(ctx, v.propCenter, 410, 690, 250, t);
   if (v.propAccent && v.propAccent !== v.propCenter) {
-    drawVectorProp(ctx, v.propAccent, 210, 500, 110, t * 1.4);
+    drawVectorProp(ctx, v.propAccent, 210, 510, 110, t * 1.4);
   }
 
   // Sam reacting cleanly on right side without overlapping prop
@@ -457,7 +464,7 @@ function renderHookAnomaly(ctx, storyboard, scene, t) {
 function renderSplitVs(ctx, storyboard, scene, t) {
   const v = scene.visual;
   const theme = storyboard.theme;
-  drawRoundedRect(ctx, 60, 240, WIDTH - 120, 1200, 48, BASE_PALETTE.bgCard, true);
+  drawMainContainer(ctx);
 
   drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
 
@@ -486,7 +493,7 @@ function renderSplitVs(ctx, storyboard, scene, t) {
 function renderMacroZoom(ctx, storyboard, scene, t) {
   const v = scene.visual;
   const theme = storyboard.theme;
-  drawRoundedRect(ctx, 60, 240, WIDTH - 120, 1200, 48, BASE_PALETTE.bgCard, true);
+  drawMainContainer(ctx);
 
   drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
 
@@ -519,7 +526,7 @@ function renderMacroZoom(ctx, storyboard, scene, t) {
 function renderGaugeBurst(ctx, storyboard, scene, t, progress) {
   const v = scene.visual;
   const theme = storyboard.theme;
-  drawRoundedRect(ctx, 60, 240, WIDTH - 120, 1200, 48, BASE_PALETTE.bgCard, true);
+  drawMainContainer(ctx);
 
   drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, '#FEE2E2', '#B91C1C', 28);
 
@@ -534,7 +541,7 @@ function renderGaugeBurst(ctx, storyboard, scene, t, progress) {
 function renderWaveSpectrum(ctx, storyboard, scene, t) {
   const v = scene.visual;
   const theme = storyboard.theme;
-  drawRoundedRect(ctx, 60, 240, WIDTH - 120, 1200, 48, BASE_PALETTE.bgCard, true);
+  drawMainContainer(ctx);
 
   drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 325, 860, theme.badgeBg, theme.badgeText, 28);
 
@@ -575,7 +582,7 @@ function renderWaveSpectrum(ctx, storyboard, scene, t) {
 function renderTryThisExperiment(ctx, storyboard, scene, t) {
   const v = scene.visual;
   const theme = storyboard.theme;
-  drawRoundedRect(ctx, 60, 240, WIDTH - 120, 1200, 48, BASE_PALETTE.bgCard, true);
+  drawMainContainer(ctx);
 
   drawPillBadge(ctx, 'TRY THIS AT HOME! 💡', WIDTH / 2, 325, 860, '#FEF3C7', '#92400E', 28);
 
@@ -601,22 +608,22 @@ function renderTryThisExperiment(ctx, storyboard, scene, t) {
 function renderOutroCta(ctx, storyboard, scene, t) {
   const v = scene.visual;
   const theme = storyboard.theme;
-  drawRoundedRect(ctx, 60, 180, WIDTH - 120, 1320, 48, BASE_PALETTE.bgCard, true);
+  drawMainContainer(ctx);
 
-  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 265, 860, '#FEF3C7', '#92400E', 27);
+  drawPillBadge(ctx, v.headerBadge, WIDTH / 2, 315, 860, '#FEF3C7', '#92400E', 27);
 
   // Sam in Upper Center (Rule 26: zero overlap with Next teaser or Subscribe button)
-  drawSam(ctx, WIDTH / 2, 490, 0.80, {
+  drawSam(ctx, WIDTH / 2, 505, 0.80, {
     wardrobe: storyboard.wardrobe,
     eyeState: 'happy',
     headBob: Math.sin(t * 3) * 5,
     waving: true
   });
 
-  drawVectorProp(ctx, v.propCenter, 185, 480, 125, t);
-  drawVectorProp(ctx, v.propAccent || v.propCenter, 895, 480, 125, t + 1.2);
+  drawVectorProp(ctx, v.propCenter, 185, 505, 125, t);
+  drawVectorProp(ctx, v.propAccent || v.propCenter, 895, 505, 125, t + 1.2);
 
-  drawPillBadge(ctx, v.nextTeaser, WIDTH / 2, 880, 860, theme.badgeBg, theme.badgeText, 25);
+  drawPillBadge(ctx, v.nextTeaser, WIDTH / 2, 885, 860, theme.badgeBg, theme.badgeText, 25);
 
   // Pulsing Subscribe Pill cleanly anchored at bottom of content above captions (Rule 26)
   const pulse = 1.0 + Math.sin(t * 4) * 0.035;
@@ -722,6 +729,23 @@ function buildPosterHeadlineLines(storyboard) {
 }
 
 /**
+ * Dispatch a single scene onto the active Canvas context inside unified MAIN_CARD bounds.
+ */
+function renderSceneLayout(ctx, storyboard, scene, t, sceneProgress = 0.0) {
+  const layout = scene?.visual?.layout || 'macro_zoom';
+  switch (layout) {
+    case 'hook_anomaly': renderHookAnomaly(ctx, storyboard, scene, t); break;
+    case 'split_vs': renderSplitVs(ctx, storyboard, scene, t); break;
+    case 'macro_zoom': renderMacroZoom(ctx, storyboard, scene, t); break;
+    case 'gauge_burst': renderGaugeBurst(ctx, storyboard, scene, t, sceneProgress); break;
+    case 'wave_spectrum': renderWaveSpectrum(ctx, storyboard, scene, t); break;
+    case 'try_this_experiment': renderTryThisExperiment(ctx, storyboard, scene, t); break;
+    case 'outro_cta': renderOutroCta(ctx, storyboard, scene, t); break;
+    default: renderMacroZoom(ctx, storyboard, scene, t); break;
+  }
+}
+
+/**
  * Factory: create renderFrame(t) and Everstoke-style renderThumbnailPoster() bound to a video's data
  */
 function createVideoRenderer(videoId) {
@@ -755,18 +779,7 @@ function createVideoRenderer(videoId) {
     }
 
     const scene = storyboard.scenes.find((s) => s.scene_id === currentSceneId) || storyboard.scenes[0];
-    const layout = scene?.visual?.layout || 'macro_zoom';
-
-    switch (layout) {
-      case 'hook_anomaly': renderHookAnomaly(ctx, storyboard, scene, t); break;
-      case 'split_vs': renderSplitVs(ctx, storyboard, scene, t); break;
-      case 'macro_zoom': renderMacroZoom(ctx, storyboard, scene, t); break;
-      case 'gauge_burst': renderGaugeBurst(ctx, storyboard, scene, t, sceneProgress); break;
-      case 'wave_spectrum': renderWaveSpectrum(ctx, storyboard, scene, t); break;
-      case 'try_this_experiment': renderTryThisExperiment(ctx, storyboard, scene, t); break;
-      case 'outro_cta': renderOutroCta(ctx, storyboard, scene, t); break;
-      default: renderMacroZoom(ctx, storyboard, scene, t); break;
-    }
+    renderSceneLayout(ctx, storyboard, scene, t, sceneProgress);
 
     drawCaptions(ctx, captions, t);
     return canvas;
@@ -885,7 +898,9 @@ function createVideoRenderer(videoId) {
 module.exports = {
   WIDTH,
   HEIGHT,
+  MAIN_CARD,
   createVideoRenderer,
+  renderSceneLayout,
   drawPillBadge,
   drawSam,
   drawVectorProp

@@ -13,11 +13,43 @@ const {
   drawVectorProp,
   resolvePropName
 } = require('./prop_library');
-const { drawSam, createVideoRenderer } = require('./auto_render_engine');
+const {
+  WIDTH,
+  HEIGHT,
+  MAIN_CARD,
+  drawSam,
+  renderSceneLayout,
+  createVideoRenderer
+} = require('./auto_render_engine');
 
 function getPixel(ctx, x, y) {
   const data = ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data;
   return { r: data[0], g: data[1], b: data[2], a: data[3] };
+}
+
+function assertMainContainerBounds(ctx, label, errors) {
+  const cx = WIDTH / 2;
+  const bgRef = getPixel(ctx, cx, 40);
+  const topBorder = getPixel(ctx, cx, MAIN_CARD.y);
+  const botBorder = getPixel(ctx, cx, MAIN_CARD.y + MAIN_CARD.h);
+  const outerTop = getPixel(ctx, cx, MAIN_CARD.y - 12);
+  const outerBot = getPixel(ctx, cx, MAIN_CARD.y + MAIN_CARD.h + 12);
+
+  const isNavy = (p) => p.r < 40 && p.g < 48 && p.b < 70 && p.a > 240;
+  const matchesBg = (p) => Math.abs(p.r - bgRef.r) <= 6 && Math.abs(p.g - bgRef.g) <= 6 && Math.abs(p.b - bgRef.b) <= 6;
+
+  if (!isNavy(topBorder)) {
+    errors.push(`${label}: top container border missing at y=${MAIN_CARD.y} (rgb=${topBorder.r},${topBorder.g},${topBorder.b})`);
+  }
+  if (!isNavy(botBorder)) {
+    errors.push(`${label}: bottom container border missing at y=${MAIN_CARD.y + MAIN_CARD.h} (rgb=${botBorder.r},${botBorder.g},${botBorder.b})`);
+  }
+  if (!matchesBg(outerTop)) {
+    errors.push(`${label}: content spilled above container top y=${MAIN_CARD.y - 12} (rgb=${outerTop.r},${outerTop.g},${outerTop.b} vs bg=${bgRef.r},${bgRef.g},${bgRef.b})`);
+  }
+  if (!matchesBg(outerBot)) {
+    errors.push(`${label}: content spilled below container bottom y=${MAIN_CARD.y + MAIN_CARD.h + 12} (rgb=${outerBot.r},${outerBot.g},${outerBot.b} vs bg=${bgRef.r},${bgRef.g},${bgRef.b})`);
+  }
 }
 
 function countPaintedPixels(ctx, width, height) {
@@ -127,6 +159,43 @@ function runStaticVisualGate() {
     }
   }
 
+  // 4. Verify consistent main container bounds across ALL 7 scene layouts (Rule 34)
+  const layouts = ['hook_anomaly', 'split_vs', 'macro_zoom', 'gauge_burst', 'wave_spectrum', 'try_this_experiment', 'outro_cta'];
+  const frameCanvas = createCanvas(WIDTH, HEIGHT);
+  const frameCtx = frameCanvas.getContext('2d');
+  const mockStoryboard = {
+    topic: 'Why Do Bananas Turn Brown?',
+    wardrobe: 'cook',
+    theme: { bgLight: '#EFF6FF', accent: '#2563EB', badgeBg: '#DBEAFE', badgeText: '#1E40AF' },
+    titleLines: ['WHY DO BANANAS', 'TURN BROWN?']
+  };
+  for (const layout of layouts) {
+    frameCtx.fillStyle = '#EFF6FF';
+    frameCtx.fillRect(0, 0, WIDTH, HEIGHT);
+    const mockScene = {
+      scene_id: layout === 'hook_anomaly' ? 1 : layout === 'outro_cta' ? 8 : 3,
+      visual: {
+        layout,
+        headerBadge: 'TEST HEADER BADGE',
+        footerBadge: 'TEST FOOTER BADGE',
+        propCenter: 'banana_brown',
+        propAccent: 'ethylene_gas',
+        leftTitle: 'BEFORE',
+        leftProp: 'banana',
+        leftFooter: 'FRESH',
+        rightTitle: 'AFTER',
+        rightProp: 'banana_brown',
+        rightFooter: 'BROWN',
+        gaugeValue: 135,
+        gaugeMax: 180,
+        gaugeUnit: 'PSI',
+        nextTeaser: 'NEXT: WHY DOES BREAD RISE?'
+      }
+    };
+    renderSceneLayout(frameCtx, mockStoryboard, mockScene, 0.25, 0.5);
+    assertMainContainerBounds(frameCtx, `layout=${layout}`, errors);
+  }
+
   if (errors.length > 0) {
     throw new Error(`Visual quality gate failed:\n - ${errors.join('\n - ')}`);
   }
@@ -163,9 +232,16 @@ function runVideoStoryboardGate(videoId) {
     propSummary.push(`S${sc.scene_id}:${v.propCenter || '-'}`);
   }
 
-  // Render key checkpoints (Frame 0 hook, midpoint, outro, plus 9:16 custom poster)
+  // Render key checkpoints (Frame 0 hook, midpoint, outro, plus 9:16 custom poster) and check container bounds
+  const frameErrors = [];
   for (const tCheck of [0, Math.max(0.5, duration * 0.5), Math.max(1, duration - 0.5)]) {
-    renderFrame(tCheck);
+    const fc = renderFrame(tCheck);
+    if (storyboard?.theme?.bgLight) {
+      assertMainContainerBounds(fc.getContext('2d'), `Video #${videoId} t=${tCheck.toFixed(1)}s`, frameErrors);
+    }
+  }
+  if (frameErrors.length > 0) {
+    throw new Error(`Storyboard frame bounds failed:\n - ${frameErrors.join('\n - ')}`);
   }
   renderThumbnailPoster();
 
