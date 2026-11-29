@@ -422,7 +422,7 @@
       "id": 8,
       "topic": "Why Do We Get Dizzy When We Spin?",
       "slug": "why-do-we-get-dizzy-when-we-spin",
-      "status": "planned",
+      "status": "scheduled",
       "science_concept": "Inner ear vestibular system: Semicircular canals are filled with fluid (endolymph) and tiny hair cells (cupula). When you spin, fluid sloshes. When you stop suddenly, inertia keeps fluid swirling for seconds, confusing your brain into thinking you're still turning.",
       "try_this_tip": "If you get dizzy, fix your gaze on one single stationary object directly ahead of you (like dancers do when 'spotting') to help your brain sync back up!",
       "title": "Why Do You Get Dizzy After Spinning?",
@@ -442,7 +442,9 @@
         "shorts",
         "human biology"
       ],
-      "mascot_roles": "Ollie spins around on an office chair until his eyes go swirly; Sam diagrams the inner ear fluid swirling like a cup of tea."
+      "mascot_roles": "Ollie spins around on an office chair until his eyes go swirly; Sam diagrams the inner ear fluid swirling like a cup of tea.",
+      "video_id": "lRQEiRrpJqA",
+      "scheduled_slot": "2026-11-29T15:30:00.000Z (8:30 PM PKT)"
     },
     {
       "id": 9,
