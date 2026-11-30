@@ -450,7 +450,7 @@
       "id": 9,
       "topic": "Why Does Bread Rise?",
       "slug": "why-does-bread-rise",
-      "status": "planned",
+      "status": "scheduled",
       "science_concept": "Yeast fermentation and Gluten elasticity: Living yeast cells feast on sugars in flour, releasing carbon dioxide gas and ethanol. Kneading creates stretchy gluten webs that trap CO2 bubbles, inflating dough like billions of tiny balloons.",
       "try_this_tip": "To test if your baking yeast is alive before making dough, mix it in warm water (105°F) with a pinch of sugar — if it foams after 5 minutes, it's alive!",
       "title": "Why Does Bread Actually Rise?",
@@ -470,7 +470,9 @@
         "shorts",
         "food facts"
       ],
-      "mascot_roles": "Sam kneads stretchy dough; Ollie gets lifted into the air as the dough inflates like an edible bouncy castle."
+      "mascot_roles": "Sam kneads stretchy dough; Ollie gets lifted into the air as the dough inflates like an edible bouncy castle.",
+      "video_id": "ZKBmNtIjO9w",
+      "scheduled_slot": "2026-11-30T15:30:00.000Z (8:30 PM PKT)"
     }
   ]
 }

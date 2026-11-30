@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-11-29",
-  "lastSlotUtc": "2026-11-29T15:30:00.000Z",
+  "lastRunDate": "2026-11-30",
+  "lastSlotUtc": "2026-11-30T15:30:00.000Z",
   "nextAiVideoId": 10,
   "titleHistory": [
     {
@@ -30,15 +30,21 @@
       "title": "Why Do You Get Dizzy After Spinning?",
       "publishAt": "2026-11-29T15:30:00.000Z",
       "videoId": "lRQEiRrpJqA"
+    },
+    {
+      "id": 9,
+      "title": "Why Does Bread Actually Rise?",
+      "publishAt": "2026-11-30T15:30:00.000Z",
+      "videoId": "ZKBmNtIjO9w"
     }
   ],
   "lastVideos": [
     {
-      "id": 8,
-      "videoId": "lRQEiRrpJqA",
-      "title": "Why Do You Get Dizzy After Spinning?",
-      "publishAt": "2026-11-29T15:30:00.000Z",
-      "url": "https://youtube.com/shorts/lRQEiRrpJqA"
+      "id": 9,
+      "videoId": "ZKBmNtIjO9w",
+      "title": "Why Does Bread Actually Rise?",
+      "publishAt": "2026-11-30T15:30:00.000Z",
+      "url": "https://youtube.com/shorts/ZKBmNtIjO9w"
     }
   ]
 }
