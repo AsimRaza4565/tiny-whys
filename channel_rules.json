@@ -495,6 +495,28 @@
       ],
       "video_id": "ei06__NMzvc",
       "scheduled_slot": "2026-12-01T15:30:00.000Z (8:30 PM PKT)"
+    },
+    {
+      "id": 11,
+      "status": "scheduled",
+      "topic": "Why Do Chili Peppers Feel Hot?",
+      "slug": "why-do-chili-ppers-feel-hot",
+      "wardrobe": "cook",
+      "emoji": "🌶️",
+      "science_concept": "A chemical compound called capsaicin binds to heat-sensing receptors on your tongue, tricking your brain into thinking your mouth is actually burning.",
+      "try_this_tip": "Next time a pepper is too spicy, drink milk instead of water because casein proteins bind to capsaicin and wash it away.",
+      "title": "Why Do Chili Peppers Feel Hot",
+      "description": "Ever wonder why spicy food literally feels like it is burning your mouth? Discover the sneaky biological trick behind chili peppers. #TinyWhys #Science #Shorts",
+      "pinned_comment": "What is the spiciest food you have ever eaten and survived? 🌶️👇",
+      "tags": [
+        "chili peppers",
+        "spicy food",
+        "biology",
+        "capsaicin",
+        "shorts"
+      ],
+      "video_id": "_RVMUqxrZBw",
+      "scheduled_slot": "2026-12-02T15:30:00.000Z (8:30 PM PKT)"
     }
   ]
 }

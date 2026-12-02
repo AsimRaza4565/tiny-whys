@@ -3,9 +3,9 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-01",
-  "lastSlotUtc": "2026-12-01T15:30:00.000Z",
-  "nextAiVideoId": 11,
+  "lastRunDate": "2026-12-02",
+  "lastSlotUtc": "2026-12-02T15:30:00.000Z",
+  "nextAiVideoId": 12,
   "titleHistory": [
     {
       "id": 6,
@@ -42,15 +42,21 @@
       "title": "Why Does Rain Smell Good",
       "publishAt": "2026-12-01T15:30:00.000Z",
       "videoId": "ei06__NMzvc"
+    },
+    {
+      "id": 11,
+      "title": "Why Do Chili Peppers Feel Hot",
+      "publishAt": "2026-12-02T15:30:00.000Z",
+      "videoId": "_RVMUqxrZBw"
     }
   ],
   "lastVideos": [
     {
-      "id": 10,
-      "videoId": "ei06__NMzvc",
-      "title": "Why Does Rain Smell Good",
-      "publishAt": "2026-12-01T15:30:00.000Z",
-      "url": "https://youtube.com/shorts/ei06__NMzvc"
+      "id": 11,
+      "videoId": "_RVMUqxrZBw",
+      "title": "Why Do Chili Peppers Feel Hot",
+      "publishAt": "2026-12-02T15:30:00.000Z",
+      "url": "https://youtube.com/shorts/_RVMUqxrZBw"
     }
   ]
 }
