@@ -517,6 +517,28 @@
       ],
       "video_id": "_RVMUqxrZBw",
       "scheduled_slot": "2026-12-02T15:30:00.000Z (8:30 PM PKT)"
+    },
+    {
+      "id": 12,
+      "status": "scheduled",
+      "topic": "Why Do Knuckles Crack?",
+      "slug": "why-do-knuckles-crack",
+      "wardrobe": "casual",
+      "emoji": "🦴",
+      "science_concept": "When you stretch your joint capsules, the pressure in the synovial fluid drops rapidly, causing dissolved gases to instantly form a microscopic bubble that collapses and makes a popping sound.",
+      "try_this_tip": "Bend your finger until it cracks, then wait about twenty minutes before trying again to let the gas dissolve back into the fluid.",
+      "title": "Why Do Your Knuckles Crack",
+      "description": "Ever wonder what that loud popping sound actually is inside your fingers? Find out the surprising physics hidden right in your joints! #TinyWhys #Science #Shorts",
+      "pinned_comment": "Are you a knuckle cracker or does the sound gross you out? Let us know below! 👇",
+      "tags": [
+        "knuckle cracking",
+        "human body",
+        "joint science",
+        "anatomy",
+        "shorts"
+      ],
+      "video_id": "1G7pAb4RXf4",
+      "scheduled_slot": "2026-12-03T15:30:00.000Z (8:30 PM PKT)"
     }
   ]
 }

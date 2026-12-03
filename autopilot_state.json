@@ -3,9 +3,9 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-02",
-  "lastSlotUtc": "2026-12-02T15:30:00.000Z",
-  "nextAiVideoId": 12,
+  "lastRunDate": "2026-12-03",
+  "lastSlotUtc": "2026-12-03T15:30:00.000Z",
+  "nextAiVideoId": 13,
   "titleHistory": [
     {
       "id": 6,
@@ -48,15 +48,21 @@
       "title": "Why Do Chili Peppers Feel Hot",
       "publishAt": "2026-12-02T15:30:00.000Z",
       "videoId": "_RVMUqxrZBw"
+    },
+    {
+      "id": 12,
+      "title": "Why Do Your Knuckles Crack",
+      "publishAt": "2026-12-03T15:30:00.000Z",
+      "videoId": "1G7pAb4RXf4"
     }
   ],
   "lastVideos": [
     {
-      "id": 11,
-      "videoId": "_RVMUqxrZBw",
-      "title": "Why Do Chili Peppers Feel Hot",
-      "publishAt": "2026-12-02T15:30:00.000Z",
-      "url": "https://youtube.com/shorts/_RVMUqxrZBw"
+      "id": 12,
+      "videoId": "1G7pAb4RXf4",
+      "title": "Why Do Your Knuckles Crack",
+      "publishAt": "2026-12-03T15:30:00.000Z",
+      "url": "https://youtube.com/shorts/1G7pAb4RXf4"
     }
   ]
 }
