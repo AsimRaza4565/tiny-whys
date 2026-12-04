@@ -38,7 +38,7 @@ concurrency:
 jobs:
   produce-and-schedule:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75 # one run can take 20+ minutes, more if a video has to be remade
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v4
@@ -106,6 +106,17 @@ jobs:
           if [ "${{ inputs.force }}" = "true" ]; then ARGS="$ARGS --force"; fi
           if [ -n "${{ inputs.video_id }}" ]; then ARGS="$ARGS --video=${{ inputs.video_id }}"; fi
           node daily_autopilot.js $ARGS
+
+      - name: 🎞️ Save Test Video (dry run only)
+        if: ${{ inputs.dry_run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-video
+          path: |
+            preview/short_video_*.mp4
+            preview/thumbnail_video_*.jpg
+          if-no-files-found: error
+          retention-days: 7
 
       - name: 💾 Commit Updated State & Queue
         if: ${{ inputs.dry_run != 'true' }}

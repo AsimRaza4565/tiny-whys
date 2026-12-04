@@ -29,7 +29,7 @@ concurrency:
 jobs:
   sweep:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75 # one run can take 20+ minutes, more if a video has to be remade
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v4
