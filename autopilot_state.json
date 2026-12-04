@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-04",
-  "lastSlotUtc": "2026-12-04T17:00:00.000Z",
+  "lastRunDate": "2026-12-05",
+  "lastSlotUtc": "2026-12-05T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -60,15 +60,21 @@
       "title": "You Can't See Your Own Eyes Move",
       "publishAt": "2026-12-04T17:00:00.000Z",
       "videoId": "AftYXHuAMSc"
+    },
+    {
+      "id": 20,
+      "title": "Why Do We Get Goosebumps?",
+      "publishAt": "2026-12-05T17:00:00.000Z",
+      "videoId": "5iOuu6hYCEQ"
     }
   ],
   "lastVideos": [
     {
-      "id": 13,
-      "videoId": "AftYXHuAMSc",
-      "title": "You Can't See Your Own Eyes Move",
-      "publishAt": "2026-12-04T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/AftYXHuAMSc"
+      "id": 20,
+      "videoId": "5iOuu6hYCEQ",
+      "title": "Why Do We Get Goosebumps?",
+      "publishAt": "2026-12-05T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/5iOuu6hYCEQ"
     }
   ],
   "usedClips": [
@@ -80,6 +86,10 @@
     41130,
     61291,
     83863,
-    78731
+    78731,
+    43106,
+    44686,
+    25162,
+    287503
   ]
 }

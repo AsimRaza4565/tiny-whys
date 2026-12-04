@@ -65,8 +65,8 @@ async function produce(video, outDir, usedClips) {
   if (py.status !== 0) throw new Error('Narration failed');
   const timing = loadJson(path.join(workDir, 'timing.json'));
 
-  console.log('\n3. Finding footage that matches each line');
-  const clips = await collectFootage(beats, timing, workDir, usedClips);
+  console.log('\n3. Making a picture for each line');
+  const clips = await collectFootage(video.id, beats, timing, workDir, usedClips);
 
   console.log('\n4. Rendering');
   const videoPath = path.join(outDir, `short_video_${video.id}.mp4`);
@@ -78,7 +78,7 @@ async function produce(video, outDir, usedClips) {
   const check = await checkVideo(videoPath, beats, timing);
   console.log(`  ${out.duration}s, ${out.sizeMB} MB, ${check.measured.lufs} LUFS`);
   if (check.errors.length) throw new Error(`Quality check failed: ${check.errors.join('; ')}`);
-  return { videoPath, thumbPath, title, description: buildDescription(video, music), clipIds: clips.map((c) => c.id) };
+  return { videoPath, thumbPath, title, description: buildDescription(video, music), clipIds: clips.map((c) => c.id).filter(Boolean) };
 }
 
 async function runAutopilot() {

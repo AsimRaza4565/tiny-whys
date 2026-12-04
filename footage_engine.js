@@ -1,5 +1,5 @@
 /**
- * footage_engine.js - Finds one real video clip per script beat on Pixabay.
+ * footage_engine.js - One picture per script line: an animated drawing or a real clip from Pixabay.
  * Gemini looks at the candidate frames and only accepts a clip that shows what the line says.
  */
 
@@ -10,12 +10,15 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { askJson } = require('./ai_client');
 const { everstokeWindow } = require('./schedule_config');
 const { ffmpeg } = require('./video_renderer');
+const { renderScene } = require('./scene_engine');
+const { planScenes } = require('./scene_writer');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const SEARCH_CACHE = path.join(__dirname, '.footage_cache');
 const DAY_MS = 24 * 3600 * 1000;
 const MIN_SCORE = 7;
 const MIN_HOOK_SCORE = 8;
+const LAST_RESORT_SCORE = 6; // only when nothing better exists anywhere
 const BAD_TAGS = /ai generated|generated ai|green screen|chroma|countdown|subscribe|\btext\b/i;
 const SHEET = { cols: 4, w: 320, h: 180 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -75,7 +78,7 @@ async function contactSheet(hits) {
   return { image: canvas.toBuffer('image/jpeg', 85), hits: usable.map((u) => u.hit) };
 }
 
-const RULES = `Score 0-10: 9-10 = exactly the right subject, striking; 7-8 = clearly the right subject; 5-6 = loosely related; 0-4 = wrong.
+const RULES = `Score 0-10: 9-10 = exactly the right subject, striking; 7-8 = clearly the right subject; 5-6 = loosely related, or only a metaphor or mood (a lake for "calm", a light bulb for "idea"); 0-4 = wrong.
 Score 0-4 for: wrong objects, animals when the line is about people, readable brand names, signs, logos or watermarks (even small ones), out-of-focus shots, very dark or murky shots, plain or empty backgrounds, adult or distressing content.`;
 
 /** Step 1: shortlist clips from their preview images. */
@@ -150,6 +153,7 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
   const file = path.join(workDir, `clip_${index + 1}.mp4`);
   const tried = new Set();
   const seen = [];
+  let spare = null;
   let queries = beat.queries;
   for (let round = 0; round < 4; round++) {
     const pool = new Map();
@@ -167,22 +171,36 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
       await download(hit, file);
       const m = await chooseMoment(beat, index === 0, file, hit, seconds);
       if (m && m.score >= wanted) return { file, id: hit.id, ...m };
+      if (m && m.score >= LAST_RESORT_SCORE && m.score > (spare?.score || 0)) spare = { hit, m };
       seen.push(`${m?.score ?? 0}: ${m?.shows || 'unclear'}`);
     }
     const more = await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find a good clip for the line "${beat.text}" (wanted: ${beat.visual}).
 Suggest 3 different simple 1-3 word searches for ordinary footage that would also illustrate the line clearly. Return JSON: {"queries":["","",""]}`);
     queries = (more.queries || []).map(String);
   }
+  if (spare && index > 0) {
+    await download(spare.hit, file);
+    return { file, id: spare.hit.id, ...spare.m };
+  }
   throw new Error(`No matching footage for "${beat.text}" (rejected: ${seen.join(' | ') || 'nothing found'})`);
 }
 
-/** Downloads one verified clip per beat. `recentIds` are clips used in earlier videos. */
-async function collectFootage(beats, timing, workDir, recentIds = []) {
+/** Makes one verified clip per beat. `recentIds` are clips used in earlier videos. */
+async function collectFootage(videoId, beats, timing, workDir, recentIds = []) {
   const taken = new Set(recentIds);
   const script = beats.map((b) => b.text).join(' ');
+  const drawingFor = await planScenes(videoId, beats);
   const clips = [];
   for (let i = 0; i < beats.length; i++) {
     const seconds = timing.beats[i].end - timing.beats[i].start;
+    const onScreen = (timing.beats[i + 1]?.start ?? timing.duration) - timing.beats[i].start;
+    const drawing = await drawingFor(i + 1, onScreen);
+    if (drawing) {
+      const file = await renderScene(drawing.scene, onScreen, path.join(workDir, `scene_${i + 1}.mp4`));
+      console.log(`  beat ${i + 1} [${drawing.score}/10] "${beats[i].text}" -> animated drawing`);
+      clips.push({ file, start: 0, focusX: 0.5, drawn: true });
+      continue;
+    }
     const clip = await findClip(beats[i], i, seconds, script, taken, workDir);
     console.log(`  beat ${i + 1} [${clip.score}/10] "${beats[i].text}" -> ${clip.shows}`);
     clips.push(clip);

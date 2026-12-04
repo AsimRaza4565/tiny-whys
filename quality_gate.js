@@ -41,7 +41,7 @@ async function checkVideo(file, beats, timing) {
   fs.rmSync(dir, { recursive: true, force: true });
   const review = await askJson(`These are ${frames.length} frames, in order, from a science Short. Frame N is shown while line N is spoken. Captions show only 1-3 words at a time.
 ${beats.map((b, i) => `${i + 1}. ${b.text}`).join('\n')}
-List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, footage clearly unrelated to the line, inappropriate content, watermarks.
+List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, pictures clearly unrelated to the line (animated drawings with short labels are fine), inappropriate content, watermarks.
 Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames, temperature: 0.1 });
   (review.problems || []).forEach((p) => errors.push(`beat ${p.frame}: ${p.problem}`));
   return { measured: m, errors };
@@ -78,6 +78,16 @@ async function selfTest() {
   assert.strictEqual(cleanVideoTitle("Why Can't You Tickle Yourself"), "Why Can't You Tickle Yourself?");
   for (const v of require('./channel_rules.json').video_queue.filter((q) => q.status === 'planned')) {
     if (!cleanVideoTitle(v.title).endsWith('?')) console.warn(`Title of #${v.id} is not a question: ${v.title}`);
+  }
+
+  // Every hand-made drawing must belong to a real line and produce a picture
+  const { sceneSheet } = require('./scene_engine');
+  for (const v of require('./channel_rules.json').video_queue.filter((q) => q.status === 'planned')) {
+    const file = path.join(__dirname, 'scenes', `${v.id}.js`);
+    for (const [line, scene] of Object.entries(fs.existsSync(file) ? require(file) : {})) {
+      assert(v.beats[line - 1], `scenes/${v.id}.js has a drawing for missing line ${line}`);
+      await sceneSheet(scene, 3, [0.5], 90);
+    }
   }
   console.log('All self-tests passed');
 }

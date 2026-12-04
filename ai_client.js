@@ -17,12 +17,12 @@ function parseJson(text) {
   return JSON.parse(s.slice(from, to + 1));
 }
 
-async function geminiOnce(model, prompt, images, temperature) {
+async function geminiOnce(model, prompt, images, temperature, timeout) {
   const parts = [{ text: prompt }, ...images.map((buf) => ({ inlineData: { mimeType: 'image/jpeg', data: buf.toString('base64') } }))];
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY || '' },
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(timeout),
     body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature, responseMimeType: 'application/json' } })
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -42,8 +42,8 @@ async function groqOnce(prompt, temperature) {
 }
 
 /** Strongest models first; the small Gemini model is only a last resort. */
-async function askJson(prompt, { images = [], temperature = 0.7 } = {}) {
-  const gemini = (m) => [m, () => geminiOnce(m, prompt, images, temperature)];
+async function askJson(prompt, { images = [], temperature = 0.7, timeout = 60000 } = {}) {
+  const gemini = (m) => [m, () => geminiOnce(m, prompt, images, temperature, timeout)];
   const calls = GEMINI_MODELS.map(gemini);
   if (!images.length && process.env.GROQ_API_KEY) calls.push([GROQ_MODEL, () => groqOnce(prompt, temperature)]);
   calls.push(gemini(GEMINI_LITE));

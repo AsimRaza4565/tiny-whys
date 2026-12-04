@@ -28,6 +28,19 @@ function ffmpeg(args) {
   return r.stderr;
 }
 
+/** Removes black cinema bars: equal dark strips along the top and bottom of a clip. */
+function withoutBars(clip) {
+  const log = ffmpeg(['-ss', String(clip.start), '-i', clip.file, '-t', '1', '-an', '-vf', 'cropdetect=limit=20:round=2:reset=0', '-f', 'null', '-']);
+  const size = log.match(/Video:.*?, (\d{3,5})x(\d{3,5})/);
+  const found = [...log.matchAll(/crop=(\d+):(\d+):(\d+):(\d+)/g)].pop();
+  if (!size || !found) return '';
+  const height = Number(size[2]);
+  const [, , h, , top] = found.map(Number);
+  const bottom = height - h - top;
+  const isBar = top > height * 0.01 && top < height * 0.16 && Math.abs(top - bottom) <= height * 0.006;
+  return isBar ? `crop=iw:${h - 4}:0:${top + 2},` : '';
+}
+
 /** Cut every clip to its beat, crop it around the subject, and join them without drift. */
 function buildBase(clips, timing, workDir) {
   const total = Math.round(timing.duration * FPS);
@@ -37,7 +50,7 @@ function buildBase(clips, timing, workDir) {
     const frames = to - from;
     const out = path.join(workDir, `part_${i + 1}.mp4`);
     ffmpeg(['-ss', String(clip.start), '-i', clip.file, '-an', '-vf',
-      `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,` +
+      `${clip.drawn ? '' : withoutBars(clip)}fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,` +
       `crop=${W}:${H}:'min(max(iw*${clip.focusX}-${W / 2},0),iw-${W})':'(ih-${H})/2',` +
       `eq=contrast=1.06:saturation=1.15,unsharp=5:5:0.5,tpad=stop_mode=clone:stop_duration=2,setsar=1,format=yuv420p`,
       '-frames:v', String(frames), '-c:v', 'libx264', '-preset', 'fast', '-crf', '16', out]);
@@ -162,4 +175,4 @@ async function renderThumbnail(base, title, workDir, thumbPath) {
   fs.writeFileSync(thumbPath, canvas.toBuffer('image/jpeg', 90));
 }
 
-module.exports = { renderVideo, captionGroups, ffmpeg, W, H, FPS };
+module.exports = { renderVideo, captionGroups, ffmpeg, resolveFFmpeg, W, H, FPS };

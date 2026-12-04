@@ -82,8 +82,8 @@
       "position": "Inside vertical safe zone (above bottom 22% YouTube Shorts UI overlay)"
     },
     "voice": {
-      "primary": "en-IN-NeerjaNeural (+0% clear conversational pace)",
-      "fallbacks": "en-IN-NeerjaExpressiveNeural -> en-IN-AartiNeural -> Kokoro af_heart (0.96x) -> gTTS en (tld=co.in)",
+      "primary": "en-US-AvaMultilingualNeural (+10% pace)",
+      "fallbacks": "en-US-EmmaMultilingualNeural -> Kokoro af_heart",
       "style": "Simple everyday English, warm natural girl narrator, easy to follow in Pakistan, India, and worldwide",
       "avoid": "Rushed US slang/jargon, robotic cadence, or childish pitch"
     },
@@ -690,7 +690,7 @@
     },
     {
       "id": 20,
-      "status": "planned",
+      "status": "scheduled",
       "remake": true,
       "hook": "Your body still thinks you have fur.",
       "topic": "Why Do You Get Goosebumps?",
@@ -824,7 +824,9 @@
             "polar bear"
           ]
         }
-      ]
+      ],
+      "video_id": "5iOuu6hYCEQ",
+      "scheduled_slot": "2026-12-05T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 21,

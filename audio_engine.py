@@ -22,7 +22,7 @@ import numpy as np
 
 SR = 44100
 RATE = "+10%"
-EDGE_VOICES = ["en-IN-NeerjaNeural", "en-IN-NeerjaExpressiveNeural"]
+EDGE_VOICES = ["en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural"]
 KOKORO_VOICE = os.environ.get("TINYWHYS_KOKORO_VOICE", "af_heart")
 TARGET_LUFS = -14.0
 MAX_PAUSE = 0.30  # longer silences between words are shortened to this
