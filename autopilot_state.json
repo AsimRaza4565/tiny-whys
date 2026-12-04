@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-03",
-  "lastSlotUtc": "2026-12-03T15:30:00.000Z",
+  "lastRunDate": "2026-12-04",
+  "lastSlotUtc": "2026-12-04T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -54,15 +54,32 @@
       "title": "Why Do Your Knuckles Crack",
       "publishAt": "2026-12-03T15:30:00.000Z",
       "videoId": "1G7pAb4RXf4"
+    },
+    {
+      "id": 13,
+      "title": "You Can't See Your Own Eyes Move",
+      "publishAt": "2026-12-04T17:00:00.000Z",
+      "videoId": "AftYXHuAMSc"
     }
   ],
   "lastVideos": [
     {
-      "id": 12,
-      "videoId": "1G7pAb4RXf4",
-      "title": "Why Do Your Knuckles Crack",
-      "publishAt": "2026-12-03T15:30:00.000Z",
-      "url": "https://youtube.com/shorts/1G7pAb4RXf4"
+      "id": 13,
+      "videoId": "AftYXHuAMSc",
+      "title": "You Can't See Your Own Eyes Move",
+      "publishAt": "2026-12-04T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/AftYXHuAMSc"
     }
+  ],
+  "usedClips": [
+    91698,
+    292827,
+    37006,
+    15629,
+    34848,
+    41130,
+    61291,
+    83863,
+    78731
   ]
 }

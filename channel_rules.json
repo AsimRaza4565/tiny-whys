@@ -542,7 +542,7 @@
     },
     {
       "id": 13,
-      "status": "planned",
+      "status": "scheduled",
       "topic": "Why Can't You See Your Own Eyes Move?",
       "title": "You Can't See Your Own Eyes Move",
       "science_concept": "Your eyes make fast jumps called saccades, about three every second while you are awake and looking around. During each jump the brain strongly suppresses visual processing so you do not see a blur; vision is strongly reduced, not completely switched off (saccadic suppression), and it fills the gap so you do not notice. This is also why the first tick of a clock's second hand can seem to last too long when you first look at it (the stopped-clock illusion).",
@@ -684,7 +684,9 @@
             "eye macro"
           ]
         }
-      ]
+      ],
+      "video_id": "AftYXHuAMSc",
+      "scheduled_slot": "2026-12-04T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 14,
