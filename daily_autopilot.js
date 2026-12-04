@@ -127,7 +127,7 @@ async function runAutopilot() {
 
   let video = explicitId
     ? rules.video_queue.find((v) => v.id === explicitId)
-    : rules.video_queue.find((v) => v.status === 'planned' && !isDuplicateTopic(v.topic, known) && !isDuplicateTopic(v.title, known));
+    : rules.video_queue.find((v) => v.status === 'planned' && (v.remake || (!isDuplicateTopic(v.topic, known) && !isDuplicateTopic(v.title, known))));
   if (explicitId && !video) throw new Error(`Video #${explicitId} is not in the queue`);
   if (!video) {
     video = await generateNextTopic(Math.max(...rules.video_queue.map((v) => v.id)) + 1, known);

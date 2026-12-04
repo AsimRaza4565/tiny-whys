@@ -689,6 +689,567 @@
       "scheduled_slot": "2026-12-04T17:00:00.000Z (10:00 PM PKT)"
     },
     {
+      "id": 20,
+      "status": "planned",
+      "remake": true,
+      "hook": "Your body still thinks you have fur.",
+      "topic": "Why Do You Get Goosebumps?",
+      "title": "Your Body Still Thinks You Have Fur",
+      "science_concept": "A tiny muscle sits at the base of most body hairs. Cold, fear or strong emotion makes the sympathetic nerves tighten it, which lifts the hair and raises a bump in the skin. In furry animals this traps warm air and makes them look bigger to an enemy. Humans lost most of that body hair but kept the muscles, so goosebumps barely warm us. Music can trigger them through strong emotion.",
+      "try_this_tip": "Listen to a song you love and watch your arms.",
+      "description": "Goosebumps are a habit from a much furrier past. Here is what your skin is trying to do.",
+      "pinned_comment": "Which song gives you goosebumps?",
+      "tags": [
+        "goosebumps",
+        "why do we get goosebumps",
+        "human body facts",
+        "evolution",
+        "body hair"
+      ],
+      "beats": [
+        {
+          "text": "Your body still thinks you have fur.",
+          "visual": "close-up of animal fur",
+          "queries": [
+            "cat fur",
+            "fur close up",
+            "furry cat"
+          ]
+        },
+        {
+          "text": "That's why you get goosebumps.",
+          "visual": "bare arm or skin close-up",
+          "queries": [
+            "goosebumps",
+            "arm skin",
+            "skin close up"
+          ]
+        },
+        {
+          "text": "At the bottom of your body hairs, there are tiny muscles.",
+          "visual": "extreme close-up of skin or hair",
+          "queries": [
+            "skin macro",
+            "hair macro",
+            "hair close up"
+          ]
+        },
+        {
+          "text": "When you're cold or scared, your nerves tell them to squeeze.",
+          "visual": "person shivering in the cold",
+          "queries": [
+            "cold woman",
+            "winter person",
+            "freezing"
+          ]
+        },
+        {
+          "text": "The hair stands up, and the skin around it makes a bump.",
+          "visual": "hair on an arm or grass standing upright",
+          "queries": [
+            "arm hair",
+            "forearm",
+            "grass close up"
+          ]
+        },
+        {
+          "text": "For a furry animal, that's very useful.",
+          "visual": "fox or wolf in the snow",
+          "queries": [
+            "fox snow",
+            "wolf snow",
+            "fox"
+          ]
+        },
+        {
+          "text": "Puffed-up fur traps warm air, like a thick winter jacket.",
+          "visual": "person in a thick winter jacket",
+          "queries": [
+            "winter jacket",
+            "winter clothes",
+            "snow walking"
+          ]
+        },
+        {
+          "text": "It also makes the animal look bigger to an enemy.",
+          "visual": "angry or alert cat",
+          "queries": [
+            "angry cat",
+            "cat hissing",
+            "cat staring"
+          ]
+        },
+        {
+          "text": "Over time, humans lost most of that fur.",
+          "visual": "ape or monkey",
+          "queries": [
+            "gorilla",
+            "chimpanzee",
+            "monkey"
+          ]
+        },
+        {
+          "text": "But we kept the muscles that used to lift it.",
+          "visual": "bare human arm",
+          "queries": [
+            "woman arm",
+            "arm",
+            "hand arm"
+          ]
+        },
+        {
+          "text": "Even a great song can set them off,",
+          "visual": "concert crowd or person enjoying music",
+          "queries": [
+            "concert crowd",
+            "woman headphones",
+            "singer"
+          ]
+        },
+        {
+          "text": "because strong feelings use the same nerves.",
+          "visual": "glowing nerve cells",
+          "queries": [
+            "neuron",
+            "nervous system",
+            "brain neurons"
+          ]
+        },
+        {
+          "text": "So goosebumps don't really keep you warm. They're a habit from a much furrier past.",
+          "visual": "large furry animal such as a bear",
+          "queries": [
+            "bear",
+            "brown bear",
+            "polar bear"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "status": "planned",
+      "remake": true,
+      "hook": "Bread dough is alive, and it's full of burps.",
+      "topic": "Why Does Bread Actually Rise?",
+      "title": "Bread Dough Is Alive, and It Burps",
+      "science_concept": "Yeast is a living single-celled fungus; a spoonful of dried yeast holds billions of cells. In dough it eats sugars from the flour and gives off carbon dioxide, the gas in fizzy drinks. Kneading builds stretchy gluten that traps the gas, so the dough swells. In the oven the gas expands more, then the yeast dies and the bread sets firm around the bubbles.",
+      "try_this_tip": "Look at the holes in your next slice of bread.",
+      "description": "Something inside your bread dough is alive, and it is very hungry. This is how dough turns into a soft loaf.",
+      "pinned_comment": "What bread should we look inside next?",
+      "tags": [
+        "why does bread rise",
+        "yeast",
+        "baking science",
+        "gluten",
+        "food science"
+      ],
+      "beats": [
+        {
+          "text": "Bread dough is alive, and it's full of burps.",
+          "visual": "bread dough",
+          "queries": [
+            "bread dough",
+            "dough",
+            "kneading dough"
+          ]
+        },
+        {
+          "text": "The living part is yeast, a tiny fungus.",
+          "visual": "microscope view of cells or a microscope",
+          "queries": [
+            "cells microscope",
+            "microscope",
+            "bacteria"
+          ]
+        },
+        {
+          "text": "One spoonful holds billions of cells.",
+          "visual": "a spoon with powder",
+          "queries": [
+            "spoon powder",
+            "spoon flour",
+            "spoon"
+          ]
+        },
+        {
+          "text": "When you add flour and water, the yeast wakes up hungry.",
+          "visual": "mixing flour and water",
+          "queries": [
+            "mixing dough",
+            "flour bowl",
+            "flour"
+          ]
+        },
+        {
+          "text": "It starts to eat the sugars in the flour,",
+          "visual": "wheat field or flour",
+          "queries": [
+            "wheat field",
+            "wheat",
+            "flour"
+          ]
+        },
+        {
+          "text": "and gives off a gas called carbon dioxide.",
+          "visual": "rising gas bubbles",
+          "queries": [
+            "bubbles water",
+            "air bubbles",
+            "bubbles"
+          ]
+        },
+        {
+          "text": "That's the same gas that makes soda fizzy.",
+          "visual": "fizzy drink being poured",
+          "queries": [
+            "soda",
+            "cola glass",
+            "sparkling water"
+          ]
+        },
+        {
+          "text": "Now something has to hold that gas in.",
+          "visual": "balloon being inflated",
+          "queries": [
+            "balloon inflating",
+            "balloons",
+            "balloon"
+          ]
+        },
+        {
+          "text": "Kneading the dough builds stretchy strands called gluten.",
+          "visual": "hands kneading dough",
+          "queries": [
+            "kneading dough",
+            "baker",
+            "dough hands"
+          ]
+        },
+        {
+          "text": "They trap the gas like tiny balloons, and the dough swells.",
+          "visual": "risen dough or bread being prepared",
+          "queries": [
+            "dough",
+            "bread making",
+            "baking"
+          ]
+        },
+        {
+          "text": "In the oven, the heat makes the gas spread out even more.",
+          "visual": "bread baking in an oven",
+          "queries": [
+            "baking bread",
+            "oven bread",
+            "oven"
+          ]
+        },
+        {
+          "text": "Then the yeast dies, and the bread sets firm around the bubbles.",
+          "visual": "sliced fresh bread",
+          "queries": [
+            "sliced bread",
+            "cutting bread",
+            "bread"
+          ]
+        },
+        {
+          "text": "So the holes in your toast are old burps, frozen in place.",
+          "visual": "toast",
+          "queries": [
+            "toast",
+            "toaster",
+            "bread slice"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "status": "planned",
+      "remake": true,
+      "hook": "That lovely rain smell comes from bacteria.",
+      "topic": "Why Does Rain Smell Good?",
+      "title": "That Rain Smell Comes From Bacteria",
+      "science_concept": "The smell after rain is called petrichor. Soil bacteria make an earthy-smelling chemical called geosmin, and plants leave oils on soil and rocks in dry weather. When a raindrop lands it traps tiny air bubbles, which rise and burst and throw the smell into the air, like the fizz in a drink. The human nose is extremely sensitive to geosmin.",
+      "try_this_tip": "Pour a little water on dry soil and smell it.",
+      "description": "Rain has almost no smell of its own. The scent you love was waiting in the ground all along.",
+      "pinned_comment": "Do you love the smell of rain?",
+      "tags": [
+        "why does rain smell good",
+        "petrichor",
+        "geosmin",
+        "rain facts",
+        "nature science"
+      ],
+      "beats": [
+        {
+          "text": "That lovely rain smell comes from bacteria.",
+          "visual": "rain falling",
+          "queries": [
+            "rain",
+            "rain drops",
+            "rain nature"
+          ]
+        },
+        {
+          "text": "Rain itself has almost no smell.",
+          "visual": "raindrops on a window",
+          "queries": [
+            "rain window",
+            "water drops",
+            "drops glass"
+          ]
+        },
+        {
+          "text": "The smell was already waiting in the ground.",
+          "visual": "dry cracked soil",
+          "queries": [
+            "cracked earth",
+            "dry soil",
+            "soil"
+          ]
+        },
+        {
+          "text": "Tiny bacteria in the soil make a chemical called geosmin.",
+          "visual": "bacteria under a microscope",
+          "queries": [
+            "bacteria",
+            "microbe",
+            "microscope"
+          ]
+        },
+        {
+          "text": "It smells like fresh earth.",
+          "visual": "hands holding soil",
+          "queries": [
+            "soil hands",
+            "gardening",
+            "planting"
+          ]
+        },
+        {
+          "text": "In dry weather, plants also leave oils on the soil and rocks.",
+          "visual": "plants in a dry landscape",
+          "queries": [
+            "desert plants",
+            "dry grass",
+            "rocks plants"
+          ]
+        },
+        {
+          "text": "Then the first raindrops hit the ground.",
+          "visual": "raindrops splashing",
+          "queries": [
+            "raindrop splash",
+            "rain puddle",
+            "water splash"
+          ]
+        },
+        {
+          "text": "Each drop traps tiny air bubbles underneath it.",
+          "visual": "air bubbles in water",
+          "queries": [
+            "air bubbles",
+            "bubbles water",
+            "bubbles"
+          ]
+        },
+        {
+          "text": "They shoot up and burst, like the fizz in a drink.",
+          "visual": "fizzy drink",
+          "queries": [
+            "sparkling water",
+            "soda",
+            "champagne"
+          ]
+        },
+        {
+          "text": "That throws the smell into the air, and the wind carries it to you.",
+          "visual": "wind moving grass or trees",
+          "queries": [
+            "wind grass",
+            "wind trees",
+            "grass field"
+          ]
+        },
+        {
+          "text": "Your nose is amazingly good at finding geosmin.",
+          "visual": "person smelling something",
+          "queries": [
+            "woman smelling flower",
+            "smelling",
+            "woman nature"
+          ]
+        },
+        {
+          "text": "That smell even has its own name. Petrichor.",
+          "visual": "wet green leaves",
+          "queries": [
+            "wet leaves",
+            "rain leaves",
+            "forest rain"
+          ]
+        },
+        {
+          "text": "So when you smell rain, you're really smelling the ground.",
+          "visual": "person outside in the rain",
+          "queries": [
+            "woman rain",
+            "umbrella rain",
+            "walking rain"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "status": "planned",
+      "remake": true,
+      "hook": "Chili isn't hot. Your brain is being tricked.",
+      "topic": "Why Do Chili Peppers Feel Hot?",
+      "title": "Chili Isn't Hot. Your Brain Is Tricked",
+      "science_concept": "Chilies contain capsaicin, which switches on the same nerve sensors that warn the body about dangerous heat, so the brain reports burning although the mouth has not heated up. The body reacts with sweating and a runny nose. Capsaicin does not mix well with water; milk proteins help carry it away. Birds do not feel the burn and spread the seeds, while the burn puts off mammals that chew the seeds up.",
+      "try_this_tip": "Drink milk instead of water after spicy food.",
+      "description": "Your mouth is not really burning. Here is how a chili pepper fools your brain.",
+      "pinned_comment": "How spicy can you go, from 1 to 10?",
+      "tags": [
+        "why are chili peppers hot",
+        "capsaicin",
+        "spicy food",
+        "food science",
+        "brain facts"
+      ],
+      "beats": [
+        {
+          "text": "Chili isn't hot. Your brain is being tricked.",
+          "visual": "red chili peppers",
+          "queries": [
+            "chili pepper",
+            "red chili",
+            "chili"
+          ]
+        },
+        {
+          "text": "Your mouth feels like it's on fire.",
+          "visual": "flames",
+          "queries": [
+            "fire flames",
+            "fire",
+            "flames"
+          ]
+        },
+        {
+          "text": "But nothing in there has actually heated up.",
+          "visual": "thermometer",
+          "queries": [
+            "thermometer",
+            "temperature",
+            "ice cubes"
+          ]
+        },
+        {
+          "text": "Chilies contain a chemical called capsaicin.",
+          "visual": "chili being cut or chili close-up",
+          "queries": [
+            "cutting chili",
+            "hot pepper",
+            "peppers"
+          ]
+        },
+        {
+          "text": "Your mouth has sensors that warn you about dangerous heat.",
+          "visual": "steaming hot food or boiling water",
+          "queries": [
+            "boiling water",
+            "steam food",
+            "hot soup"
+          ]
+        },
+        {
+          "text": "Capsaicin switches on those same sensors.",
+          "visual": "a switch or a lamp turning on",
+          "queries": [
+            "light switch",
+            "light bulb",
+            "lamp"
+          ]
+        },
+        {
+          "text": "So an alarm goes to your brain, saying this is burning.",
+          "visual": "flashing alarm or emergency light",
+          "queries": [
+            "emergency light",
+            "siren",
+            "alarm"
+          ]
+        },
+        {
+          "text": "Your brain believes it. You sweat, and your nose runs.",
+          "visual": "person sweating",
+          "queries": [
+            "sweating",
+            "sweat face",
+            "man sweating"
+          ]
+        },
+        {
+          "text": "Water doesn't help much, because capsaicin doesn't mix with it.",
+          "visual": "glass of water",
+          "queries": [
+            "glass water",
+            "pouring water",
+            "drinking water"
+          ]
+        },
+        {
+          "text": "Milk works better. Its proteins help carry capsaicin away.",
+          "visual": "milk being poured",
+          "queries": [
+            "pouring milk",
+            "milk glass",
+            "milk"
+          ]
+        },
+        {
+          "text": "Birds don't feel this burn at all.",
+          "visual": "colourful parrot or bird",
+          "queries": [
+            "parrot",
+            "colorful bird",
+            "bird"
+          ]
+        },
+        {
+          "text": "So they eat the chilies and spread the seeds.",
+          "visual": "birds flying",
+          "queries": [
+            "birds flying",
+            "bird flight",
+            "flock birds"
+          ]
+        },
+        {
+          "text": "The burn is there to keep other animals away.",
+          "visual": "small mammal such as a squirrel or mouse",
+          "queries": [
+            "squirrel",
+            "mouse animal",
+            "rabbit"
+          ]
+        },
+        {
+          "text": "We just happen to be the animals that enjoy it.",
+          "visual": "people eating food together",
+          "queries": [
+            "friends eating",
+            "eating noodles",
+            "people eating"
+          ]
+        }
+      ]
+    },
+    {
       "id": 14,
       "status": "planned",
       "topic": "Why Can't You Tickle Yourself?",
