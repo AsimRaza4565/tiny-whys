@@ -1,0 +1,193 @@
+/**
+ * footage_engine.js - Finds one real video clip per script beat on Pixabay.
+ * Gemini looks at the candidate frames and only accepts a clip that shows what the line says.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
+const { askJson } = require('./ai_client');
+const { everstokeWindow } = require('./schedule_config');
+const { ffmpeg } = require('./video_renderer');
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
+
+const SEARCH_CACHE = path.join(__dirname, '.footage_cache');
+const DAY_MS = 24 * 3600 * 1000;
+const MIN_SCORE = 7;
+const MIN_HOOK_SCORE = 8;
+const BAD_TAGS = /ai generated|generated ai|green screen|chroma|countdown|subscribe|\btext\b/i;
+const SHEET = { cols: 4, w: 320, h: 180 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** One Pixabay search. Results are cached for 24 hours, as their API rules require. */
+async function search(query) {
+  fs.mkdirSync(SEARCH_CACHE, { recursive: true });
+  const q = query.toLowerCase().trim().slice(0, 90);
+  const file = path.join(SEARCH_CACHE, `${crypto.createHash('sha1').update(q).digest('hex')}.json`);
+  if (fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < DAY_MS) return JSON.parse(fs.readFileSync(file, 'utf8'));
+
+  const busy = everstokeWindow();
+  if (busy) throw new Error(`Everstoke may be running (${busy}); not using the shared Pixabay key now`);
+  if (!process.env.PIXABAY_API_KEY) throw new Error('PIXABAY_API_KEY missing');
+
+  const res = await fetch(`https://pixabay.com/api/videos/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&per_page=40&safesearch=true`, { signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error(`Pixabay HTTP ${res.status}`);
+  const hits = (await res.json()).hits || [];
+  fs.writeFileSync(file, JSON.stringify(hits));
+  if (Number(res.headers.get('x-ratelimit-remaining') || 100) < 40) await sleep(60000); // always leave room on the shared key
+  return hits;
+}
+
+/** Smallest file that still looks sharp when cropped to a vertical screen. */
+function pickFile(hit) {
+  const files = ['large', 'medium', 'small'].map((k) => hit.videos?.[k]).filter((f) => f?.url && f.width);
+  const tall = files.filter((f) => f.height >= 1060).sort((a, b) => a.height - b.height);
+  return tall.find((f) => f.height >= 1400) || tall[tall.length - 1] || null;
+}
+
+async function contactSheet(hits) {
+  const images = await Promise.all(hits.map(async (h) => {
+    try {
+      const url = h.videos.tiny?.thumbnail || h.videos.small?.thumbnail || h.videos.medium?.thumbnail;
+      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+      return res.ok ? await loadImage(Buffer.from(await res.arrayBuffer())) : null;
+    } catch {
+      return null;
+    }
+  }));
+  const usable = hits.map((hit, i) => ({ hit, img: images[i] })).filter((x) => x.img);
+  if (!usable.length) return null;
+  const { cols, w, h } = SHEET;
+  const canvas = createCanvas(cols * w, Math.ceil(usable.length / cols) * h);
+  const ctx = canvas.getContext('2d');
+  usable.forEach(({ img }, i) => {
+    const x = (i % cols) * w;
+    const y = Math.floor(i / cols) * h;
+    const k = Math.min(w / img.width, h / img.height);
+    ctx.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x, y, 44, 34);
+    ctx.fillStyle = '#FFE600';
+    ctx.font = 'bold 26px Anton, sans-serif';
+    ctx.fillText(String(i + 1), x + 8, y + 27);
+  });
+  return { image: canvas.toBuffer('image/jpeg', 85), hits: usable.map((u) => u.hit) };
+}
+
+const RULES = `Score 0-10: 9-10 = exactly the right subject, striking; 7-8 = clearly the right subject; 5-6 = loosely related; 0-4 = wrong.
+Score 0-4 for: wrong objects, animals when the line is about people, readable brand names, signs, logos or watermarks (even small ones), out-of-focus shots, very dark or murky shots, plain or empty backgrounds, adult or distressing content.`;
+
+/** Step 1: shortlist clips from their preview images. */
+async function shortlist(beat, script, sheet) {
+  const r = await askJson(`You choose footage for a vertical science Short.
+Full narration: "${script}"
+Line being spoken: "${beat.text}"
+Wanted on screen: ${beat.visual}
+
+The image shows numbered video clips. Pick up to 3 that best show what the line is about to someone watching without sound, best first.
+${RULES}
+Return JSON: {"picks":[{"number":1,"score":0}]}`, { images: [sheet.image], temperature: 0.1 });
+  return (r.picks || []).filter((p) => Number(p.score) >= MIN_SCORE && sheet.hits[Number(p.number) - 1]).slice(0, 3).map((p) => sheet.hits[Number(p.number) - 1]);
+}
+
+const CROPS = [0.2, 0.5, 0.8];
+const TILE = { w: 135, h: 240, gap: 14 };
+
+/** Step 2: look at the real vertical crops at several moments and choose the one that will play. */
+async function chooseMoment(beat, isHook, file, hit, seconds) {
+  const last = Math.max(0, hit.duration - seconds - 0.2);
+  const starts = [...new Set([0, 1 / 3, 2 / 3, 1].map((k) => Number((last * k).toFixed(2))))];
+  const { w, h, gap } = TILE;
+  const canvas = createCanvas(starts.length * (w * 2 + gap), CROPS.length * (h + gap));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FF00FF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const still = path.join(path.dirname(file), 'moment.jpg');
+  const options = [];
+  for (const [c, start] of starts.entries()) {
+    for (const [half, at] of [0.1, 0.85].entries()) {
+      ffmpeg(['-ss', (start + seconds * at).toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=-2:480', still]);
+      const img = await loadImage(fs.readFileSync(still));
+      const cropW = Math.min(img.width, img.height * 9 / 16);
+      CROPS.forEach((focus, row) => {
+        const sx = Math.min(Math.max(img.width * focus - cropW / 2, 0), img.width - cropW);
+        ctx.drawImage(img, sx, 0, cropW, img.height, c * (w * 2 + gap) + half * w, row * (h + gap), w, h);
+      });
+    }
+  }
+  CROPS.forEach((focusX, row) => starts.forEach((start, c) => {
+    options.push({ start, focusX, c, row });
+  }));
+  options.forEach((o, i) => {
+    const x = o.c * (w * 2 + gap);
+    const y = o.row * (h + gap);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x, y, 46, 32);
+    ctx.fillStyle = '#FFE600';
+    ctx.font = '24px Anton, sans-serif';
+    ctx.fillText(String(i + 1), x + 7, y + 25);
+  });
+  const r = await askJson(`A vertical science Short says: "${beat.text}"
+Wanted on screen: ${beat.visual}
+
+The image shows numbered options for the same clip. Each option is a pair of frames: how the shot starts (left) and ends (right). This is exactly what viewers will see.
+Choose the option where the subject is clearly visible, complete and well framed in BOTH frames. Score the WORSE of the two frames: if the subject is missing or blurry in one of them, score 0-4. If the line is about several people or a reflection, they must be in the frame.${isHook ? '\nThis is the OPENING shot: the first frame must instantly show the subject and make people stop scrolling (for example, eyes must be open).' : ''}
+${RULES}
+Return JSON: {"pick":1,"score":0,"shows":"what is visible"}`, { images: [canvas.toBuffer('image/jpeg', 88)], temperature: 0.1 });
+  const o = options[Number(r.pick) - 1];
+  return o ? { start: o.start, focusX: o.focusX, score: Number(r.score) || 0, shows: String(r.shows || '') } : null;
+}
+
+async function download(hit, file) {
+  const res = await fetch(pickFile(hit).url, { signal: AbortSignal.timeout(180000) });
+  if (!res.ok) throw new Error(`Clip download failed: HTTP ${res.status}`);
+  fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+}
+
+async function findClip(beat, index, seconds, script, taken, workDir) {
+  const wanted = index === 0 ? MIN_HOOK_SCORE : MIN_SCORE;
+  const file = path.join(workDir, `clip_${index + 1}.mp4`);
+  const tried = new Set();
+  const seen = [];
+  let queries = beat.queries;
+  for (let round = 0; round < 4; round++) {
+    const pool = new Map();
+    for (const q of queries.filter((x) => !tried.has(x))) {
+      tried.add(q);
+      (await search(q))
+        .filter((h) => !taken.has(h.id) && h.duration >= seconds + 0.4 && pickFile(h) && !BAD_TAGS.test(h.tags || ''))
+        .slice(0, 7)
+        .forEach((h) => pool.set(h.id, h));
+    }
+    const hits = [...pool.values()].slice(0, 16);
+    const sheet = hits.length ? await contactSheet(hits) : null;
+    for (const hit of sheet ? await shortlist(beat, script, sheet) : []) {
+      taken.add(hit.id);
+      await download(hit, file);
+      const m = await chooseMoment(beat, index === 0, file, hit, seconds);
+      if (m && m.score >= wanted) return { file, id: hit.id, ...m };
+      seen.push(`${m?.score ?? 0}: ${m?.shows || 'unclear'}`);
+    }
+    const more = await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find a good clip for the line "${beat.text}" (wanted: ${beat.visual}).
+Suggest 3 different simple 1-3 word searches for ordinary footage that would also illustrate the line clearly. Return JSON: {"queries":["","",""]}`);
+    queries = (more.queries || []).map(String);
+  }
+  throw new Error(`No matching footage for "${beat.text}" (rejected: ${seen.join(' | ') || 'nothing found'})`);
+}
+
+/** Downloads one verified clip per beat. `recentIds` are clips used in earlier videos. */
+async function collectFootage(beats, timing, workDir, recentIds = []) {
+  const taken = new Set(recentIds);
+  const script = beats.map((b) => b.text).join(' ');
+  const clips = [];
+  for (let i = 0; i < beats.length; i++) {
+    const seconds = timing.beats[i].end - timing.beats[i].start;
+    const clip = await findClip(beats[i], i, seconds, script, taken, workDir);
+    console.log(`  beat ${i + 1} [${clip.score}/10] "${beats[i].text}" -> ${clip.shows}`);
+    clips.push(clip);
+  }
+  return clips;
+}
+
+module.exports = { collectFootage };

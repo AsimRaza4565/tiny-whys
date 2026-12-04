@@ -1,5 +1,5 @@
-# Tiny Whys Daily Sweeper — Verifies today's 8:30 PM PKT (15:30 UTC) slot is scheduled on YouTube;
-# heals automatically if missing. Runs 4 hours before release time.
+# Tiny Whys Daily Sweeper — Verifies today's 10:00 PM PKT (17:00 UTC) slot is scheduled on YouTube;
+# heals automatically if missing. Runs 2 hours before release time.
 
 name: "🛠️ Tiny Whys Daily Sweeper (Self-Heal)"
 
@@ -7,8 +7,9 @@ on:
   repository_dispatch:
     types: [sweep]
   schedule:
-    # 11:30 UTC = 4:30 PM PKT (4 hours before 8:30 PM PKT release)
-    - cron: '30 11 * * *'
+    # 14:40 and 15:30 UTC (7:40 and 8:30 PM PKT): after Everstoke's last run, before our 17:00 UTC release
+    - cron: '40 14 * * *'
+    - cron: '30 15 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -20,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tinywhys-sweeper
+  group: tinywhys-production # shared, so the two jobs can never upload twice
   cancel-in-progress: false
 
 jobs:
@@ -46,11 +47,17 @@ jobs:
       - name: 📦 Install Node Dependencies
         run: npm ci || npm install
 
-      - name: 🔊 Install FFmpeg, Fonts & Emoji Support
+      - name: 🔊 Install FFmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core fonts-noto-color-emoji fontconfig
-          fc-cache -fv
+          sudo apt-get install -y -qq ffmpeg fontconfig
+
+      - name: 💾 Restore Footage Search Cache (Pixabay requires 24h caching)
+        uses: actions/cache@v4
+        with:
+          path: .footage_cache
+          key: footage-${{ github.run_id }}
+          restore-keys: footage-
 
       - name: 💾 Restore Kokoro Neural TTS Cache
         uses: actions/cache@v4
@@ -60,7 +67,7 @@ jobs:
 
       - name: 🗣️ Install Python TTS & Audio Dependencies
         run: |
-          python3 -m pip install --quiet --upgrade edge-tts numpy gTTS
+          python3 -m pip install --quiet --upgrade edge-tts numpy
           python3 -m pip install --quiet kokoro-onnx || true
           mkdir -p kokoro_models
           if [ ! -s kokoro_models/kokoro-v1.0.onnx ]; then
@@ -70,10 +77,10 @@ jobs:
             curl -sL --retry 3 -o kokoro_models/voices-v1.0.bin "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" || true
           fi
 
-      - name: 🛡️ Run Visual & Prop Quality Gate
-        run: node visual_quality_gate.js
+      - name: 🛡️ Run Self-Tests
+        run: node quality_gate.js
 
-      - name: 🛠️ Verify & Heal Today's 8:30 PM PKT Slot
+      - name: 🛠️ Verify & Heal Today's 10:00 PM PKT Slot
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -81,6 +88,7 @@ jobs:
           YT_TOKEN_TINY_WHYS: ${{ secrets.YT_TOKEN_TINY_WHYS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             node daily_sweeper.js --dry-run

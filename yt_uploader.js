@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { Readable } = require('stream');
 const { google } = require('googleapis');
+const { PUBLISH_LABEL, getNextPublishSlotISO } = require('./schedule_config');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const CLIENT_ID = process.env.YOUTUBE_CLIENT_ID;
@@ -22,15 +23,18 @@ const DEFAULT_CHANNEL_TAGS = [
 ];
 
 /**
- * Clean video title: remove #Shorts / hashtags and all emojis (Rule 30).
+ * Clean video title: remove #Shorts / hashtags and all emojis (Rule 30),
+ * and make sure a question ends with a question mark.
  */
 function cleanVideoTitle(title) {
-  return String(title || '')
+  const clean = String(title || '')
     .replace(/#shorts\b/gi, '')
     .replace(/#[\w-]+/g, '')
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
+  const isQuestion = /^(why (do|does|is|are|can|did)(n['’]?t)?|why can['’]t|do|does|is|are|can|what (is|are|happens|causes)|how (do|does|can|is|are))\b/i.test(clean);
+  return isQuestion && !/[?!.]$/.test(clean) ? `${clean}?` : clean;
 }
 
 /**
@@ -107,34 +111,6 @@ function getOAuthClient() {
  */
 function getYouTubeClient() {
   return google.youtube({ version: 'v3', auth: getOAuthClient() });
-}
-
-/**
- * Calculate the next upcoming 8:30 PM PKT (Pakistan Standard Time, UTC+5) in UTC ISO format.
- * 8:30 PM PKT (20:30) corresponds to 15:30:00Z.
- * Ensures the release is scheduled at least minMinutesAhead in the future.
- */
-function getNextPublishSlotISO(targetHourPKT = 20, targetMinutePKT = 30, minMinutesAhead = 45) {
-  const now = new Date();
-  // PKT is UTC+5. 20:30 PKT = 15:30 UTC.
-  const totalMinutesPKT = targetHourPKT * 60 + targetMinutePKT;
-  const totalMinutesUTC = (totalMinutesPKT - 300 + 1440) % 1440;
-  const targetUtcHour = Math.floor(totalMinutesUTC / 60);
-  const targetUtcMinute = totalMinutesUTC % 60;
-
-  const candidate = new Date(Date.UTC(
-    now.getUTCFullYear(),
-    now.getUTCMonth(),
-    now.getUTCDate(),
-    targetUtcHour, targetUtcMinute, 0, 0
-  ));
-
-  const minFutureTime = new Date(now.getTime() + minMinutesAhead * 60 * 1000);
-  if (candidate.getTime() <= minFutureTime.getTime()) {
-    candidate.setUTCDate(candidate.getUTCDate() + 1);
-  }
-
-  return candidate.toISOString();
 }
 
 /**
@@ -267,7 +243,7 @@ async function uploadScheduledShort(options) {
     description,
     tags = [],
     pinnedComment,
-    publishAt = getNextPublishSlotISO(20, 30)
+    publishAt = getNextPublishSlotISO()
   } = options;
 
   if (!fs.existsSync(videoPath)) {
@@ -285,7 +261,7 @@ async function uploadScheduledShort(options) {
   console.log(`File             : ${videoPath} (${sizeMB} MB)`);
   console.log(`Title            : ${cleanTitle}`);
   console.log(`Tags (${finalTags.length})        : ${finalTags.join(',').length}/500 chars`);
-  console.log(`Scheduled Release: ${publishAt} (8:30 PM PKT)`);
+  console.log(`Scheduled Release: ${publishAt} (${PUBLISH_LABEL})`);
   console.log(`Category         : Education (27) | MadeForKids: false`);
 
   const yt = getYouTubeClient();
@@ -386,7 +362,7 @@ async function testAuth() {
   console.log(`Channel ID    : ${channel.id}`);
   console.log(`Subscribers   : ${channel.statistics.subscriberCount || 'Hidden/0'}`);
   console.log(`Total Videos  : ${channel.statistics.videoCount}`);
-  console.log(`Next Slot ISO : ${getNextPublishSlotISO(20, 30)} (8:30 PM PKT)`);
+  console.log(`Next Slot ISO : ${getNextPublishSlotISO()} (${PUBLISH_LABEL})`);
   console.log('======================================================\n');
   return channel;
 }
@@ -420,7 +396,6 @@ module.exports = {
   stackTags,
   getOAuthClient,
   getYouTubeClient,
-  getNextPublishSlotISO,
   getRecentChannelVideos,
   uploadThumbnailWithFallback,
   uploadScheduledShort,

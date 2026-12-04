@@ -1,17 +1,18 @@
-# Tiny Whys Daily Autopilot — Produces & schedules 1 Short every day for 8:30 PM PKT (15:30 UTC).
+# Tiny Whys Daily Autopilot — Produces & schedules 1 Short every day for 10:00 PM PKT (17:00 UTC).
 # Mirrors Everstoke's channel-autopilot.yml pattern:
 #   - Primary trigger: cron-job.org firing repository_dispatch ("autopilot")
 #   - Backup trigger : GitHub Actions schedule cron
 #   - Manual trigger : workflow_dispatch (with optional dry_run / force / video_id)
 
-name: "🎬 Tiny Whys Daily Autopilot (8:30 PM PKT)"
+name: "🎬 Tiny Whys Daily Autopilot (10:00 PM PKT)"
 
 on:
   repository_dispatch:
     types: [autopilot]
   schedule:
-    # 07:15 UTC = 12:15 PM PKT (8+ hours before 8:30 PM PKT release)
-    - cron: '15 7 * * *'
+    # 08:40, 09:40 and 10:40 UTC (1:40-3:40 PM PKT): outside every Everstoke run.
+    # GitHub often starts late; the daily guard turns extra runs into no-ops.
+    - cron: '40 8,9,10 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -31,7 +32,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tinywhys-autopilot
+  group: tinywhys-production # shared, so the two jobs can never upload twice
   cancel-in-progress: false
 
 jobs:
@@ -57,11 +58,17 @@ jobs:
       - name: 📦 Install Node Dependencies
         run: npm ci || npm install
 
-      - name: 🔊 Install FFmpeg, Fonts & Emoji Support
+      - name: 🔊 Install FFmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core fonts-noto-color-emoji fontconfig
-          fc-cache -fv
+          sudo apt-get install -y -qq ffmpeg fontconfig
+
+      - name: 💾 Restore Footage Search Cache (Pixabay requires 24h caching)
+        uses: actions/cache@v4
+        with:
+          path: .footage_cache
+          key: footage-${{ github.run_id }}
+          restore-keys: footage-
 
       - name: 💾 Restore Kokoro Neural TTS Cache
         uses: actions/cache@v4
@@ -71,7 +78,7 @@ jobs:
 
       - name: 🗣️ Install Python TTS & Audio Dependencies
         run: |
-          python3 -m pip install --quiet --upgrade edge-tts numpy gTTS
+          python3 -m pip install --quiet --upgrade edge-tts numpy
           python3 -m pip install --quiet kokoro-onnx || true
           mkdir -p kokoro_models
           if [ ! -s kokoro_models/kokoro-v1.0.onnx ]; then
@@ -81,8 +88,8 @@ jobs:
             curl -sL --retry 3 -o kokoro_models/voices-v1.0.bin "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin" || true
           fi
 
-      - name: 🛡️ Run Visual & Prop Quality Gate
-        run: node visual_quality_gate.js
+      - name: 🛡️ Run Self-Tests
+        run: node quality_gate.js
 
       - name: 🚀 Run Tiny Whys Daily Autopilot
         env:
@@ -92,6 +99,7 @@ jobs:
           YT_TOKEN_TINY_WHYS: ${{ secrets.YT_TOKEN_TINY_WHYS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi

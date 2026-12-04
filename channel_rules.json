@@ -539,6 +539,992 @@
       ],
       "video_id": "1G7pAb4RXf4",
       "scheduled_slot": "2026-12-03T15:30:00.000Z (8:30 PM PKT)"
+    },
+    {
+      "id": 13,
+      "status": "planned",
+      "topic": "Why Can't You See Your Own Eyes Move?",
+      "title": "You Can't See Your Own Eyes Move",
+      "science_concept": "Your eyes make fast jumps called saccades, about three every second while you are awake and looking around. During each jump the brain strongly suppresses visual processing so you do not see a blur; vision is strongly reduced, not completely switched off (saccadic suppression), and it fills the gap so you do not notice. This is also why the first tick of a clock's second hand can seem to last too long when you first look at it (the stopped-clock illusion).",
+      "try_this_tip": "Look in a mirror and switch your gaze from one eye to the other: you never see your own eyes move, but a friend watching you does.",
+      "description": "Your brain hides part of your vision from you all day long. Try the mirror test and see for yourself.",
+      "pinned_comment": "Did the mirror test work for you?",
+      "tags": [
+        "saccadic suppression",
+        "human eye facts",
+        "brain facts",
+        "stopped clock illusion",
+        "mirror test"
+      ],
+      "hook": "You can't see your own eyes move.",
+      "beats": [
+        {
+          "text": "You can't see your own eyes move.",
+          "visual": "extreme close-up of an OPEN human eye with the iris visible",
+          "queries": [
+            "human eye close up",
+            "eye iris",
+            "eye macro"
+          ]
+        },
+        {
+          "text": "Go and look in a mirror.",
+          "visual": "person looking at themselves in a mirror",
+          "queries": [
+            "woman mirror",
+            "mirror reflection",
+            "mirror"
+          ]
+        },
+        {
+          "text": "Switch from one eye to the other, back and forth.",
+          "visual": "face looking straight at the camera with BOTH eyes wide open",
+          "queries": [
+            "woman looking camera",
+            "girl portrait",
+            "man face close up"
+          ]
+        },
+        {
+          "text": "Your eyes are jumping, but you never see it happen.",
+          "visual": "person staring straight ahead",
+          "queries": [
+            "man staring",
+            "portrait man",
+            "staring"
+          ]
+        },
+        {
+          "text": "Now ask a friend to watch. They can see every jump.",
+          "visual": "a smiling person looking straight at the camera",
+          "queries": [
+            "woman smiling",
+            "man smiling",
+            "happy portrait"
+          ]
+        },
+        {
+          "text": "Each time your eyes jump, the picture should smear, like a shaky phone video.",
+          "visual": "strong motion blur, fast light trails",
+          "queries": [
+            "light trails",
+            "motion blur",
+            "driving fast night"
+          ]
+        },
+        {
+          "text": "Your brain hides that mess from you.",
+          "visual": "human brain or glowing neurons",
+          "queries": [
+            "human brain",
+            "brain neurons",
+            "neuron"
+          ]
+        },
+        {
+          "text": "It turns your vision down until the jump is over.",
+          "visual": "a light bulb glowing or dimming",
+          "queries": [
+            "light bulb",
+            "lamp light",
+            "candle flame"
+          ]
+        },
+        {
+          "text": "This happens about three times every second, all day long.",
+          "visual": "open human eyes looking around",
+          "queries": [
+            "eye looking",
+            "blue eye",
+            "eyes close up"
+          ]
+        },
+        {
+          "text": "Then your brain fills in the gap, so the world looks smooth.",
+          "visual": "calm smooth landscape view",
+          "queries": [
+            "landscape sunrise",
+            "mountain lake",
+            "aerial nature"
+          ]
+        },
+        {
+          "text": "You can catch it doing this. Look quickly at a ticking clock.",
+          "visual": "clock with a moving second hand",
+          "queries": [
+            "clock second hand",
+            "wall clock",
+            "clock"
+          ]
+        },
+        {
+          "text": "The first tick can seem to last too long.",
+          "visual": "close-up of a watch or clock ticking",
+          "queries": [
+            "watch macro",
+            "clock close up",
+            "pocket watch"
+          ]
+        },
+        {
+          "text": "That is your brain covering the time it missed.",
+          "visual": "glowing brain or brain activity",
+          "queries": [
+            "brain activity",
+            "brain scan",
+            "mind"
+          ]
+        },
+        {
+          "text": "So part of what you see every day is your brain filling in the blanks.",
+          "visual": "extreme close-up of an OPEN human eye with the iris visible",
+          "queries": [
+            "eye iris",
+            "human eye close up",
+            "eye macro"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "status": "planned",
+      "topic": "Why Can't You Tickle Yourself?",
+      "title": "Why Can't You Tickle Yourself?",
+      "science_concept": "When you move, your brain (especially the cerebellum) predicts the touch your own movement will cause and turns down the response to it. A touch from someone else is not predicted, so it feels much stronger.",
+      "try_this_tip": "Try to tickle your own foot, then let a friend do it.",
+      "description": "Your brain knows what your hands will do before they do it.",
+      "pinned_comment": "Where are you most ticklish?",
+      "tags": [
+        "tickle science",
+        "cerebellum",
+        "brain facts",
+        "human body facts",
+        "why cant you tickle yourself"
+      ],
+      "hook": "You can't tickle yourself. Go on, try.",
+      "beats": [
+        {
+          "text": "You can't tickle yourself. Go on, try.",
+          "visual": "bare feet close-up",
+          "queries": [
+            "bare feet",
+            "feet",
+            "toes"
+          ]
+        },
+        {
+          "text": "Use the same fingers on the same foot. Nothing.",
+          "visual": "close-up of a hand moving its fingers",
+          "queries": [
+            "fingers",
+            "hand close up",
+            "hand"
+          ]
+        },
+        {
+          "text": "But when a friend does it, you can't stop laughing.",
+          "visual": "friends laughing hard",
+          "queries": [
+            "friends laughing",
+            "laughing woman",
+            "laughing"
+          ]
+        },
+        {
+          "text": "The difference is surprise.",
+          "visual": "person with a surprised face",
+          "queries": [
+            "surprised woman",
+            "surprised man",
+            "surprise"
+          ]
+        },
+        {
+          "text": "Every time you move, your brain predicts what you're about to feel.",
+          "visual": "human brain or glowing neurons",
+          "queries": [
+            "human brain",
+            "brain neurons",
+            "neuron"
+          ]
+        },
+        {
+          "text": "It knows where your own hand will land, and when.",
+          "visual": "a hand reaching out to touch something",
+          "queries": [
+            "hand reaching",
+            "hand touching",
+            "touch"
+          ]
+        },
+        {
+          "text": "So it turns that feeling down before it reaches you.",
+          "visual": "a hand turning a volume knob or mixer fader",
+          "queries": [
+            "volume knob",
+            "audio mixer",
+            "mixing console"
+          ]
+        },
+        {
+          "text": "But nobody warns it about your friend's hand.",
+          "visual": "friends playing around or a surprise hug",
+          "queries": [
+            "friends playing",
+            "surprise hug",
+            "hugging"
+          ]
+        },
+        {
+          "text": "That touch arrives much stronger, and it tickles.",
+          "visual": "child or person giggling",
+          "queries": [
+            "child laughing",
+            "girl laughing",
+            "happy laughing"
+          ]
+        },
+        {
+          "text": "This trick is useful for more than tickling.",
+          "visual": "person walking outdoors",
+          "queries": [
+            "walking person",
+            "woman walking",
+            "man walking"
+          ]
+        },
+        {
+          "text": "It helps you tell your own touch from somebody else's.",
+          "visual": "two hands touching",
+          "queries": [
+            "holding hands",
+            "hands touching",
+            "handshake"
+          ]
+        },
+        {
+          "text": "So if something brushes your arm in the dark, you notice right away.",
+          "visual": "dark forest or person walking at night",
+          "queries": [
+            "night forest",
+            "walking night",
+            "dark street"
+          ]
+        },
+        {
+          "text": "Your brain isn't ruining the fun. It's looking out for you.",
+          "visual": "happy relaxed person",
+          "queries": [
+            "happy woman",
+            "smiling man",
+            "happy people"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "status": "planned",
+      "topic": "Why Do You Jerk Awake While Falling Asleep?",
+      "title": "Why Your Body Jerks As You Fall Asleep",
+      "science_concept": "These sudden twitches are called hypnic jerks. They are common and normally harmless. The exact cause is not certain; a leading idea is that the brain misfires as it switches from awake to asleep while the muscles relax. Caffeine, stress and tiredness can make them more frequent.",
+      "try_this_tip": "Notice whether it happens more on days with late caffeine or little sleep.",
+      "description": "That sudden falling feeling at night has a name.",
+      "pinned_comment": "Does this happen to you?",
+      "tags": [
+        "hypnic jerk",
+        "sleep facts",
+        "falling feeling sleep",
+        "human body facts",
+        "sleep science"
+      ],
+      "hook": "You're in bed, and suddenly you're falling.",
+      "beats": [
+        {
+          "text": "You're in bed, and suddenly you're falling.",
+          "visual": "person sleeping in bed",
+          "queries": [
+            "man sleeping",
+            "sleeping woman",
+            "sleeping"
+          ]
+        },
+        {
+          "text": "Your leg kicks, your heart jumps, and you're wide awake.",
+          "visual": "heartbeat monitor or beating heart",
+          "queries": [
+            "heartbeat",
+            "heart monitor",
+            "heart beating"
+          ]
+        },
+        {
+          "text": "It's called a hypnic jerk.",
+          "visual": "moon at night or dark bedroom",
+          "queries": [
+            "full moon",
+            "moon night",
+            "bedroom night"
+          ]
+        },
+        {
+          "text": "Lots of people get them, and they're normally harmless.",
+          "visual": "crowd of people walking in a city",
+          "queries": [
+            "crowd walking",
+            "people street",
+            "crowd"
+          ]
+        },
+        {
+          "text": "They happen in the moments between being awake and being asleep.",
+          "visual": "sunset turning to night",
+          "queries": [
+            "sunset timelapse",
+            "sunset",
+            "dusk"
+          ]
+        },
+        {
+          "text": "As you drift off, your muscles start to relax.",
+          "visual": "person relaxing with eyes closed",
+          "queries": [
+            "woman relaxing",
+            "hammock",
+            "resting"
+          ]
+        },
+        {
+          "text": "Scientists aren't certain what happens next, but they have a leading idea.",
+          "visual": "scientist in a laboratory",
+          "queries": [
+            "scientist microscope",
+            "laboratory",
+            "scientist"
+          ]
+        },
+        {
+          "text": "Your brain is switching from awake mode to sleep mode.",
+          "visual": "human brain or glowing neurons",
+          "queries": [
+            "human brain",
+            "brain neurons",
+            "neuron"
+          ]
+        },
+        {
+          "text": "Sometimes that switch isn't smooth, and a stray signal slips out.",
+          "visual": "lightning strike or electric sparks",
+          "queries": [
+            "lightning strike",
+            "electric sparks",
+            "lightning"
+          ]
+        },
+        {
+          "text": "It hits your muscles, they tighten, and you feel that jolt.",
+          "visual": "muscles tensing during exercise",
+          "queries": [
+            "muscle",
+            "arm muscles",
+            "workout"
+          ]
+        },
+        {
+          "text": "Coffee late in the day can make it happen more often.",
+          "visual": "coffee being poured",
+          "queries": [
+            "pouring coffee",
+            "coffee cup",
+            "coffee"
+          ]
+        },
+        {
+          "text": "So can stress, or being very tired.",
+          "visual": "tired or stressed person at a laptop",
+          "queries": [
+            "stressed man",
+            "tired woman",
+            "stress work"
+          ]
+        },
+        {
+          "text": "So if it wakes you tonight, relax. Your body is only falling asleep.",
+          "visual": "person sleeping peacefully",
+          "queries": [
+            "sleeping girl",
+            "sleeping",
+            "sleeping baby"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "status": "planned",
+      "topic": "Why Does Your Voice Sound Weird On Recordings?",
+      "title": "Why You Hate Your Recorded Voice",
+      "science_concept": "When you speak you hear yourself through the air and also through the bones of your skull, which carry more of the low sounds. A recording only has the air part, so your voice sounds higher and thinner than you expect. The recording is closer to what everyone else hears.",
+      "try_this_tip": "Cover your ears with your hands and speak: the deep sound you hear travels through bone.",
+      "description": "The voice you hear in your head is not the one other people hear.",
+      "pinned_comment": "Do you like your recorded voice?",
+      "tags": [
+        "recorded voice",
+        "bone conduction",
+        "voice facts",
+        "human body facts",
+        "why does my voice sound different"
+      ],
+      "hook": "Nobody else hears your voice like you do.",
+      "beats": [
+        {
+          "text": "Nobody else hears your voice like you do.",
+          "visual": "person speaking or singing into a microphone",
+          "queries": [
+            "singer microphone",
+            "microphone",
+            "singing"
+          ]
+        },
+        {
+          "text": "Play back a voice note, and you probably cringe.",
+          "visual": "person holding or listening to a phone",
+          "queries": [
+            "woman smartphone",
+            "phone call",
+            "smartphone"
+          ]
+        },
+        {
+          "text": "It sounds thin, and higher than you expected.",
+          "visual": "audio waveform or equalizer",
+          "queries": [
+            "sound wave",
+            "equalizer",
+            "audio spectrum"
+          ]
+        },
+        {
+          "text": "But nothing is wrong with the recording.",
+          "visual": "recording studio equipment",
+          "queries": [
+            "recording studio",
+            "studio microphone",
+            "music studio"
+          ]
+        },
+        {
+          "text": "When you speak, your voice travels out through the air.",
+          "visual": "people talking to each other",
+          "queries": [
+            "people talking",
+            "friends talking",
+            "conversation"
+          ]
+        },
+        {
+          "text": "That's the only part other people hear, and the only part a phone records.",
+          "visual": "person recording with a phone",
+          "queries": [
+            "filming phone",
+            "phone recording",
+            "mobile phone"
+          ]
+        },
+        {
+          "text": "But you get a second version at the same time.",
+          "visual": "reflection or double image",
+          "queries": [
+            "water reflection",
+            "reflection",
+            "mirror"
+          ]
+        },
+        {
+          "text": "Your voice also shakes the bones of your skull.",
+          "visual": "human skull",
+          "queries": [
+            "skull",
+            "skeleton",
+            "skull rotating"
+          ]
+        },
+        {
+          "text": "Those vibrations reach your ears from the inside.",
+          "visual": "close-up of a human ear",
+          "queries": [
+            "human ear",
+            "ear close up",
+            "ear"
+          ]
+        },
+        {
+          "text": "Bone carries more of the deep sounds, so you hear extra bass.",
+          "visual": "a vibrating loudspeaker",
+          "queries": [
+            "speaker bass",
+            "loudspeaker",
+            "subwoofer"
+          ]
+        },
+        {
+          "text": "Want proof? Cover your ears and say something.",
+          "visual": "person covering ears or wearing headphones",
+          "queries": [
+            "covering ears",
+            "woman headphones",
+            "headphones"
+          ]
+        },
+        {
+          "text": "That deep, booming voice is the one coming through bone.",
+          "visual": "drum being hit",
+          "queries": [
+            "drum",
+            "drummer",
+            "drums"
+          ]
+        },
+        {
+          "text": "A recording leaves it out, so you sound like a stranger.",
+          "visual": "person looking confused",
+          "queries": [
+            "confused man",
+            "confused woman",
+            "thinking man"
+          ]
+        },
+        {
+          "text": "To everyone else, though, that voice is simply you.",
+          "visual": "friends together, happy",
+          "queries": [
+            "happy friends",
+            "friends",
+            "friends smiling"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "status": "planned",
+      "topic": "Why Do Fingers Wrinkle In Water?",
+      "title": "Why Your Fingers Wrinkle In Water",
+      "science_concept": "Wet fingers do not wrinkle because they soak up water and swell. Nerves make blood vessels in the fingertips narrow, which pulls the skin down into folds. When the nerves to a finger are damaged, it does not wrinkle normally. Experiments found that wrinkled fingers grip wet objects better. The response starts after a few minutes in water. In one experiment people moved wet marbles faster with wrinkled fingers; the folds may channel water away like tire treads.",
+      "try_this_tip": "Soak one hand for ten minutes and compare how well each hand holds a wet marble.",
+      "description": "Your fingers are not soaking up water. Your nerves are doing this on purpose.",
+      "pinned_comment": "How fast do your fingers wrinkle?",
+      "tags": [
+        "wrinkled fingers",
+        "pruney fingers",
+        "nervous system",
+        "human body facts",
+        "fingers in water"
+      ],
+      "hook": "Your body wrinkles your fingers on purpose.",
+      "beats": [
+        {
+          "text": "Your body wrinkles your fingers on purpose.",
+          "visual": "hand in water",
+          "queries": [
+            "hand water",
+            "fingers water",
+            "washing hands"
+          ]
+        },
+        {
+          "text": "Most people think the skin just soaks up water and swells.",
+          "visual": "bathtub or swimming pool water",
+          "queries": [
+            "bathtub",
+            "swimming pool",
+            "bath"
+          ]
+        },
+        {
+          "text": "But doctors noticed something strange.",
+          "visual": "doctor examining a patient",
+          "queries": [
+            "doctor patient",
+            "doctor",
+            "hospital"
+          ]
+        },
+        {
+          "text": "When the nerves to a finger are damaged, it doesn't wrinkle normally.",
+          "visual": "close-up of a finger or hand",
+          "queries": [
+            "finger close up",
+            "hand close up",
+            "hand"
+          ]
+        },
+        {
+          "text": "So it can't just be the water. Your nerves are in charge.",
+          "visual": "glowing nerve cells",
+          "queries": [
+            "neuron",
+            "nervous system",
+            "brain neurons"
+          ]
+        },
+        {
+          "text": "After a few minutes in water, they send a signal to your fingertips.",
+          "visual": "hand under water",
+          "queries": [
+            "underwater hand",
+            "hand pool",
+            "hand sea"
+          ]
+        },
+        {
+          "text": "The tiny blood vessels inside get narrower.",
+          "visual": "red blood cells flowing",
+          "queries": [
+            "red blood cells",
+            "blood vessel",
+            "blood cells"
+          ]
+        },
+        {
+          "text": "With less blood inside, the fingertip shrinks a little.",
+          "visual": "balloon or object deflating, or fingertip",
+          "queries": [
+            "fingerprint",
+            "fingertip",
+            "balloon"
+          ]
+        },
+        {
+          "text": "Now the skin on top is too big, so it folds.",
+          "visual": "folded cloth or wrinkled fabric",
+          "queries": [
+            "folding fabric",
+            "wrinkled fabric",
+            "silk"
+          ]
+        },
+        {
+          "text": "But why would your body bother?",
+          "visual": "person thinking",
+          "queries": [
+            "thinking woman",
+            "thinking man",
+            "thinking"
+          ]
+        },
+        {
+          "text": "Scientists asked people to move wet marbles from place to place.",
+          "visual": "glass marbles",
+          "queries": [
+            "glass marbles",
+            "marbles",
+            "glass balls"
+          ]
+        },
+        {
+          "text": "People with wrinkled fingers did it faster.",
+          "visual": "fast moving hands",
+          "queries": [
+            "fast hands",
+            "hands working",
+            "typing hands"
+          ]
+        },
+        {
+          "text": "The folds may let water escape, like the grooves on a tire.",
+          "visual": "car tire on a wet road",
+          "queries": [
+            "tire rain",
+            "car tire",
+            "wheel wet road"
+          ]
+        },
+        {
+          "text": "So wrinkled fingers aren't damaged. They may be your body's own rain tires.",
+          "visual": "rain falling",
+          "queries": [
+            "rain",
+            "rain drops",
+            "rain puddle"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "status": "planned",
+      "topic": "Why Does Looking At The Sun Make Some People Sneeze?",
+      "title": "Why Bright Light Makes You Sneeze",
+      "science_concept": "Roughly one in four people sneeze when they suddenly see bright light. It is called the photic sneeze reflex and it runs in families. The exact cause is not fully known; a leading idea is that signals from the eyes and nose get mixed up in nearby nerve pathways. The optic nerve and the trigeminal nerve (feeling in the nose) run close together. It is harmless, but a sneeze can distract drivers leaving a tunnel.",
+      "try_this_tip": "Notice whether you sneeze when you walk out of a dark room into daylight. Never stare at the sun.",
+      "description": "Some people sneeze at sunlight, and it runs in the family.",
+      "pinned_comment": "Are you a sun sneezer?",
+      "tags": [
+        "photic sneeze reflex",
+        "sun sneezing",
+        "human body facts",
+        "genetics facts",
+        "why do i sneeze at the sun"
+      ],
+      "hook": "Sunlight makes some people sneeze.",
+      "beats": [
+        {
+          "text": "Sunlight makes some people sneeze.",
+          "visual": "bright sun rays",
+          "queries": [
+            "sun rays",
+            "sunlight trees",
+            "sunlight"
+          ]
+        },
+        {
+          "text": "There's no dust and no pollen. It's just the light.",
+          "visual": "dandelion seeds or a flower field",
+          "queries": [
+            "dandelion",
+            "flower field",
+            "flowers"
+          ]
+        },
+        {
+          "text": "Roughly one in four people have this.",
+          "visual": "crowd of people walking",
+          "queries": [
+            "crowd walking",
+            "people street",
+            "crowd"
+          ]
+        },
+        {
+          "text": "They walk out of a dark room, see the bright sky, and sneeze.",
+          "visual": "light at the end of a tunnel or an opening door",
+          "queries": [
+            "tunnel light",
+            "door opening",
+            "tunnel"
+          ]
+        },
+        {
+          "text": "It's called the photic sneeze reflex.",
+          "visual": "person sneezing or blowing nose",
+          "queries": [
+            "sneezing",
+            "blowing nose",
+            "sick woman"
+          ]
+        },
+        {
+          "text": "It runs in families, so if you do it, ask your parents.",
+          "visual": "family together",
+          "queries": [
+            "family walking",
+            "family",
+            "parents child"
+          ]
+        },
+        {
+          "text": "Nobody is completely sure why it happens, but there's a leading idea.",
+          "visual": "scientist in a laboratory",
+          "queries": [
+            "scientist microscope",
+            "laboratory",
+            "scientist"
+          ]
+        },
+        {
+          "text": "The nerves from your eyes and your nose pass close to each other.",
+          "visual": "glowing nerve cells",
+          "queries": [
+            "neuron",
+            "nervous system",
+            "brain neurons"
+          ]
+        },
+        {
+          "text": "Bright light makes your eyes send a very strong signal.",
+          "visual": "extreme close-up of an OPEN human eye with the iris visible",
+          "queries": [
+            "human eye close up",
+            "eye iris",
+            "eye macro"
+          ]
+        },
+        {
+          "text": "Some of it may spill over, like a crossed wire.",
+          "visual": "tangled cables",
+          "queries": [
+            "cables",
+            "electric wires",
+            "network cables"
+          ]
+        },
+        {
+          "text": "Your brain thinks something is tickling your nose, so you sneeze.",
+          "visual": "person holding their nose or about to sneeze",
+          "queries": [
+            "woman nose",
+            "nose",
+            "tissue nose"
+          ]
+        },
+        {
+          "text": "It's usually harmless.",
+          "visual": "happy person in the sun",
+          "queries": [
+            "happy woman sun",
+            "summer woman",
+            "sunny day"
+          ]
+        },
+        {
+          "text": "Just be ready for it when you drive out of a dark tunnel.",
+          "visual": "car driving out of a tunnel",
+          "queries": [
+            "driving tunnel",
+            "car tunnel",
+            "highway tunnel"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "status": "planned",
+      "topic": "Why Do Your Ears Pop On A Plane?",
+      "title": "Why Your Ears Pop On A Plane",
+      "science_concept": "Air pressure in the cabin changes as a plane climbs or descends. If the air trapped behind the eardrum is at a different pressure, the eardrum is pushed in or out. Swallowing or yawning opens a small tube (the Eustachian tube) to the back of the throat, air rushes through, and you hear a pop. The tube is normally closed. Air leaves the middle ear easily on the way up, but getting air back in on the way down is harder.",
+      "try_this_tip": "Swallow or yawn while the plane is coming down.",
+      "description": "That pop is a tiny tube opening inside your head.",
+      "pinned_comment": "What do you do when your ears block?",
+      "tags": [
+        "ears pop on plane",
+        "eustachian tube",
+        "air pressure",
+        "human body facts",
+        "flying facts"
+      ],
+      "hook": "That pop in your ears? It's a tiny tube opening.",
+      "beats": [
+        {
+          "text": "That pop in your ears? It's a tiny tube opening.",
+          "visual": "view from an airplane window",
+          "queries": [
+            "airplane window",
+            "plane window",
+            "airplane wing"
+          ]
+        },
+        {
+          "text": "Behind your eardrum, there's a small pocket of air.",
+          "visual": "close-up of a human ear",
+          "queries": [
+            "human ear",
+            "ear close up",
+            "ear"
+          ]
+        },
+        {
+          "text": "On the ground, it pushes just as hard as the air outside.",
+          "visual": "airport or plane on the ground",
+          "queries": [
+            "airport",
+            "airplane runway",
+            "airplane ground"
+          ]
+        },
+        {
+          "text": "Then the plane climbs, and the pressure around you drops.",
+          "visual": "plane taking off",
+          "queries": [
+            "plane takeoff",
+            "airplane taking off",
+            "airplane"
+          ]
+        },
+        {
+          "text": "But the air behind your eardrum is still at the old pressure.",
+          "visual": "clouds seen from above",
+          "queries": [
+            "above clouds",
+            "clouds flying",
+            "clouds"
+          ]
+        },
+        {
+          "text": "So it pushes your eardrum outwards.",
+          "visual": "balloon being inflated",
+          "queries": [
+            "balloon inflating",
+            "balloon",
+            "balloons"
+          ]
+        },
+        {
+          "text": "Your ears feel full, and everything sounds far away.",
+          "visual": "underwater view",
+          "queries": [
+            "underwater",
+            "diver underwater",
+            "underwater light"
+          ]
+        },
+        {
+          "text": "A narrow tube joins that air pocket to the back of your throat.",
+          "visual": "a pipe, tube or tunnel",
+          "queries": [
+            "pipe",
+            "tube",
+            "tunnel"
+          ]
+        },
+        {
+          "text": "Most of the time, it stays closed.",
+          "visual": "a closed door",
+          "queries": [
+            "closed door",
+            "door",
+            "old door"
+          ]
+        },
+        {
+          "text": "When you swallow or yawn, it opens for a moment.",
+          "visual": "person drinking water",
+          "queries": [
+            "drinking water",
+            "woman drinking",
+            "drinking"
+          ]
+        },
+        {
+          "text": "Air rushes through, the pressure evens out, and you hear a pop.",
+          "visual": "air bubbles rising",
+          "queries": [
+            "air bubbles",
+            "bubbles water",
+            "bubbles"
+          ]
+        },
+        {
+          "text": "On the way down, air has to get back in, and that can be harder.",
+          "visual": "plane landing",
+          "queries": [
+            "plane landing",
+            "airplane landing",
+            "airplane sunset"
+          ]
+        },
+        {
+          "text": "So start swallowing early, before your ears begin to hurt.",
+          "visual": "person relaxing as a passenger in a plane",
+          "queries": [
+            "airplane passenger",
+            "plane cabin",
+            "traveler window"
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,268 +1,180 @@
 /**
- * daily_autopilot.js - Unified Daily Producer & YouTube Scheduler for Tiny Whys
- * Modeled after Everstoke's yt-daily.mjs & channel-pipeline.mjs.
+ * daily_autopilot.js - Makes one Short per day and schedules it on YouTube.
  *
- * Schedule: Everyday (7 days/week) at 8:30 PM PKT (15:30 UTC).
  * Usage:
- *   node daily_autopilot.js [--dry-run] [--no-upload] [--force] [--video=6]
+ *   node daily_autopilot.js                 produce and schedule today's Short
+ *   node daily_autopilot.js --dry-run       produce into preview/ only, nothing is uploaded or saved
+ *   Options: --video=13 (specific queue item), --force (ignore the daily guard), --heal (used by the sweeper)
  */
 
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-require('dotenv').config({ path: path.join(__dirname, '.env') });
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
-const {
-  getNextPublishSlotISO,
-  getRecentChannelVideos,
-  uploadScheduledShort,
-  stackTags,
-  cleanVideoTitle,
-  cleanVideoDescription
-} = require('./yt_uploader');
-const {
-  generateNextTopic,
-  generateScriptAndStoryboard,
-  isDuplicateTopic
-} = require('./ai_story_generator');
-const { renderFullVideo } = require('./auto_render_full');
-const { runStaticVisualGate, runVideoStoryboardGate } = require('./visual_quality_gate');
+const { PUBLISH_LABEL, everstokeWindow, getNextPublishSlotISO } = require('./schedule_config');
+const { getRecentChannelVideos, uploadScheduledShort, cleanVideoTitle } = require('./yt_uploader');
+const { generateNextTopic, writeScript, isDuplicateTopic } = require('./story_engine');
+const { collectFootage } = require('./footage_engine');
+const { renderVideo } = require('./video_renderer');
+const { checkVideo } = require('./quality_gate');
 
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
+const MAX_TRIES = 3;
+
+const MUSIC = [
+  { file: 'assets/music/investigations.mp3', title: 'Investigations' },
+  { file: 'assets/music/hidden_agenda.mp3', title: 'Hidden Agenda' },
+  { file: 'assets/music/deep_haze.mp3', title: 'Deep Haze' }
+];
+
+const loadJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const saveJson = (file, data) => fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
 
 function resolvePython() {
-  const candidates = [
-    process.env.PYTHON_PATH,
-    'python3',
-    'python',
-    'C:\\Users\\Asim\\AppData\\Local\\Programs\\Python\\Python312\\python.exe'
-  ].filter(Boolean);
-
-  for (const cmd of candidates) {
-    const res = spawnSync(cmd, ['-c', 'import edge_tts, numpy; print("ok")'], { encoding: 'utf8' });
-    if (res.status === 0 && String(res.stdout).includes('ok')) {
-      return cmd;
-    }
+  for (const cmd of [process.env.PYTHON_PATH, 'python3', 'python'].filter(Boolean)) {
+    const r = spawnSync(cmd, ['-c', 'import edge_tts, numpy; print("ok")'], { encoding: 'utf8' });
+    if (r.status === 0 && r.stdout.includes('ok')) return cmd;
   }
-  throw new Error('No Python interpreter with edge-tts & numpy found.');
+  throw new Error('No Python with edge-tts and numpy found');
 }
 
-function loadJson(filePath, fallback) {
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  } catch {
-    return fallback;
-  }
+function buildDescription(video, music) {
+  const intro = String(video.description || '').replace(/#\w+/g, '').trim();
+  return `${intro}\n\nA new everyday mystery every day on Tiny Whys.\n\n#TinyWhys #Science #Shorts\n\n` +
+    `Music: "${music.title}" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/`;
 }
 
-function saveJson(filePath, obj) {
-  fs.writeFileSync(filePath, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+/** Script -> narration -> matching footage -> render -> checks. */
+async function produce(video, outDir, usedClips) {
+  const workDir = path.join(__dirname, 'work', `video_${video.id}`);
+  fs.rmSync(workDir, { recursive: true, force: true });
+  fs.mkdirSync(workDir, { recursive: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  const music = MUSIC[video.id % MUSIC.length];
+
+  console.log('\n1. Writing the script');
+  const beats = await writeScript(video);
+  beats.forEach((b, i) => console.log(`  ${i + 1}. ${b.text}`));
+
+  console.log('\n2. Recording the narration');
+  const scriptPath = path.join(workDir, 'script.json');
+  saveJson(scriptPath, { beats, music: music.file });
+  const py = spawnSync(resolvePython(), [path.join(__dirname, 'audio_engine.py'), scriptPath, workDir], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } });
+  if (py.status !== 0) throw new Error('Narration failed');
+  const timing = loadJson(path.join(workDir, 'timing.json'));
+
+  console.log('\n3. Finding footage that matches each line');
+  const clips = await collectFootage(beats, timing, workDir, usedClips);
+
+  console.log('\n4. Rendering');
+  const videoPath = path.join(outDir, `short_video_${video.id}.mp4`);
+  const thumbPath = path.join(outDir, `thumbnail_video_${video.id}.jpg`);
+  const title = cleanVideoTitle(video.title);
+  const out = await renderVideo({ timing, clips, workDir, outputPath: videoPath, thumbPath, title });
+
+  console.log('\n5. Checking the finished video');
+  const check = await checkVideo(videoPath, beats, timing);
+  console.log(`  ${out.duration}s, ${out.sizeMB} MB, ${check.measured.lufs} LUFS`);
+  if (check.errors.length) throw new Error(`Quality check failed: ${check.errors.join('; ')}`);
+  return { videoPath, thumbPath, title, description: buildDescription(video, music), clipIds: clips.map((c) => c.id) };
 }
 
 async function runAutopilot() {
   const args = process.argv.slice(2);
   const DRY_RUN = args.includes('--dry-run');
-  const NO_UPLOAD = args.includes('--no-upload') || DRY_RUN;
   const FORCE = args.includes('--force');
   const HEAL = args.includes('--heal');
-  const videoArg = args.find((a) => a.startsWith('--video='));
-  const EXPLICIT_ID = videoArg ? Number(videoArg.split('=')[1]) : null;
+  const explicitId = Number(args.find((a) => a.startsWith('--video='))?.split('=')[1]) || null;
+  const manual = FORCE || DRY_RUN || explicitId;
 
-  const todayUTC = new Date().toISOString().slice(0, 10);
-  const state = loadJson(STATE_PATH, {
-    channel: 'Tiny Whys',
-    lastRunDate: null,
-    nextAiVideoId: 10,
-    titleHistory: [],
-    lastVideos: []
-  });
-  const rules = loadJson(RULES_PATH, null);
-  if (!rules) throw new Error('channel_rules.json not found');
-
-  const gateRes = runStaticVisualGate();
-  console.log(`✓ Visual & Prop Gate ready (${gateRes.propCount} verified props + Sam face checks passed).\n`);
-
-  console.log('======================================================');
-  console.log('🚀 TINY WHYS DAILY AUTOPILOT');
-  console.log(`Date (UTC) : ${todayUTC}`);
-  console.log(`Target Slot: 8:30 PM PKT (15:30 UTC) — Everyday`);
-  console.log(`Mode       : ${DRY_RUN ? 'DRY RUN' : NO_UPLOAD ? 'RENDER ONLY (NO UPLOAD)' : HEAL ? 'SWEEPER HEAL + SCHEDULE' : 'LIVE PRODUCTION + SCHEDULE'}`);
-  console.log('======================================================\n');
-
-  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.minScheduleDate && todayUTC < state.minScheduleDate) {
-    console.log(`✓ Scheduled buffer covers until ${state.minScheduleDate} (today=${todayUTC}). Production resumes on ${state.minScheduleDate}.`);
+  const busy = everstokeWindow();
+  if (busy) {
+    console.log(`Everstoke may be running (${busy}). Skipping; a later scheduled run will make today's Short.`);
     return;
   }
 
-  if (!FORCE && !HEAL && !DRY_RUN && !EXPLICIT_ID && state.lastRunDate && state.lastRunDate >= todayUTC) {
-    console.log(`✓ Already produced & scheduled through ${state.lastRunDate} (today=${todayUTC}). Skipping (use --force to override).`);
+  const today = new Date().toISOString().slice(0, 10);
+  const state = loadJson(STATE_PATH);
+  const rules = loadJson(RULES_PATH);
+  if (!manual && !HEAL && state.lastRunDate >= today) {
+    console.log(`Today's Short is already done (${state.lastRunDate}).`);
     return;
   }
 
-  // 1. Fetch live channel uploads for strict duplicate protection (Everstoke dup-gate pattern)
-  let liveVideos = [];
+  let live = [];
   try {
-    liveVideos = await getRecentChannelVideos(35);
-    console.log(`[YouTube] Loaded ${liveVideos.length} recent channel video(s) for dup-gate.`);
+    live = await getRecentChannelVideos(50);
   } catch (e) {
-    console.warn(`[YouTube] Could not fetch live list (${e.message}) — falling back to local titleHistory.`);
+    if (!DRY_RUN) throw new Error(`Cannot read the channel, so duplicates cannot be ruled out: ${e.message}`);
   }
-
-  const queueKnownTitles = (rules.video_queue || [])
-    .filter((v) => v.id <= 6 || v.status === 'scheduled' || v.status === 'completed')
-    .flatMap((v) => [v.topic, v.title])
-    .filter(Boolean);
-
-  const knownTitles = [
-    ...liveVideos.map((v) => v.title),
-    ...(state.titleHistory || []).map((h) => h.title || h.t || h),
-    ...queueKnownTitles
-  ].filter(Boolean);
-
-  // Check if target 15:30 UTC slot already has a video scheduled on YouTube or locally
-  const targetSlotISO = getNextPublishSlotISO(20, 30, 45);
-  const targetSlotDate = targetSlotISO.slice(0, 10);
-  const targetDatePrefix = targetSlotISO.slice(0, 13); // YYYY-MM-DDTHH
-  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && state.minScheduleDate && targetSlotDate < state.minScheduleDate) {
-    console.log(`✓ Target slot ${targetSlotISO} is before resume date ${state.minScheduleDate}. Skipping.`);
-    return;
-  }
-  const locallyScheduledForSlot = (rules.video_queue || []).find(
-    (v) => v.status === 'scheduled' && String(v.scheduled_slot || '').startsWith(targetDatePrefix)
-  );
-  const stateScheduledForSlot = String(state.lastSlotUtc || '').startsWith(targetDatePrefix);
-  const alreadyScheduledForSlot = liveVideos.find((v) => (v.publishAt || '').startsWith(targetDatePrefix));
-  if (!FORCE && !DRY_RUN && !EXPLICIT_ID && (alreadyScheduledForSlot || locallyScheduledForSlot || stateScheduledForSlot)) {
-    const label = alreadyScheduledForSlot
-      ? `"${alreadyScheduledForSlot.title}" (${alreadyScheduledForSlot.id})`
-      : locallyScheduledForSlot
-        ? `"${locallyScheduledForSlot.title}" (${locallyScheduledForSlot.video_id || 'local'})`
-        : state.lastSlotUtc;
-    console.log(`✓ Slot ${targetSlotISO} already occupied by ${label}. Updating state and exiting.`);
-    state.lastRunDate = todayUTC;
+  const slot = getNextPublishSlotISO();
+  const day = slot.slice(0, 10);
+  const taken = live.find((v) => (v.publishAt || v.publishedAt || '').startsWith(day));
+  if (!manual && taken) {
+    console.log(`${day} already has "${taken.title}".`);
+    state.lastRunDate = today;
     saveJson(STATE_PATH, state);
     return;
   }
 
-  // 2. Pick next topic from queue (starting >= 7 unless explicit --video=N) or generate fresh AI topic
-  let targetVideo = null;
-  if (EXPLICIT_ID) {
-    targetVideo = rules.video_queue.find((v) => v.id === EXPLICIT_ID);
-    if (!targetVideo) throw new Error(`Video #${EXPLICIT_ID} not found in channel_rules.json`);
-  } else {
-    targetVideo = rules.video_queue.find((v) => {
-      if (v.id <= 6) return false; // #1-#6 already completed/scheduled
-      if (v.status === 'scheduled' || v.status === 'completed') return false;
-      if (isDuplicateTopic(v.topic, knownTitles) || isDuplicateTopic(v.title, knownTitles)) {
-        return false;
-      }
-      return true;
-    });
+  const known = [
+    ...live.map((v) => v.title),
+    ...(state.titleHistory || []).map((h) => h.title),
+    ...rules.video_queue.filter((v) => v.status !== 'planned').flatMap((v) => [v.topic, v.title])
+  ].filter(Boolean);
 
-    if (!targetVideo) {
-      const maxQueueId = rules.video_queue.reduce((m, v) => Math.max(m, Number(v.id || 0)), 9);
-      const nextId = Math.max(Number(state.nextAiVideoId || 10), maxQueueId + 1);
-      console.log(`[Topic] Queue complete — generating fresh AI science topic #${nextId}...`);
-      targetVideo = await generateNextTopic(nextId, knownTitles);
-      rules.video_queue.push(targetVideo);
-      state.nextAiVideoId = nextId + 1;
-      if (!DRY_RUN) saveJson(RULES_PATH, rules);
+  let video = explicitId
+    ? rules.video_queue.find((v) => v.id === explicitId)
+    : rules.video_queue.find((v) => v.status === 'planned' && !isDuplicateTopic(v.topic, known) && !isDuplicateTopic(v.title, known));
+  if (explicitId && !video) throw new Error(`Video #${explicitId} is not in the queue`);
+  if (!video) {
+    video = await generateNextTopic(Math.max(...rules.video_queue.map((v) => v.id)) + 1, known);
+    rules.video_queue.push(video);
+  }
+  console.log(`Video #${video.id}: ${video.topic}`);
+
+  const outDir = path.join(__dirname, DRY_RUN ? 'preview' : 'work');
+  let result = null;
+  for (let attempt = 1; !result; attempt++) {
+    try {
+      result = await produce(video, outDir, state.usedClips || []);
+    } catch (e) {
+      console.warn(`\nAttempt ${attempt} failed: ${e.message}`);
+      if (attempt >= MAX_TRIES) throw e;
     }
   }
 
-  const nextQueueItem = rules.video_queue.find((v) => v.id === targetVideo.id + 1);
-  const nextTopicHint = nextQueueItem ? nextQueueItem.topic : 'another everyday mystery';
-
-  console.log(`\n📌 Selected Video #${targetVideo.id}: "${targetVideo.topic}"`);
-
-  // 3. Generate & validate 8-scene Inverted-Pyramid script + storyboard (Rules 27-29)
-  const { scriptData, storyboardData, hookAudit, totalWords } = await generateScriptAndStoryboard(targetVideo, nextTopicHint);
-  console.log(`✓ Script & Storyboard ready (${totalWords} words | Opening hook: ${hookAudit.firstCardWords} words)`);
-
-  const scriptPath = path.join(__dirname, 'current_script.json');
-  const sbPath = path.join(__dirname, `storyboard_video_${targetVideo.id}.json`);
-  saveJson(scriptPath, scriptData);
-  saveJson(sbPath, storyboardData);
-
-  // 4. Synthesize TTS + Word Captions + Ducked Lo-Fi Audio
-  const pyBin = resolvePython();
-  console.log(`\n🔊 Running audio_engine.py with ${pyBin}...`);
-  const audioArgs = ['audio_engine.py'];
-  if (FORCE) audioArgs.push('--force');
-  const audioRes = spawnSync(pyBin, audioArgs, { cwd: __dirname, stdio: 'inherit' });
-  if (audioRes.status !== 0) {
-    throw new Error(`audio_engine.py failed with exit code ${audioRes.status}`);
-  }
-
-  // 5. Verify generated storyboard, props & key frames before encoding & uploading
-  runVideoStoryboardGate(targetVideo.id);
-
-  // 6. Render 1080x1920 30fps MP4 + Thumbnail + Verification Frame
-  const renderOut = await renderFullVideo(targetVideo.id);
-  console.log(`✓ Verified render: ${renderOut.outputPath} (${renderOut.duration}s, ${renderOut.sizeMB} MB)`);
-
-  const cleanTitle = cleanVideoTitle(targetVideo.title);
-  const cleanDesc = cleanVideoDescription(targetVideo.description);
-
-  // 6. Final Duplicate Gate + Upload & Schedule at 8:30 PM PKT (15:30 UTC)
-  if (isDuplicateTopic(cleanTitle, knownTitles) && !EXPLICIT_ID && !FORCE) {
-    throw new Error(`Duplicate title gate blocked upload: "${cleanTitle}"`);
-  }
-
-  if (NO_UPLOAD) {
-    console.log('\n======================================================');
-    console.log(`✅ PIPELINE TEST COMPLETE (Upload Skipped)`);
-    console.log(`Video     : ${renderOut.outputPath}`);
-    console.log(`Thumbnail : ${renderOut.thumbJpg}`);
-    console.log(`Title     : ${cleanTitle}`);
-    console.log(`Tags      : ${stackTags(targetVideo.tags).join(', ')}`);
-    console.log(`TargetSlot: ${targetSlotISO} (8:30 PM PKT)`);
-    console.log('======================================================\n');
+  if (DRY_RUN) {
+    console.log(`\nPreview ready (nothing uploaded)\n  ${result.videoPath}\n  Title: ${result.title}`);
     return;
   }
 
-  const uploadRes = await uploadScheduledShort({
-    videoPath: renderOut.outputPath,
-    thumbnailPath: renderOut.thumbJpg,
-    title: cleanTitle,
-    description: cleanDesc,
-    tags: targetVideo.tags || [],
-    pinnedComment: targetVideo.pinned_comment,
-    publishAt: targetSlotISO
+  const up = await uploadScheduledShort({
+    videoPath: result.videoPath,
+    thumbnailPath: result.thumbPath,
+    title: result.title,
+    description: result.description,
+    tags: video.tags || [],
+    pinnedComment: video.pinned_comment,
+    publishAt: slot
   });
 
-  // 7. Persist State & Update Queue Status
-  state.lastRunDate = todayUTC;
-  state.lastSlotUtc = targetSlotISO;
-  delete state.minScheduleDate;
-  state.titleHistory = [
-    ...(state.titleHistory || []),
-    { id: targetVideo.id, title: uploadRes.title, publishAt: uploadRes.publishAt, videoId: uploadRes.videoId }
-  ].slice(-60);
-  state.lastVideos = [
-    { id: targetVideo.id, videoId: uploadRes.videoId, title: uploadRes.title, publishAt: uploadRes.publishAt, url: uploadRes.shortUrl }
-  ];
+  state.lastRunDate = today;
+  state.lastSlotUtc = slot;
+  state.usedClips = [...(state.usedClips || []), ...result.clipIds].slice(-300);
+  state.titleHistory = [...(state.titleHistory || []), { id: video.id, title: up.title, publishAt: slot, videoId: up.videoId }].slice(-60);
+  state.lastVideos = [{ id: video.id, videoId: up.videoId, title: up.title, publishAt: slot, url: up.shortUrl }];
   saveJson(STATE_PATH, state);
-
-  const qIdx = rules.video_queue.findIndex((v) => v.id === targetVideo.id);
-  if (qIdx >= 0) {
-    rules.video_queue[qIdx].status = 'scheduled';
-    rules.video_queue[qIdx].video_id = uploadRes.videoId;
-    rules.video_queue[qIdx].scheduled_slot = `${uploadRes.publishAt} (8:30 PM PKT)`;
-    saveJson(RULES_PATH, rules);
-  }
-
-  console.log('\n======================================================');
-  console.log(`🎉 DAILY AUTOPILOT COMPLETE!`);
-  console.log(`Video URL : ${uploadRes.shortUrl}`);
-  console.log(`Release   : ${uploadRes.publishAt} (8:30 PM PKT)`);
-  console.log('======================================================\n');
+  Object.assign(video, { status: 'scheduled', video_id: up.videoId, scheduled_slot: `${slot} (${PUBLISH_LABEL})` });
+  saveJson(RULES_PATH, rules);
+  console.log(`\nScheduled ${up.shortUrl} for ${slot} (${PUBLISH_LABEL})`);
 }
 
 if (require.main === module) {
   runAutopilot().catch((err) => {
-    console.error('\n❌ DAILY AUTOPILOT FAILED:', err.message);
+    console.error(`\nDAILY AUTOPILOT FAILED: ${err.message}`);
     process.exit(1);
   });
 }

@@ -1,0 +1,150 @@
+/**
+ * story_engine.js - Picks topics and writes a complete script (about 35-50 seconds) for one Short.
+ */
+
+const { askJson } = require('./ai_client');
+const { cleanVideoTitle } = require('./yt_uploader');
+
+const MIN_WORDS = 95;
+const MAX_WORDS = 155;
+const MAX_ATTEMPTS = 6;
+const BANNED = /\b(subscribe|did you know|have you ever|in this video|next time|stay tuned|let's talk|in conclusion|so remember|find out next|welcome back)\b/i;
+const FIGURES = /\b(\d[\d,.]*|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|half|quarter|twice|percent|hours|minutes|seconds|days|weeks|months|years|degrees)\b/gi;
+
+const STOP = new Set(['why', 'does', 'the', 'how', 'you', 'your', 'shorts', 'actually', 'what', 'cant', 'dont', 'are', 'when', 'get', 'feel', 'own', 'and']);
+const keyWords = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
+const countWords = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
+
+/** Plain quotes, dashes and spaces, so captions and the narrator never meet odd characters. */
+const plain = (s) => String(s || '')
+  .replace(/[‘’]/g, "'")
+  .replace(/[“”]/g, '"')
+  .replace(/[‐‑]/g, '-')
+  .replace(/\s*[–—]\s*/g, ', ')
+  .replace(/…/g, '...')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+function isDuplicateTopic(candidate, existing = []) {
+  const cand = new Set(keyWords(candidate));
+  if (!cand.size) return false;
+  return existing.some((prev) => {
+    const words = [...new Set(keyWords(prev))];
+    return words.length > 0 && words.filter((w) => cand.has(w)).length >= Math.min(2, words.length);
+  });
+}
+
+async function generateNextTopic(id, existing = []) {
+  const banned = [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const t = await askJson(`Pick one topic for a science Short under one minute about something strange the viewer's OWN BODY or BRAIN does.
+It must be surprising (most people do not know it), testable or recognisable right away, and well-established science (no disputed or fringe claims).
+Good examples of the style: "Why can't you tickle yourself?", "Why do fingers wrinkle in water?"
+Never repeat or closely resemble: ${[...existing, ...banned].slice(-70).join(' | ')}
+
+For "hook", write ten possible opening lines in your head and return only the best: 9 words or fewer, true, about "you", and impossible to scroll past. Style: "You can see your own nose right now."
+
+Return JSON: {"topic":"question","title":"under 60 characters, no emojis or hashtags","hook":"...","science_concept":"5-6 sentences of verified mechanism, enough to explain it fully","try_this_tip":"one harmless thing the viewer can try or notice","description":"2 short sentences","pinned_comment":"one short question for viewers","tags":["5 search phrases"]}`, { temperature: 0.9 });
+    if (t?.topic && t?.title && t?.hook && t?.science_concept && !isDuplicateTopic(t.topic, existing) && !isDuplicateTopic(t.title, existing)) {
+      return { ...t, id, status: 'planned', title: cleanVideoTitle(t.title), hook: plain(t.hook) };
+    }
+    banned.push(t?.topic || '');
+  }
+  throw new Error('Could not find a fresh topic after 4 attempts');
+}
+
+/** Numbers and units the verified facts never mention. The AI likes to invent these. */
+function inventedFigures(text, facts) {
+  const known = new Set((facts.match(FIGURES) || []).map((w) => w.toLowerCase()));
+  return [...new Set((text.match(FIGURES) || []).map((w) => w.toLowerCase()))].filter((w) => !known.has(w));
+}
+
+/** True when the narration stops mid-thought, e.g. "But in a mirror, you never will, because..." */
+function endsUnfinished(text) {
+  const t = plain(text);
+  return !/[.!?]["']?$/.test(t) || /\.\.["']?$/.test(t)
+    || /\b(because|so|and|but|or|when|while|if|as|that|which|which is why|until|since|the|a|to|of|now)[.!?]["']?$/i.test(t);
+}
+
+/** Returns a list of problems; an empty list means the script is usable. */
+function checkScript(script, facts = '') {
+  const beats = Array.isArray(script?.beats) ? script.beats : [];
+  const text = beats.map((b) => plain(b.text)).join(' ');
+  const errors = [];
+  if (beats.length < 10 || beats.length > 18) errors.push(`Need 10-18 beats, got ${beats.length}.`);
+  const total = countWords(text);
+  if (total < MIN_WORDS || total > MAX_WORDS) errors.push(`Total narration must be ${MIN_WORDS}-${MAX_WORDS} words, got ${total}.`);
+  if (BANNED.test(text)) errors.push(`Remove the phrase "${text.match(BANNED)[0]}".`);
+  if (/[^\x20-\x7E]/.test(text)) errors.push('Use plain English letters only in "text".');
+  const invented = inventedFigures(text, facts);
+  if (invented.length) errors.push(`These figures are not in the verified science, remove them: ${invented.join(', ')}.`);
+  if (beats.length && endsUnfinished(beats[beats.length - 1].text)) errors.push('The last beat must be a complete sentence that finishes the explanation.');
+  beats.forEach((b, i) => {
+    const n = countWords(b.text);
+    if (n < 2 || n > 17) errors.push(`Beat ${i + 1} has ${n} words (allowed 2-17).`);
+  });
+  if (beats.some((b) => !b.visual || !Array.isArray(b.queries) || !b.queries.length)) errors.push('Every beat needs "visual" and "queries".');
+  return errors;
+}
+
+const EXAMPLE = `You can see your own nose right now. / Close one eye. There it is. / It never left. Your brain just deletes it. / Your eyes send your brain far more than it can use. / So it pays attention to whatever changes, / and quietly ignores whatever stays the same. / Your nose has been in the same spot your whole life, / so your brain stopped mentioning it. / It does the same with the feeling of your socks. / That isn't laziness. / It saves your attention for things that matter, / like something moving in the corner of your eye. / So your nose is always there. You only see it when somebody brings it up.`;
+
+/** Uses the hand-written script in the queue when there is one, otherwise writes a new one. */
+async function writeScript(video) {
+  const brief = `Topic: ${video.topic}
+Verified science: ${video.science_concept}
+Something to try: ${video.try_this_tip || 'none'}`;
+
+  if (video.beats) {
+    const errors = checkScript(video, brief);
+    if (errors.length) throw new Error(`Queue script #${video.id} is not usable: ${errors.join(' ')}`);
+    return video.beats;
+  }
+
+  const prompt = `Write the voice-over for a curious science Short that fully explains its topic in under one minute.
+${brief}
+
+Match the voice of this example (a different topic; never copy its lines). "/" separates beats:
+${EXAMPLE}
+
+RULES
+- 12 to 15 beats. Each beat is one short spoken sentence (4-14 words). Total ${MIN_WORDS + 10}-${MAX_WORDS - 15} words.
+- Beat 1 is exactly: "${video.hook}"
+- Beats 2-3 let the viewer test it or recognise it right now.
+- Then explain the cause completely, step by step: what happens, how it happens and why. A viewer who knew nothing must fully understand it by the end. Never say the same thing twice.
+- The LAST beat is a complete sentence that finishes the story with a satisfying final thought or useful tip. Never stop mid-sentence or end on "...". No subscribe request or teaser.
+- Talk like a clever friend. Everyday words a 12-year-old in any country knows; no jargon. Only claims supported by the verified science.
+- "visual": the concrete thing to SHOW full-screen for that beat. It must be ordinary stock footage that surely exists ("extreme close-up of a human eye", "woman looking in mirror", "glowing neurons", "wall clock ticking"). No diagrams, and a different subject from the beat before.
+- "queries": 3 stock-video searches of 1-3 simple words, from specific to broad.
+
+Return JSON: {"beats":[{"text":"...","visual":"...","queries":["...","...","..."]}]}`;
+
+  let feedback = '';
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const script = await askJson(prompt + feedback, { temperature: 0.8 });
+    if (script?.beats?.[0]) script.beats[0].text = video.hook;
+    let errors = checkScript(script, brief);
+    if (!errors.length) {
+      // A separate fact check, so the writer never grades its own work
+      const review = await askJson(`You are the fact-checker and copy editor for a popular science Short.
+${brief}
+
+Narration:
+${script.beats.map((b, i) => `${i + 1}. ${b.text}`).join('\n')}
+
+Line 1 is already approved. Check the others and grade each problem:
+"serious" = a scientist would call it plainly false, a spelling mistake, or it makes no sense when heard once. "minor" = anything else.
+Everyday simplification, casual wording and playful tone are fine. Short fragments are fine. It is "serious" if the explanation is incomplete or the last line does not finish its thought.
+Return JSON: {"problems":[{"line":number,"grade":"serious or minor","fix":"what is wrong and how to fix it"}]}`, { temperature: 0 });
+      errors = (review.problems || []).filter((p) => p.grade === 'serious' && Number(p.line) > 1).map((p) => `Line ${p.line}: ${p.fix}`);
+    }
+    if (!errors.length) {
+      return script.beats.map((b) => ({ text: plain(b.text), visual: String(b.visual), queries: b.queries.slice(0, 3).map(String) }));
+    }
+    console.log(`  [script] attempt ${attempt} rejected: ${errors.join(' ')}`);
+    feedback = `\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED. Keep its good lines and fix these problems: ${errors.join(' ')}\nPrevious attempt: ${JSON.stringify(script)}`;
+  }
+  throw new Error(`No valid script for "${video.topic}" after ${MAX_ATTEMPTS} attempts`);
+}
+
+module.exports = { isDuplicateTopic, generateNextTopic, writeScript, checkScript, endsUnfinished, inventedFigures };

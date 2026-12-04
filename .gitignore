@@ -37,3 +37,9 @@ global_captions.json
 scene_timings.json
 current_script.json
 all_scenes_captions.json
+
+# New pipeline
+!assets/music/*.mp3
+.footage_cache/
+work/
+preview/
