@@ -10,6 +10,8 @@ on:
     # 14:40 and 15:30 UTC (7:40 and 8:30 PM PKT): after Everstoke's last run, before our 17:00 UTC release
     - cron: '40 14 * * *'
     - cron: '30 15 * * *'
+    # 17:20 UTC (10:20 PM PKT): posts the first comment after the release
+    - cron: '20 17 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

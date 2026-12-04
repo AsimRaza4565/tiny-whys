@@ -238,6 +238,27 @@ async function getRecentChannelVideos(maxResults = 30) {
 }
 
 /**
+ * Post each video's first comment once it is public (YouTube refuses comments on private videos).
+ * Skips videos that already have a comment from the channel.
+ */
+async function postFirstComments(queue) {
+  const dayAgo = Date.now() - 24 * 3600 * 1000;
+  const recent = (await getRecentChannelVideos(5)).filter((v) => v.privacyStatus === 'public' && Date.parse(v.publishedAt) > dayAgo);
+  const yt = getYouTubeClient();
+  for (const { id } of recent) {
+    const text = queue.find((q) => q.video_id === id)?.pinned_comment;
+    if (!text) continue;
+    const threads = (await yt.commentThreads.list({ part: ['snippet'], videoId: id, maxResults: 100 })).data.items || [];
+    if (threads.some((t) => t.snippet.topLevelComment.snippet.authorChannelId?.value === t.snippet.channelId)) continue;
+    await yt.commentThreads.insert({
+      part: ['snippet'],
+      requestBody: { snippet: { videoId: id, topLevelComment: { snippet: { textOriginal: text } } } }
+    });
+    console.log(`First comment posted on ${id}: "${text}"`);
+  }
+}
+
+/**
  * Upload a YouTube Short as private with scheduled publishAt release, optional thumbnail & pinned comment
  */
 async function uploadScheduledShort(options) {
@@ -247,7 +268,6 @@ async function uploadScheduledShort(options) {
     title,
     description,
     tags = [],
-    pinnedComment,
     publishAt = getNextPublishSlotISO()
   } = options;
 
@@ -311,28 +331,6 @@ async function uploadScheduledShort(options) {
   let thumbResult = { ok: false, reason: 'no thumbnailPath provided' };
   if (thumbnailPath && fs.existsSync(thumbnailPath)) {
     thumbResult = await uploadThumbnailWithFallback(videoId, thumbnailPath);
-  }
-
-  if (pinnedComment && videoId) {
-    try {
-      console.log(`💬 Posting engagement comment...`);
-      await yt.commentThreads.insert({
-        part: ['snippet'],
-        requestBody: {
-          snippet: {
-            videoId: videoId,
-            topLevelComment: {
-              snippet: {
-                textOriginal: pinnedComment
-              }
-            }
-          }
-        }
-      });
-      console.log(`✓ Comment posted: "${pinnedComment}"`);
-    } catch (commentErr) {
-      console.warn(`⚠ Could not post comment (comments might be disabled until video processes):`, commentErr.message);
-    }
   }
 
   return {
@@ -405,5 +403,6 @@ module.exports = {
   getRecentChannelVideos,
   uploadThumbnailWithFallback,
   uploadScheduledShort,
+  postFirstComments,
   testAuth
 };

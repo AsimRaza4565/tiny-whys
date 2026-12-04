@@ -157,7 +157,6 @@ async function runAutopilot() {
     title: result.title,
     description: result.description,
     tags: video.tags || [],
-    pinnedComment: video.pinned_comment,
     publishAt: slot
   });
 
