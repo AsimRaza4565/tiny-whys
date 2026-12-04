@@ -33,8 +33,13 @@ function cleanVideoTitle(title) {
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
-  const isQuestion = /^(why (do|does|is|are|can|did)(n['’]?t)?|why can['’]t|do|does|is|are|can|what (is|are|happens|causes)|how (do|does|can|is|are))\b/i.test(clean);
-  return isQuestion && !/[?!.]$/.test(clean) ? `${clean}?` : clean;
+  return isQuestion(clean) ? `${clean.replace(/[?!.]+$/, '')}?` : clean;
+}
+
+/** True for "Why do...", "What makes...", "Can you..."; false for statements like "Why your ears pop". */
+function isQuestion(title) {
+  return /^((why|how|what|when|where|who) )?(do|does|did|is|are|can|could|will|would|should)(n?['’]?t)?\b/i.test(title)
+    || /^what (makes|causes|happens)\b/i.test(title);
 }
 
 /**
@@ -392,6 +397,7 @@ if (require.main === module) {
 module.exports = {
   DEFAULT_CHANNEL_TAGS,
   cleanVideoTitle,
+  isQuestion,
   cleanVideoDescription,
   stackTags,
   getOAuthClient,

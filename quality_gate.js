@@ -74,6 +74,11 @@ async function selfTest() {
   assert(!isDuplicateTopic("Why Can't You Tickle Yourself?", ['Why Do Chili Peppers Feel Hot']));
   assert.strictEqual(cleanVideoTitle('Why Do Your Knuckles Crack #Shorts'), 'Why Do Your Knuckles Crack?');
   assert.strictEqual(cleanVideoTitle("Why You Can't Tickle Yourself"), "Why You Can't Tickle Yourself");
+  assert.strictEqual(cleanVideoTitle('What Makes Bread Rise'), 'What Makes Bread Rise?');
+  assert.strictEqual(cleanVideoTitle("Why Can't You Tickle Yourself"), "Why Can't You Tickle Yourself?");
+  for (const v of require('./channel_rules.json').video_queue.filter((q) => q.status === 'planned')) {
+    assert(cleanVideoTitle(v.title).endsWith('?'), `Title of #${v.id} must be a question`);
+  }
   console.log('All self-tests passed');
 }
 

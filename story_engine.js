@@ -3,7 +3,7 @@
  */
 
 const { askJson } = require('./ai_client');
-const { cleanVideoTitle } = require('./yt_uploader');
+const { cleanVideoTitle, isQuestion } = require('./yt_uploader');
 
 const MIN_WORDS = 95;
 const MAX_WORDS = 155;
@@ -44,9 +44,11 @@ Never repeat or closely resemble: ${[...existing, ...banned].slice(-70).join(' |
 
 For "hook", write ten possible opening lines in your head and return only the best: 9 words or fewer, true, about "you", and impossible to scroll past. Style: "You can see your own nose right now."
 
-Return JSON: {"topic":"question","title":"under 60 characters, no emojis or hashtags","hook":"...","science_concept":"5-6 sentences of verified mechanism, enough to explain it fully","try_this_tip":"one harmless thing the viewer can try or notice","description":"2 short sentences","pinned_comment":"one short question for viewers","tags":["5 search phrases"]}`, { temperature: 0.9 });
-    if (t?.topic && t?.title && t?.hook && t?.science_concept && !isDuplicateTopic(t.topic, existing) && !isDuplicateTopic(t.title, existing)) {
-      return { ...t, id, status: 'planned', title: cleanVideoTitle(t.title), hook: plain(t.hook) };
+Return JSON: {"topic":"question","title":"a plain question under 55 characters, worded the way an ordinary person would ask it, e.g. Why Do We Get Goosebumps? It must make sense before watching: no riddles, wordplay or science terms, no emojis or hashtags","hook":"...","science_concept":"5-6 sentences of verified mechanism, enough to explain it fully","try_this_tip":"one harmless thing the viewer can try or notice","description":"2 short sentences","pinned_comment":"one short question for viewers","tags":["5 search phrases"]}`, { temperature: 0.9 });
+    // Every title is a simple question; the topic itself is the fallback
+    const title = [t?.title, t?.topic].map(cleanVideoTitle).find((s) => isQuestion(s) && s.length <= 60);
+    if (title && t.topic && t.hook && t?.science_concept && !isDuplicateTopic(t.topic, existing) && !isDuplicateTopic(title, existing)) {
+      return { ...t, id, status: 'planned', title, hook: plain(t.hook) };
     }
     banned.push(t?.topic || '');
   }
