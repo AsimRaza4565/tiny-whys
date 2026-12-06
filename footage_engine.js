@@ -98,7 +98,7 @@ const CROPS = [0.2, 0.5, 0.8];
 const TILE = { w: 135, h: 240, gap: 14 };
 
 /** Step 2: look at the real vertical crops at several moments and choose the one that will play. */
-async function chooseMoment(beat, isHook, file, hit, seconds) {
+async function chooseMoment(beat, script, isHook, file, hit, seconds) {
   const last = Math.max(0, hit.duration - seconds - 0.2);
   const starts = [...new Set([0, 1 / 3, 2 / 3, 1].map((k) => Number((last * k).toFixed(2))))];
   const { w, h, gap } = TILE;
@@ -131,10 +131,12 @@ async function chooseMoment(beat, isHook, file, hit, seconds) {
     ctx.font = '24px Anton, sans-serif';
     ctx.fillText(String(i + 1), x + 7, y + 25);
   });
-  const r = await askJson(`A vertical science Short says: "${beat.text}"
+  const r = await askJson(`Full narration of a vertical science Short: "${script}"
+Line being spoken: "${beat.text}"
 Wanted on screen: ${beat.visual}
 
 The image shows numbered options for the same clip. Each option is a pair of frames: how the shot starts (left) and ends (right). This is exactly what viewers will see.
+The picture must show what this line means in this story, not just one of its words: a clip that matches a word but shows a different subject is wrong (score 0-4).
 Choose the option where the subject is clearly visible, complete and well framed in BOTH frames. Score the WORSE of the two frames: if the subject is missing or blurry in one of them, score 0-4. If the line is about several people or a reflection, they must be in the frame.${isHook ? '\nThis is the OPENING shot: the first frame must instantly show the subject and make people stop scrolling (for example, eyes must be open).' : ''}
 ${RULES}
 Return JSON: {"pick":1,"score":0,"shows":"what is visible"}`, { images: [canvas.toBuffer('image/jpeg', 88)], temperature: 0.1 });
@@ -169,7 +171,7 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
     for (const hit of sheet ? await shortlist(beat, script, sheet) : []) {
       taken.add(hit.id);
       await download(hit, file);
-      const m = await chooseMoment(beat, index === 0, file, hit, seconds);
+      const m = await chooseMoment(beat, script, index === 0, file, hit, seconds);
       if (m && m.score >= wanted) return { file, id: hit.id, ...m };
       if (m && m.score >= LAST_RESORT_SCORE && m.score > (spare?.score || 0)) spare = { hit, m };
       seen.push(`${m?.score ?? 0}: ${m?.shows || 'unclear'}`);

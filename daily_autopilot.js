@@ -77,7 +77,12 @@ async function produce(video, outDir, usedClips) {
   console.log('\n5. Checking the finished video');
   const check = await checkVideo(videoPath, beats, timing);
   console.log(`  ${out.duration}s, ${out.sizeMB} MB, ${check.measured.lufs} LUFS`);
-  if (check.errors.length) throw new Error(`Quality check failed: ${check.errors.join('; ')}`);
+  if (check.errors.length) {
+    const err = new Error(`Quality check failed: ${check.errors.join('; ')}`);
+    // Searches are cached, so a retry would pick the same clip again unless it is ruled out
+    err.badClips = check.errors.map((e) => clips[Number(/^beat (\d+):/.exec(e)?.[1]) - 1]?.id).filter(Boolean);
+    throw err;
+  }
   return { videoPath, thumbPath, title, description: buildDescription(video, music), clipIds: clips.map((c) => c.id).filter(Boolean) };
 }
 
@@ -140,11 +145,13 @@ async function runAutopilot() {
 
   const outDir = path.join(__dirname, DRY_RUN ? 'preview' : 'work');
   let result = null;
+  const rejected = [];
   for (let attempt = 1; !result; attempt++) {
     try {
-      result = await produce(video, outDir, state.usedClips || []);
+      result = await produce(video, outDir, [...(state.usedClips || []), ...rejected]);
     } catch (e) {
       console.warn(`\nAttempt ${attempt} failed: ${e.message}`);
+      rejected.push(...(e.badClips || []));
       if (attempt >= MAX_TRIES) throw e;
     }
   }

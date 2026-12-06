@@ -73,8 +73,30 @@ function oven(p, t) {
     <path d="M${540 - w} 1015 C${540 - w - 70} ${n(1015 - h * 1.35)} ${540 + w + 70} ${n(1015 - h * 1.35)} ${540 + w} 1015 Z" fill="url(#loaf)" stroke="url(#crust)" stroke-width="34" stroke-linejoin="round"/>${holes}`;
 }
 
+/** A heaped spoon of dried yeast; the camera dives in and the grains turn out to be sleeping cells. */
+function spoonful(p, t) {
+  const dive = ease(p, 0.1, 0.85);
+  const k = ease(p, 0.3, 0.6);
+  let grains = '';
+  let cells = '';
+  for (let i = 0; i < 140; i++) {
+    const a = i * 2.39996;
+    const d = Math.sqrt((i + 0.5) / 140);
+    const x = 540 + Math.cos(a) * d * 285;
+    const y = 690 + Math.sin(a) * d * 165;
+    grains += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="17" ry="11" fill="#d9a24e" stroke="#9a6220" stroke-width="3" transform="rotate(${(i * 47) % 180} ${n(x)} ${n(y)})"/>`;
+    if (i % 2 === 0) cells += yeast(x, y + Math.sin(t * 2 + i) * 2, 19, { awake: 0, mouth: 0.1 });
+  }
+  const spoon = `<path d="M700 840 L1010 1500" stroke="#c9d3df" stroke-width="70" stroke-linecap="round"/>
+    <ellipse cx="540" cy="700" rx="340" ry="230" fill="url(#bowl)" stroke="#e8f1fb" stroke-width="14"/>
+    <ellipse cx="540" cy="690" rx="300" ry="180" fill="#b8792f"/>`;
+  return DEFS + stage('kitchen') + camera(mix(1.4, 4.2, dive), 540, 690, `${spoon}<g opacity="${n(1 - k)}">${grains}</g><g opacity="${n(k)}">${cells}</g>`)
+    + label('BILLIONS OF CELLS', 540, 1400, 540, 1200, ease(p, 0.6, 0.72));
+}
+
 module.exports = {
   2: (p, t) => camera(mix(1.5, 1, ease(p, 0, 0.7)), 540, 660, DEFS + back() + CELLS.map(([x, y, r], i) => yeast(x, y + Math.sin(t * 2 + i) * 10, r, { awake: 0, mouth: 0.1 })).join('')) + label('YEAST', 540, 1030, 540, 890, ease(p, 0.28, 0.4)),
+  3: spoonful,
   5: eating,
   6: (p, t) => gas(p, t) + label('CARBON DIOXIDE', 540, 250, 540, 400, ease(p, 0.2, 0.35)),
   8: (p, t) => bowl(0, { gluten: 0, leak: 1 }, t),
