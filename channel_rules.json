@@ -970,7 +970,7 @@
     },
     {
       "id": 22,
-      "status": "planned",
+      "status": "scheduled",
       "remake": true,
       "hook": "That lovely rain smell comes from bacteria.",
       "topic": "Why Does Rain Smell Good?",
@@ -1104,7 +1104,9 @@
             "walking rain"
           ]
         }
-      ]
+      ],
+      "video_id": "G60bySm1ZfY",
+      "scheduled_slot": "2026-12-07T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 23,
