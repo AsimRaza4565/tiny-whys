@@ -1,5 +1,7 @@
 # Tiny Whys Daily Sweeper — Verifies today's 10:00 PM PKT (17:00 UTC) slot is scheduled on YouTube;
-# heals automatically if missing. Runs 2 hours before release time.
+# heals automatically if missing.
+#   - Primary trigger: cron-job.org firing repository_dispatch ("sweep") at 14:40 UTC (7:40 PM PKT)
+#   - Backup trigger : GitHub Actions schedule cron, ignored if it starts outside 14:00-19:00 UTC
 
 name: "🛠️ Tiny Whys Daily Sweeper (Self-Heal)"
 
@@ -7,8 +9,9 @@ on:
   repository_dispatch:
     types: [sweep]
   schedule:
-    # 14:40 and 15:30 UTC (7:40 and 8:30 PM PKT): after Everstoke's last run, before our 17:00 UTC release
-    - cron: '40 14 * * *'
+    # Backup only. 15:30 UTC (8:30 PM PKT): second check before our 17:00 UTC release.
+    # GitHub can start these hours late, so the timing job drops any that start outside
+    # 14:00-19:00 UTC; a late run would otherwise make the next day's Short in the morning.
     - cron: '30 15 * * *'
     # 17:20 UTC (10:20 PM PKT): posts the first comment after the release
     - cron: '20 17 * * *'
@@ -27,7 +30,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  timing:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        run: |
+          now=$((10#$(date -u +%H%M)))
+          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$now" -ge 1400 ] && [ "$now" -lt 1900 ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Scheduled run started at $(date -u +%H:%M) UTC, outside 14:00-19:00 UTC. Skipping; cron-job.org is the main trigger."
+          fi
+
   sweep:
+    needs: timing
+    if: needs.timing.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75 # one run can take 20+ minutes, more if a video has to be remade
     steps:

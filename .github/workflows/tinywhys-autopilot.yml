@@ -1,7 +1,7 @@
 # Tiny Whys Daily Autopilot — Produces & schedules 1 Short every day for 10:00 PM PKT (17:00 UTC).
 # Mirrors Everstoke's channel-autopilot.yml pattern:
-#   - Primary trigger: cron-job.org firing repository_dispatch ("autopilot")
-#   - Backup trigger : GitHub Actions schedule cron
+#   - Primary trigger: cron-job.org firing repository_dispatch ("autopilot") at 09:40 UTC (2:40 PM PKT)
+#   - Backup trigger : GitHub Actions schedule cron, ignored if it starts outside 08:00-11:20 UTC
 #   - Manual trigger : workflow_dispatch (with optional dry_run / force / video_id)
 
 name: "🎬 Tiny Whys Daily Autopilot (10:00 PM PKT)"
@@ -10,9 +10,10 @@ on:
   repository_dispatch:
     types: [autopilot]
   schedule:
-    # 08:40, 09:40 and 10:40 UTC (1:40-3:40 PM PKT): outside every Everstoke run.
-    # GitHub often starts late; the daily guard turns extra runs into no-ops.
-    - cron: '40 8,9,10 * * *'
+    # Backup only, after cron-job.org's 09:40 UTC run: 10:10 and 10:40 UTC (3:10 and 3:40 PM PKT).
+    # GitHub can start these hours late, so the timing job drops any that start outside
+    # 08:00-11:20 UTC (the gap between Everstoke runs). The sweeper covers a missed day.
+    - cron: '10,40 10 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -36,7 +37,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  timing:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        run: |
+          now=$((10#$(date -u +%H%M)))
+          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$now" -ge 800 ] && [ "$now" -lt 1120 ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Scheduled run started at $(date -u +%H:%M) UTC, outside 08:00-11:20 UTC. Skipping; cron-job.org is the main trigger."
+          fi
+
   produce-and-schedule:
+    needs: timing
+    if: needs.timing.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75 # one run can take 20+ minutes, more if a video has to be remade
     steps:
