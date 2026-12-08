@@ -1110,7 +1110,7 @@
     },
     {
       "id": 23,
-      "status": "planned",
+      "status": "scheduled",
       "remake": true,
       "hook": "Chili isn't hot. Your brain is being tricked.",
       "topic": "Why Do Chili Peppers Feel Hot?",
@@ -1253,7 +1253,9 @@
             "people eating"
           ]
         }
-      ]
+      ],
+      "video_id": "gOZs9OtH3MY",
+      "scheduled_slot": "2026-12-08T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 14,
