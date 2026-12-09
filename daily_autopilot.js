@@ -22,6 +22,8 @@ const { checkVideo } = require('./quality_gate');
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
 const MAX_TRIES = 3;
+// An idea that fails this many whole runs (e.g. the main run and the sweep) is dropped for the next one
+const MAX_FAILED_RUNS = 2;
 
 const MUSIC = [
   { file: 'assets/music/investigations.mp3', title: 'Investigations' },
@@ -152,7 +154,10 @@ async function runAutopilot() {
     } catch (e) {
       console.warn(`\nAttempt ${attempt} failed: ${e.message}`);
       rejected.push(...(e.badClips || []));
-      if (attempt >= MAX_TRIES) throw e;
+      if (attempt >= MAX_TRIES) {
+        if (!DRY_RUN) recordFailedRun(rules, video, e);
+        throw e;
+      }
     }
   }
 
@@ -179,6 +184,17 @@ async function runAutopilot() {
   Object.assign(video, { status: 'scheduled', video_id: up.videoId, scheduled_slot: `${slot} (${PUBLISH_LABEL})` });
   saveJson(RULES_PATH, rules);
   console.log(`\nScheduled ${up.shortUrl} for ${slot} (${PUBLISH_LABEL})`);
+}
+
+/** Counts a failed run on this idea; after MAX_FAILED_RUNS it is marked failed so the next run takes the next idea. */
+function recordFailedRun(rules, video, err) {
+  video.failedRuns = (video.failedRuns || 0) + 1;
+  video.lastError = err.message.slice(0, 300);
+  if (video.failedRuns >= MAX_FAILED_RUNS) {
+    video.status = 'failed';
+    console.warn(`Video #${video.id} has failed ${video.failedRuns} runs. The next run will take the next idea (set its status back to "planned" to retry it).`);
+  }
+  saveJson(RULES_PATH, rules);
 }
 
 if (require.main === module) {

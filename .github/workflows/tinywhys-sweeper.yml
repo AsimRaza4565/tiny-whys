@@ -119,7 +119,7 @@ jobs:
           fi
 
       - name: 💾 Commit Healed State
-        if: ${{ inputs.dry_run != 'true' }}
+        if: ${{ always() && inputs.dry_run != 'true' }} # also after a failure, to save the failed-run count
         run: |
           git config user.name "tinywhys-bot"
           git config user.email "bot@tinywhys.local"

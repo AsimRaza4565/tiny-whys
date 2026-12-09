@@ -1392,7 +1392,9 @@
             "happy people"
           ]
         }
-      ]
+      ],
+      "failedRuns": 1,
+      "lastError": "Quality check failed: beat 2: keyboard typing shown instead of touching a foot (main run 2026-12-09)"
     },
     {
       "id": 15,
