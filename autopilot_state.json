@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-08",
-  "lastSlotUtc": "2026-12-08T17:00:00.000Z",
+  "lastRunDate": "2026-12-09",
+  "lastSlotUtc": "2026-12-09T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -84,15 +84,21 @@
       "title": "Why Do Chilies Burn Your Mouth?",
       "publishAt": "2026-12-08T17:00:00.000Z",
       "videoId": "gOZs9OtH3MY"
+    },
+    {
+      "id": 14,
+      "title": "Why Can't You Tickle Yourself?",
+      "publishAt": "2026-12-09T17:00:00.000Z",
+      "videoId": "G9cLp6v9fRg"
     }
   ],
   "lastVideos": [
     {
-      "id": 23,
-      "videoId": "gOZs9OtH3MY",
-      "title": "Why Do Chilies Burn Your Mouth?",
-      "publishAt": "2026-12-08T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/gOZs9OtH3MY"
+      "id": 14,
+      "videoId": "G9cLp6v9fRg",
+      "title": "Why Can't You Tickle Yourself?",
+      "publishAt": "2026-12-09T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/G9cLp6v9fRg"
     }
   ],
   "usedClips": [
@@ -130,6 +136,19 @@
     171242,
     85715,
     306789,
-    2339
+    2339,
+    73613,
+    34091,
+    83083,
+    122389,
+    143567,
+    129422,
+    28434,
+    148598,
+    253998,
+    130211,
+    552,
+    202844,
+    171116
   ]
 }

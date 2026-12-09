@@ -1259,7 +1259,7 @@
     },
     {
       "id": 14,
-      "status": "planned",
+      "status": "scheduled",
       "topic": "Why Can't You Tickle Yourself?",
       "title": "Why Can't You Tickle Yourself?",
       "science_concept": "When you move, your brain (especially the cerebellum) predicts the touch your own movement will cause and turns down the response to it. A touch from someone else is not predicted, so it feels much stronger.",
@@ -1394,7 +1394,9 @@
         }
       ],
       "failedRuns": 1,
-      "lastError": "Quality check failed: beat 2: keyboard typing shown instead of touching a foot (main run 2026-12-09)"
+      "lastError": "Quality check failed: beat 2: keyboard typing shown instead of touching a foot (main run 2026-12-09)",
+      "video_id": "G9cLp6v9fRg",
+      "scheduled_slot": "2026-12-09T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 15,
