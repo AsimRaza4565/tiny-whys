@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-09",
-  "lastSlotUtc": "2026-12-09T17:00:00.000Z",
+  "lastRunDate": "2026-12-10",
+  "lastSlotUtc": "2026-12-10T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -90,15 +90,21 @@
       "title": "Why Can't You Tickle Yourself?",
       "publishAt": "2026-12-09T17:00:00.000Z",
       "videoId": "G9cLp6v9fRg"
+    },
+    {
+      "id": 15,
+      "title": "Why Does Your Body Jerk As You Fall Asleep?",
+      "publishAt": "2026-12-10T17:00:00.000Z",
+      "videoId": "WpKEIByD5U0"
     }
   ],
   "lastVideos": [
     {
-      "id": 14,
-      "videoId": "G9cLp6v9fRg",
-      "title": "Why Can't You Tickle Yourself?",
-      "publishAt": "2026-12-09T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/G9cLp6v9fRg"
+      "id": 15,
+      "videoId": "WpKEIByD5U0",
+      "title": "Why Does Your Body Jerk As You Fall Asleep?",
+      "publishAt": "2026-12-10T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/WpKEIByD5U0"
     }
   ],
   "usedClips": [
@@ -149,6 +155,18 @@
     130211,
     552,
     202844,
-    171116
+    171116,
+    42966,
+    4360,
+    131539,
+    6387,
+    216199,
+    151295,
+    192281,
+    37422,
+    45285,
+    4854,
+    124255,
+    235759
   ]
 }

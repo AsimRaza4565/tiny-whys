@@ -1400,7 +1400,7 @@
     },
     {
       "id": 15,
-      "status": "planned",
+      "status": "scheduled",
       "topic": "Why Do You Jerk Awake While Falling Asleep?",
       "title": "Why Does Your Body Jerk As You Fall Asleep?",
       "science_concept": "These sudden twitches are called hypnic jerks. They are common and normally harmless. The exact cause is not certain; a leading idea is that the brain misfires as it switches from awake to asleep while the muscles relax. Caffeine, stress and tiredness can make them more frequent.",
@@ -1533,7 +1533,9 @@
             "sleeping baby"
           ]
         }
-      ]
+      ],
+      "video_id": "WpKEIByD5U0",
+      "scheduled_slot": "2026-12-10T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 16,
