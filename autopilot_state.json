@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-10",
-  "lastSlotUtc": "2026-12-10T17:00:00.000Z",
+  "lastRunDate": "2026-12-11",
+  "lastSlotUtc": "2026-12-11T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -96,15 +96,21 @@
       "title": "Why Does Your Body Jerk As You Fall Asleep?",
       "publishAt": "2026-12-10T17:00:00.000Z",
       "videoId": "WpKEIByD5U0"
+    },
+    {
+      "id": 16,
+      "title": "Why Do You Hate Your Recorded Voice?",
+      "publishAt": "2026-12-11T17:00:00.000Z",
+      "videoId": "L2ZnZe-G8vw"
     }
   ],
   "lastVideos": [
     {
-      "id": 15,
-      "videoId": "WpKEIByD5U0",
-      "title": "Why Does Your Body Jerk As You Fall Asleep?",
-      "publishAt": "2026-12-10T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/WpKEIByD5U0"
+      "id": 16,
+      "videoId": "L2ZnZe-G8vw",
+      "title": "Why Do You Hate Your Recorded Voice?",
+      "publishAt": "2026-12-11T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/L2ZnZe-G8vw"
     }
   ],
   "usedClips": [
@@ -167,6 +173,20 @@
     45285,
     4854,
     124255,
-    235759
+    235759,
+    121113,
+    174003,
+    150110,
+    27465,
+    269208,
+    212632,
+    64729,
+    72704,
+    32188,
+    11723,
+    172681,
+    45443,
+    284347,
+    184828
   ]
 }

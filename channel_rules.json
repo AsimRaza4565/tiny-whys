@@ -1539,7 +1539,7 @@
     },
     {
       "id": 16,
-      "status": "planned",
+      "status": "scheduled",
       "topic": "Why Does Your Voice Sound Weird On Recordings?",
       "title": "Why Do You Hate Your Recorded Voice?",
       "science_concept": "When you speak you hear yourself through the air and also through the bones of your skull, which carry more of the low sounds. A recording only has the air part, so your voice sounds higher and thinner than you expect. The recording is closer to what everyone else hears.",
@@ -1681,7 +1681,9 @@
             "friends smiling"
           ]
         }
-      ]
+      ],
+      "video_id": "L2ZnZe-G8vw",
+      "scheduled_slot": "2026-12-11T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 17,
