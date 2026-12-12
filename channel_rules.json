@@ -1687,7 +1687,7 @@
     },
     {
       "id": 17,
-      "status": "planned",
+      "status": "scheduled",
       "topic": "Why Do Fingers Wrinkle In Water?",
       "title": "Why Do Your Fingers Wrinkle In Water?",
       "science_concept": "Wet fingers do not wrinkle because they soak up water and swell. Nerves make blood vessels in the fingertips narrow, which pulls the skin down into folds. When the nerves to a finger are damaged, it does not wrinkle normally. Experiments found that wrinkled fingers grip wet objects better. The response starts after a few minutes in water. In one experiment people moved wet marbles faster with wrinkled fingers; the folds may channel water away like tire treads.",
@@ -1829,7 +1829,9 @@
             "rain puddle"
           ]
         }
-      ]
+      ],
+      "video_id": "GTVXSEfefIw",
+      "scheduled_slot": "2026-12-12T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 18,

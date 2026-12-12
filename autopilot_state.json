@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-11",
-  "lastSlotUtc": "2026-12-11T17:00:00.000Z",
+  "lastRunDate": "2026-12-12",
+  "lastSlotUtc": "2026-12-12T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -102,15 +102,21 @@
       "title": "Why Do You Hate Your Recorded Voice?",
       "publishAt": "2026-12-11T17:00:00.000Z",
       "videoId": "L2ZnZe-G8vw"
+    },
+    {
+      "id": 17,
+      "title": "Why Do Your Fingers Wrinkle In Water?",
+      "publishAt": "2026-12-12T17:00:00.000Z",
+      "videoId": "GTVXSEfefIw"
     }
   ],
   "lastVideos": [
     {
-      "id": 16,
-      "videoId": "L2ZnZe-G8vw",
-      "title": "Why Do You Hate Your Recorded Voice?",
-      "publishAt": "2026-12-11T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/L2ZnZe-G8vw"
+      "id": 17,
+      "videoId": "GTVXSEfefIw",
+      "title": "Why Do Your Fingers Wrinkle In Water?",
+      "publishAt": "2026-12-12T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/GTVXSEfefIw"
     }
   ],
   "usedClips": [
@@ -187,6 +193,15 @@
     172681,
     45443,
     284347,
-    184828
+    184828,
+    34535,
+    140022,
+    144001,
+    113148,
+    257853,
+    48115,
+    232538,
+    215462,
+    17013
   ]
 }
