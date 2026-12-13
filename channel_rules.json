@@ -1835,7 +1835,7 @@
     },
     {
       "id": 18,
-      "status": "planned",
+      "status": "scheduled",
       "topic": "Why Does Looking At The Sun Make Some People Sneeze?",
       "title": "Why Does Bright Light Make You Sneeze?",
       "science_concept": "Roughly one in four people sneeze when they suddenly see bright light. It is called the photic sneeze reflex and it runs in families. The exact cause is not fully known; a leading idea is that signals from the eyes and nose get mixed up in nearby nerve pathways. The optic nerve and the trigeminal nerve (feeling in the nose) run close together. It is harmless, but a sneeze can distract drivers leaving a tunnel.",
@@ -1968,7 +1968,9 @@
             "highway tunnel"
           ]
         }
-      ]
+      ],
+      "video_id": "ct09Z3BLC9w",
+      "scheduled_slot": "2026-12-13T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "id": 19,
