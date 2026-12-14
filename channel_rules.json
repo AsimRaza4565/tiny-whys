@@ -1974,7 +1974,7 @@
     },
     {
       "id": 19,
-      "status": "planned",
+      "status": "scheduled",
       "topic": "Why Do Your Ears Pop On A Plane?",
       "title": "Why Do Your Ears Pop On A Plane?",
       "science_concept": "Air pressure in the cabin changes as a plane climbs or descends. If the air trapped behind the eardrum is at a different pressure, the eardrum is pushed in or out. Swallowing or yawning opens a small tube (the Eustachian tube) to the back of the throat, air rushes through, and you hear a pop. The tube is normally closed. Air leaves the middle ear easily on the way up, but getting air back in on the way down is harder.",
@@ -2107,7 +2107,9 @@
             "traveler window"
           ]
         }
-      ]
+      ],
+      "video_id": "uMumvsFPnsY",
+      "scheduled_slot": "2026-12-14T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
