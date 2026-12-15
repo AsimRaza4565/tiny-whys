@@ -2127,9 +2127,9 @@
         "how to see afterimages"
       ],
       "id": 24,
-      "status": "planned",
-      "failedRuns": 1,
-      "lastError": "AI unavailable: {\"gemini-flash-latest\":\"HTTP 429\",\"gemini-3.8-flash\":\"The operation was aborted due to timeout\",\"gemini-flash-lite-latest\":\"HTTP 503\"}"
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "No matching footage for \"Now glance at a white wall and notice green.\" (rejected: nothing found)"
     }
   ]
 }
