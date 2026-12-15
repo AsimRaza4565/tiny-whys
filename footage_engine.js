@@ -156,6 +156,7 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
   const tried = new Set();
   const seen = [];
   let spare = null;
+  let current = { ...beat };
   let queries = beat.queries;
   for (let round = 0; round < 4; round++) {
     const pool = new Map();
@@ -168,16 +169,22 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
     }
     const hits = [...pool.values()].slice(0, 16);
     const sheet = hits.length ? await contactSheet(hits) : null;
-    for (const hit of sheet ? await shortlist(beat, script, sheet) : []) {
+    for (const hit of sheet ? await shortlist(current, script, sheet) : []) {
       taken.add(hit.id);
       await download(hit, file);
-      const m = await chooseMoment(beat, script, index === 0, file, hit, seconds);
+      const m = await chooseMoment(current, script, index === 0, file, hit, seconds);
       if (m && m.score >= wanted) return { file, id: hit.id, ...m };
       if (m && m.score >= LAST_RESORT_SCORE && m.score > (spare?.score || 0)) spare = { hit, m };
       seen.push(`${m?.score ?? 0}: ${m?.shows || 'unclear'}`);
     }
-    const more = await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find a good clip for the line "${beat.text}" (wanted: ${beat.visual}).
-Suggest 3 different simple 1-3 word searches for ordinary footage that would also illustrate the line clearly. Return JSON: {"queries":["","",""]}`);
+    if (round === 3) break;
+    const more = round === 0
+      ? await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find a good clip for the line "${beat.text}" (wanted: ${current.visual}).
+Suggest 3 different simple 1-3 word searches for ordinary footage that would also illustrate the line clearly. Return JSON: {"queries":["","",""]}`)
+      : await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find footage for the line "${beat.text}" (previous visual "${current.visual}" may be too hard to film).
+Pick a concrete, everyday scene that ordinary stock video actually has (for example, a person checking a silent phone, glowing neural pathways, or a clear real-world visual) that still clearly fits this line in the story, plus 3 simple 1-3 word searches for it.
+Return JSON: {"visual":"...","queries":["","",""]}`);
+    if (more.visual) current = { ...current, visual: String(more.visual) };
     queries = (more.queries || []).map(String);
   }
   if (spare && index > 0) {
