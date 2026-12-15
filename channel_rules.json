@@ -2147,9 +2147,9 @@
         "feeling phone vibrate when not"
       ],
       "id": 25,
-      "status": "planned",
-      "failedRuns": 1,
-      "lastError": "AI unavailable: {\"gemini-flash-latest\":\"HTTP 429\",\"gemini-3.8-flash\":\"HTTP 429\",\"gemini-flash-lite-latest\":\"HTTP 503\"}"
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "No matching footage for \"You feel the sensation even though nothing is moving.\" (rejected: 0: unclear)"
     }
   ]
 }
