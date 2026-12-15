@@ -2110,6 +2110,26 @@
       ],
       "video_id": "uMumvsFPnsY",
       "scheduled_slot": "2026-12-14T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why do I see afterimages?",
+      "title": "Why do I see afterimages?",
+      "hook": "You can see a ghost image after looking away.",
+      "science_concept": "When you stare at a bright color, the photoreceptors in your retina become overstimulated and temporarily lose sensitivity, a process called bleaching. Your brain compensates by reducing the signal from those overstimulated cells. When you shift your gaze to a neutral surface, the less‑stimulated neighboring receptors dominate, creating a complementary color impression known as an afterimage. This effect fades as the photoreceptors recover their normal responsiveness. The phenomenon illustrates how the visual system constantly balances input to maintain contrast and detail.",
+      "try_this_tip": "Stare at a solid red square for 15 seconds, then quickly look at a white wall and notice the greenish afterimage.",
+      "description": "Afterimages are temporary visual echoes caused by retinal fatigue. You can see them instantly with a simple test.",
+      "pinned_comment": "What’s the strangest afterimage you’ve ever noticed?",
+      "tags": [
+        "why do i see afterimages",
+        "afterimage explanation",
+        "brain afterimage phenomenon",
+        "why do we see ghost images",
+        "how to see afterimages"
+      ],
+      "id": 24,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "AI unavailable: {\"gemini-flash-latest\":\"HTTP 429\",\"gemini-3.8-flash\":\"The operation was aborted due to timeout\",\"gemini-flash-lite-latest\":\"HTTP 503\"}"
     }
   ]
 }
