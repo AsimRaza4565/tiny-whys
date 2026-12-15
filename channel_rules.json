@@ -2150,6 +2150,26 @@
       "status": "failed",
       "failedRuns": 2,
       "lastError": "No matching footage for \"You feel the sensation even though nothing is moving.\" (rejected: 0: unclear)"
+    },
+    {
+      "topic": "why can we read jumbled words",
+      "title": "Why Can I Read Jumbled Words?",
+      "hook": "You can read this sentence even if scrambled.",
+      "science_concept": "When you see a word, your brain doesn't read each letter in isolation. It uses the first and last letters as anchors and relies on surrounding context to predict the whole word. This top‑down processing allows you to recognize the word even when the interior letters are shuffled. Your visual system also processes letters in parallel, so the overall shape of the word remains familiar. As a result, you can understand the sentence without consciously re‑ordering each word.",
+      "try_this_tip": "Read a short paragraph where each word’s middle letters are scrambled but the first and last letters stay the same.",
+      "description": "Your brain fills in missing letters using context. This trick shows how powerful top‑down processing is.",
+      "pinned_comment": "What’s the strangest scrambled sentence you’ve ever read?",
+      "tags": [
+        "read scrambled words",
+        "why can we read jumbled text",
+        "brain word recognition",
+        "jumbled sentence experiment",
+        "how brain fills missing letters"
+      ],
+      "id": 26,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "Quality check failed: beat 1: The caption says 'THIS SENTENCE' but the spoken line 1 is 'You can read this sentence even if scrambled.'"
     }
   ]
 }
