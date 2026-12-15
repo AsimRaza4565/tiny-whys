@@ -2130,6 +2130,26 @@
       "status": "failed",
       "failedRuns": 2,
       "lastError": "No matching footage for \"Now glance at a white wall and notice green.\" (rejected: nothing found)"
+    },
+    {
+      "topic": "Why do I feel my phone vibrate when it doesn’t?",
+      "title": "Why Do I Feel My Phone Vibrate When It Doesn't?",
+      "hook": "You're sure your phone just buzzed, yet it didn't.",
+      "science_concept": "Your brain constantly predicts sensory input. When you expect a vibration—because you’re used to frequent alerts—it creates a false perception of the sensation. This expectation activates the same neural pathways that process real vibrations, leading you to “feel” one that isn’t there. The effect is reinforced by habit: each real buzz strengthens the association, making the brain more prone to hallucinate a buzz. Stress and anxiety can heighten this tendency, as the nervous system becomes more alert to potential notifications.",
+      "try_this_tip": "Turn off all vibration alerts for a day and notice how often you still think your phone buzzed.",
+      "description": "Phantom vibrations are a brain‑generated illusion caused by expectation. You can test it by silencing your phone and watching your mind play tricks.",
+      "pinned_comment": "Do you ever feel your phone vibrate when it’s silent?",
+      "tags": [
+        "phantom phone vibration",
+        "why do i think my phone vibrated",
+        "phantom vibration syndrome",
+        "phone buzz illusion",
+        "feeling phone vibrate when not"
+      ],
+      "id": 25,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "AI unavailable: {\"gemini-flash-latest\":\"HTTP 429\",\"gemini-3.8-flash\":\"HTTP 429\",\"gemini-flash-lite-latest\":\"HTTP 503\"}"
     }
   ]
 }
