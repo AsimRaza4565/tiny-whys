@@ -85,15 +85,34 @@ Return JSON: {"score":0,"fix":"the most important things to improve"}`, { images
   return null;
 }
 
+/** Fallback animated drawing when stock footage cannot capture a non-hook line (still requires MIN_SCORE). */
+async function drawFallback(beat, prevBeat, nextBeat, seconds) {
+  const ctx = [prevBeat?.text && `Previous line: "${prevBeat.text}"`, `Current line: "${beat.text}"`, nextBeat?.text && `Next line: "${nextBeat.text}"`].filter(Boolean).join('\n');
+  const r = await askJson(`Stock footage could not illustrate this spoken line in a science Short:
+${ctx}
+Wanted on screen: ${beat.visual}
+
+Describe a clear, concrete animated drawing (objects and what moves where) that literally shows what this line means to someone watching without sound. No metaphors, no text.
+Return JSON: {"idea":"..."}`, { temperature: 0.3 });
+  return r?.idea ? drawLine(beat, String(r.idea), seconds) : null;
+}
+
 /** Returns a function that gives the drawing for a line, or null when the line should use footage. */
-async function planScenes(videoId, beats) {
+async function planScenes(videoId, beats, cache = {}) {
   const file = path.join(__dirname, 'scenes', `${videoId}.js`);
   if (fs.existsSync(file)) {
     const scenes = require(file);
     return async (line) => (scenes[line] ? { scene: scenes[line], score: 10 } : null);
   }
-  const plan = await planDrawings(beats).catch(() => ({}));
-  return async (line, seconds) => (plan[line] ? drawLine(beats[line - 1], plan[line], seconds).catch(() => null) : null);
+  cache.drawingPlan = cache.drawingPlan || await planDrawings(beats);
+  cache.drawTried = cache.drawTried || new Set();
+  const plan = cache.drawingPlan;
+  return async (line, seconds) => {
+    if (!plan[line] || cache.drawTried.has(line)) return null;
+    const drawn = await drawLine(beats[line - 1], plan[line], seconds);
+    cache.drawTried.add(line);
+    return drawn;
+  };
 }
 
-module.exports = { planScenes, layeredScene, checkSpec };
+module.exports = { planScenes, drawFallback, layeredScene, checkSpec };

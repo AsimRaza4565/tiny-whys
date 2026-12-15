@@ -49,26 +49,35 @@ function buildDescription(video, music) {
 }
 
 /** Script -> narration -> matching footage -> render -> checks. */
-async function produce(video, outDir, usedClips) {
+async function produce(video, outDir, usedClips, cache = {}) {
   const workDir = path.join(__dirname, 'work', `video_${video.id}`);
-  fs.rmSync(workDir, { recursive: true, force: true });
-  fs.mkdirSync(workDir, { recursive: true });
+  if (!cache.initialized) {
+    fs.rmSync(workDir, { recursive: true, force: true });
+    fs.mkdirSync(workDir, { recursive: true });
+    cache.initialized = true;
+  }
   fs.mkdirSync(outDir, { recursive: true });
   const music = MUSIC[video.id % MUSIC.length];
 
-  console.log('\n1. Writing the script');
-  const beats = await writeScript(video);
-  beats.forEach((b, i) => console.log(`  ${i + 1}. ${b.text}`));
+  if (!cache.beats) {
+    console.log('\n1. Writing the script');
+    cache.beats = await writeScript(video, cache.scriptFeedback || '');
+    cache.beats.forEach((b, i) => console.log(`  ${i + 1}. ${b.text}`));
+  }
+  const beats = cache.beats;
 
-  console.log('\n2. Recording the narration');
-  const scriptPath = path.join(workDir, 'script.json');
-  saveJson(scriptPath, { beats, music: music.file });
-  const py = spawnSync(resolvePython(), [path.join(__dirname, 'audio_engine.py'), scriptPath, workDir], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } });
-  if (py.status !== 0) throw new Error('Narration failed');
-  const timing = loadJson(path.join(workDir, 'timing.json'));
+  if (!cache.timing || !fs.existsSync(path.join(workDir, 'audio.m4a'))) {
+    console.log('\n2. Recording the narration');
+    const scriptPath = path.join(workDir, 'script.json');
+    saveJson(scriptPath, { beats, music: music.file });
+    const py = spawnSync(resolvePython(), [path.join(__dirname, 'audio_engine.py'), scriptPath, workDir], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1' } });
+    if (py.status !== 0) throw new Error('Narration failed');
+    cache.timing = loadJson(path.join(workDir, 'timing.json'));
+  }
+  const timing = cache.timing;
 
   console.log('\n3. Making a picture for each line');
-  const clips = await collectFootage(video.id, beats, timing, workDir, usedClips);
+  const clips = await collectFootage(video.id, beats, timing, workDir, usedClips, cache);
 
   console.log('\n4. Rendering');
   const videoPath = path.join(outDir, `short_video_${video.id}.mp4`);
@@ -81,8 +90,13 @@ async function produce(video, outDir, usedClips) {
   console.log(`  ${out.duration}s, ${out.sizeMB} MB, ${check.measured.lufs} LUFS`);
   if (check.errors.length) {
     const err = new Error(`Quality check failed: ${check.errors.join('; ')}`);
+    const badBeats = check.errors.map((e) => Number(/^beat (\d+):/.exec(e)?.[1]) - 1).filter((n) => Number.isInteger(n) && n >= 0);
     // Searches are cached, so a retry would pick the same clip again unless it is ruled out
-    err.badClips = check.errors.map((e) => clips[Number(/^beat (\d+):/.exec(e)?.[1]) - 1]?.id).filter(Boolean);
+    err.badClips = badBeats.map((idx) => clips[idx]?.id).filter(Boolean);
+    err.badBeats = badBeats;
+    err.badTiming = check.errors.some((e) => /^length .+ is outside/.test(e));
+    err.badAudio = check.errors.some((e) => /loudness|stereo/i.test(e));
+    err.badRender = !badBeats.length && !err.badTiming && !err.badAudio;
     throw err;
   }
   return { videoPath, thumbPath, title, description: buildDescription(video, music), clipIds: clips.map((c) => c.id).filter(Boolean) };
@@ -148,12 +162,25 @@ async function runAutopilot() {
   const outDir = path.join(__dirname, DRY_RUN ? 'preview' : 'work');
   let result = null;
   const rejected = [];
+  const cache = {};
   for (let attempt = 1; !result; attempt++) {
     try {
-      result = await produce(video, outDir, [...(state.usedClips || []), ...rejected]);
+      result = await produce(video, outDir, [...(state.usedClips || []), ...rejected], cache);
     } catch (e) {
       console.warn(`\nAttempt ${attempt} failed: ${e.message}`);
       rejected.push(...(e.badClips || []));
+      (e.badBeats || []).forEach((idx) => {
+        if (cache.clips) cache.clips[idx] = null;
+        cache.drawTried?.delete(idx + 1);
+      });
+      if (e.badAudio) cache.timing = null;
+      if (e.badRender) Object.assign(cache, { clips: null, drawTried: null });
+      if ((e.noFootage || e.badTiming) && !video.beats) {
+        cache.scriptFeedback = e.noFootage
+          ? `Line "${e.beatText}" could not find stock footage; rewrite it to depict an ordinary filmable scene or a clear mechanism that can be illustrated.`
+          : 'Previous script duration was outside 25-59s; adjust total word count to fit 35-50s.';
+        Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
+      }
       if (attempt >= MAX_TRIES) {
         if (!DRY_RUN) recordFailedRun(rules, video, e);
         throw e;

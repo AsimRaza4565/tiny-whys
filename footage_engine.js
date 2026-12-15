@@ -11,7 +11,7 @@ const { askJson } = require('./ai_client');
 const { everstokeWindow } = require('./schedule_config');
 const { ffmpeg } = require('./video_renderer');
 const { renderScene } = require('./scene_engine');
-const { planScenes } = require('./scene_writer');
+const { planScenes, drawFallback } = require('./scene_writer');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const SEARCH_CACHE = path.join(__dirname, '.footage_cache');
@@ -184,28 +184,63 @@ Suggest 3 different simple 1-3 word searches for ordinary footage that would als
     await download(spare.hit, file);
     return { file, id: spare.hit.id, ...spare.m };
   }
-  throw new Error(`No matching footage for "${beat.text}" (rejected: ${seen.join(' | ') || 'nothing found'})`);
+  const err = new Error(`No matching footage for "${beat.text}" (rejected: ${seen.join(' | ') || 'nothing found'})`);
+  err.noFootage = true;
+  err.beatIndex = index;
+  err.beatText = beat.text;
+  throw err;
 }
 
 /** Makes one verified clip per beat. `recentIds` are clips used in earlier videos. */
-async function collectFootage(videoId, beats, timing, workDir, recentIds = []) {
+async function collectFootage(videoId, beats, timing, workDir, recentIds = [], cache = {}) {
   const taken = new Set(recentIds);
   const script = beats.map((b) => b.text).join(' ');
-  const drawingFor = await planScenes(videoId, beats);
+  const drawingFor = await planScenes(videoId, beats, cache);
+  cache.clips = cache.clips || [];
+  const validCache = beats.map((_, i) => {
+    const c = cache.clips[i];
+    return c && fs.existsSync(c.file) && (!c.id || !taken.has(c.id)) ? c : null;
+  });
+  validCache.forEach((c) => { if (c?.id) taken.add(c.id); });
   const clips = [];
+  const saveDrawing = async (drawn, i, onScreen) => {
+    const file = await renderScene(drawn.scene, onScreen, path.join(workDir, `scene_${i + 1}.mp4`));
+    console.log(`  beat ${i + 1} [${drawn.score}/10] "${beats[i].text}" -> animated drawing`);
+    const item = { file, start: 0, focusX: 0.5, drawn: true };
+    cache.clips[i] = item;
+    clips.push(item);
+  };
   for (let i = 0; i < beats.length; i++) {
+    const cached = validCache[i];
+    if (cached) {
+      console.log(`  beat ${i + 1} [cached] "${beats[i].text}"`);
+      clips.push(cached);
+      continue;
+    }
     const seconds = timing.beats[i].end - timing.beats[i].start;
     const onScreen = (timing.beats[i + 1]?.start ?? timing.duration) - timing.beats[i].start;
     const drawing = await drawingFor(i + 1, onScreen);
     if (drawing) {
-      const file = await renderScene(drawing.scene, onScreen, path.join(workDir, `scene_${i + 1}.mp4`));
-      console.log(`  beat ${i + 1} [${drawing.score}/10] "${beats[i].text}" -> animated drawing`);
-      clips.push({ file, start: 0, focusX: 0.5, drawn: true });
+      await saveDrawing(drawing, i, onScreen);
       continue;
     }
-    const clip = await findClip(beats[i], i, seconds, script, taken, workDir);
-    console.log(`  beat ${i + 1} [${clip.score}/10] "${beats[i].text}" -> ${clip.shows}`);
-    clips.push(clip);
+    try {
+      const clip = await findClip(beats[i], i, seconds, script, taken, workDir);
+      console.log(`  beat ${i + 1} [${clip.score}/10] "${beats[i].text}" -> ${clip.shows}`);
+      cache.clips[i] = clip;
+      clips.push(clip);
+    } catch (e) {
+      if (i > 0 && e.noFootage && !cache.drawTried?.has(i + 1)) {
+        cache.drawTried = cache.drawTried || new Set();
+        const fb = await drawFallback(beats[i], beats[i - 1], beats[i + 1], onScreen);
+        cache.drawTried.add(i + 1);
+        if (fb) {
+          await saveDrawing(fb, i, onScreen);
+          continue;
+        }
+      }
+      throw e;
+    }
   }
   return clips;
 }

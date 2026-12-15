@@ -92,7 +92,7 @@ function checkScript(script, facts = '') {
 const EXAMPLE = `You can see your own nose right now. / Close one eye. There it is. / It never left. Your brain just deletes it. / Your eyes send your brain far more than it can use. / So it pays attention to whatever changes, / and quietly ignores whatever stays the same. / Your nose has been in the same spot your whole life, / so your brain stopped mentioning it. / It does the same with the feeling of your socks. / That isn't laziness. / It saves your attention for things that matter, / like something moving in the corner of your eye. / So your nose is always there. You only see it when somebody brings it up.`;
 
 /** Uses the hand-written script in the queue when there is one, otherwise writes a new one. */
-async function writeScript(video) {
+async function writeScript(video, extraFeedback = '') {
   const brief = `Topic: ${video.topic}
 Verified science: ${video.science_concept}
 Something to try: ${video.try_this_tip || 'none'}`;
@@ -121,7 +121,7 @@ RULES
 
 Return JSON: {"beats":[{"text":"...","visual":"...","queries":["...","...","..."]}]}`;
 
-  let feedback = '';
+  let feedback = extraFeedback ? `\n\nNOTE FROM PREVIOUS ATTEMPT: ${extraFeedback}` : '';
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const script = await askJson(prompt + feedback, { temperature: 0.8 });
     if (script?.beats?.[0]) script.beats[0].text = video.hook;
