@@ -2227,9 +2227,29 @@
         "ice cream brain freeze explanation"
       ],
       "id": 29,
-      "status": "planned",
-      "failedRuns": 1,
-      "lastError": "No matching footage for \"The cold hits the roof of your mouth fast.\" (rejected: 2: A glass of water with ice cubes on a table, water is being poured into it, but no person is taking a sip or drinking.)"
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "No matching footage for \"Feel the sharp chill as you bite the icy tip of a popsicle.\" (rejected: nothing found)"
+    },
+    {
+      "topic": "Why do your eyes twitch when you're tired?",
+      "title": "Why Do Your Eyelids Twitch When You're Tired?",
+      "hook": "Your eyelid is twitching because of your brain.",
+      "science_concept": "The involuntary twitching of your eyelid, medically known as myokymia, is caused by misfiring signals from the nerves connected to your eyelid muscles. When you are fatigued, stressed, or have consumed too much caffeine, your nervous system becomes hypersensitive. This causes the motor neurons to fire spontaneously, triggering rapid, repetitive contractions in the muscle fibers. These twitches are usually harmless and temporary, acting as a direct signal from your body that your nervous system is overstimulated. Rest and hydration typically help the nerves stabilize and return to their normal firing patterns.",
+      "try_this_tip": "Look in a mirror and gently massage the eyelid area to help the muscle fibers relax.",
+      "description": "Ever wondered why your eye won't stop fluttering? It is actually a message from your nervous system.",
+      "pinned_comment": "Has your eye ever twitched for more than a day?",
+      "tags": [
+        "why does my eye twitch",
+        "eyelid twitching",
+        "eye spasm",
+        "why is my eye jumping",
+        "myokymia"
+      ],
+      "id": 30,
+      "status": "scheduled",
+      "video_id": "uA11xGJ6-LY",
+      "scheduled_slot": "2026-12-16T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
