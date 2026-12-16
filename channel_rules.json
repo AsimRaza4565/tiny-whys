@@ -2190,6 +2190,46 @@
       "status": "failed",
       "failedRuns": 2,
       "lastError": "No matching footage for \"Cross your index and middle fingers tightly.\" (rejected: nothing found)"
+    },
+    {
+      "topic": "Why does your brain fill in the blind spot?",
+      "title": "Why Can't I See My Blind Spot?",
+      "hook": "You can't see a tiny hole in your vision.",
+      "science_concept": "The blind spot is a region on the retina where the optic nerve exits the eye, leaving no photoreceptor cells to detect light. Because this area receives no visual information, the image that falls on it would be missing. Your brain automatically fills in this gap by borrowing details from the surrounding visual field and from the other eye, creating a seamless picture. This process happens instantly and unconsciously, so you never notice the missing spot. The brain's predictive coding system constantly interpolates missing data to maintain a stable perception of the world.",
+      "try_this_tip": "Close one eye, stare at a small dot on a piece of paper, then slowly move the dot toward the edge of your vision until it vanishes—your blind spot revealed.",
+      "description": "Your brain patches over a tiny blind spot in each eye. Try the simple test to see it for yourself.",
+      "pinned_comment": "Did your dot disappear at the same spot?",
+      "tags": [
+        "blind spot test",
+        "why can't we see blind spot",
+        "optic nerve blind spot",
+        "human blind spot explained",
+        "how brain fills blind spot"
+      ],
+      "id": 28,
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "No matching footage for \"Cover one eye, stare at a printed dot on paper.\" (rejected: 3: A young girl looking down at a paper while standing next to a woman, but without clearly covering her eye or focusing on a drawn dot as specified in the prompt. | 2: A person covering one eye with their hand in a"
+    },
+    {
+      "topic": "Why Do I Get Brain Freeze?",
+      "title": "Why Do I Get Brain Freeze?",
+      "hook": "You feel a sharp pain in your brain now.",
+      "science_concept": "When you eat something very cold, the roof of your mouth cools rapidly. This sudden temperature drop causes the blood vessels in the palate to constrict and then quickly dilate. The rapid change triggers pain signals that travel along the trigeminal nerve, which also senses facial pain. The brain interprets these signals as coming from the forehead, creating the sensation of a headache. This referred pain is known as “brain freeze” or sphenopalatine ganglioneuralgia.",
+      "try_this_tip": "Press your tongue firmly against the roof of your mouth to warm it and stop the pain.",
+      "description": "A quick cold treat can give you a sudden head pain. Learn why it happens and how to end it fast.",
+      "pinned_comment": "What’s the fastest brain‑freeze you’ve ever had?",
+      "tags": [
+        "brain freeze",
+        "ice cream headache",
+        "why does ice cream hurt",
+        "cold stimulus headache",
+        "ice cream brain freeze explanation"
+      ],
+      "id": 29,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "No matching footage for \"The cold hits the roof of your mouth fast.\" (rejected: 2: A glass of water with ice cubes on a table, water is being poured into it, but no person is taking a sip or drinking.)"
     }
   ]
 }
