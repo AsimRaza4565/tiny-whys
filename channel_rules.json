@@ -2167,9 +2167,9 @@
         "how brain fills missing letters"
       ],
       "id": 26,
-      "status": "planned",
-      "failedRuns": 1,
-      "lastError": "Quality check failed: beat 1: The caption says 'THIS SENTENCE' but the spoken line 1 is 'You can read this sentence even if scrambled.'"
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "Pixabay HTTP 500"
     }
   ]
 }
