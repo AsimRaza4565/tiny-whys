@@ -1,7 +1,7 @@
 # Tiny Whys Daily Autopilot — Produces & schedules 1 Short every day for 10:00 PM PKT (17:00 UTC).
 # Mirrors Everstoke's channel-autopilot.yml pattern:
 #   - Primary trigger: cron-job.org firing repository_dispatch ("autopilot") at 09:40 UTC (2:40 PM PKT)
-#   - Backup trigger : GitHub Actions schedule cron, ignored if it starts outside 08:00-11:20 UTC
+#   - Backup trigger : GitHub Actions schedule cron, ignored if it starts outside 08:00-16:00 UTC
 #   - Manual trigger : workflow_dispatch (with optional dry_run / force / video_id)
 
 name: "🎬 Tiny Whys Daily Autopilot (10:00 PM PKT)"
@@ -12,7 +12,7 @@ on:
   schedule:
     # Backup only, after cron-job.org's 09:40 UTC run: 10:10 and 10:40 UTC (3:10 and 3:40 PM PKT).
     # GitHub can start these hours late, so the timing job drops any that start outside
-    # 08:00-11:20 UTC (the gap between Everstoke runs). The sweeper covers a missed day.
+    # 08:00-16:00 UTC (before the 17:00 UTC publish slot). The sweeper covers a missed day.
     - cron: '10,40 10 * * *'
   workflow_dispatch:
     inputs:
@@ -46,11 +46,11 @@ jobs:
       - id: check
         run: |
           now=$((10#$(date -u +%H%M)))
-          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$now" -ge 800 ] && [ "$now" -lt 1120 ]; }; then
+          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$now" -ge 800 ] && [ "$now" -lt 1600 ]; }; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
             echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Scheduled run started at $(date -u +%H:%M) UTC, outside 08:00-11:20 UTC. Skipping; cron-job.org is the main trigger."
+            echo "::notice::Scheduled run started at $(date -u +%H:%M) UTC, outside 08:00-16:00 UTC. Skipping; cron-job.org is the main trigger."
           fi
 
   produce-and-schedule:

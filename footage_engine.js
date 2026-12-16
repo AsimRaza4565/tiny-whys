@@ -8,7 +8,6 @@ const path = require('path');
 const crypto = require('crypto');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { askJson } = require('./ai_client');
-const { everstokeWindow } = require('./schedule_config');
 const { ffmpeg } = require('./video_renderer');
 const { renderScene } = require('./scene_engine');
 const { planScenes, drawFallback } = require('./scene_writer');
@@ -67,14 +66,12 @@ async function fetchWithRetry(url, label, { fetchImpl = fetch, sleepImpl = sleep
 }
 
 /** One Pixabay search. Results are cached for 24 hours, as their API rules require. */
-async function search(query, { fetchImpl = fetch, sleepImpl = sleep, cacheDir = SEARCH_CACHE, skipWindowCheck = false } = {}) {
+async function search(query, { fetchImpl = fetch, sleepImpl = sleep, cacheDir = SEARCH_CACHE } = {}) {
   fs.mkdirSync(cacheDir, { recursive: true });
   const q = query.toLowerCase().trim().slice(0, 90);
   const file = path.join(cacheDir, `${crypto.createHash('sha1').update(q).digest('hex')}.json`);
   if (fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < DAY_MS) return JSON.parse(fs.readFileSync(file, 'utf8'));
 
-  const busy = skipWindowCheck ? null : everstokeWindow();
-  if (busy) throw new Error(`Everstoke may be running (${busy}); not using the shared Pixabay key now`);
   if (!process.env.PIXABAY_API_KEY) throw new Error('PIXABAY_API_KEY missing');
 
   const res = await fetchWithRetry(

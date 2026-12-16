@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { everstokeWindow, getNextPublishSlotISO } = require('./schedule_config');
+const { getNextPublishSlotISO } = require('./schedule_config');
 const { getRecentChannelVideos, postFirstComments } = require('./yt_uploader');
 const { checkPublishWatch, notifyRunError } = require('./slack_notify');
 
@@ -37,10 +37,6 @@ async function runSweeper() {
   }
   if (!getNextPublishSlotISO().startsWith(today)) {
     console.log("Too late for today's slot. Tomorrow's run will continue as normal.");
-    return;
-  }
-  if (everstokeWindow()) {
-    console.log(`Today's Short is missing, but Everstoke may be running (${everstokeWindow()}). The next sweep will handle it.`);
     return;
   }
   console.log("Today's Short is missing. Making it now.");

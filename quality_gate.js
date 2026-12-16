@@ -60,15 +60,13 @@ Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames,
 
 async function selfTest() {
   const assert = require('assert');
-  const { everstokeWindow, getNextPublishSlotISO } = require('./schedule_config');
+  const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, writeScript, rewriteBeat } = require('./story_engine');
   const { search } = require('./footage_engine');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
-  for (const t of ['01:07', '07:07', '11:49', '12:15', '13:07']) assert(everstokeWindow(at(t)), `${t} must be blocked`);
-  for (const t of ['08:40', '09:40', '10:40', '15:10']) assert.strictEqual(everstokeWindow(at(t)), null, `${t} must be free`);
   assert.strictEqual(getNextPublishSlotISO(45, at('09:40')), '2026-12-04T17:00:00.000Z');
   assert.strictEqual(getNextPublishSlotISO(45, at('16:30')), '2026-12-05T17:00:00.000Z');
 
@@ -125,7 +123,6 @@ async function selfTest() {
     let calls = 0;
     const retryOk = await search('jumbled letters', {
       cacheDir: tmpCache,
-      skipWindowCheck: true,
       sleepImpl: async () => {},
       fetchImpl: async () => (++calls < 3
         ? { ok: false, status: 500, headers: new Headers(), text: async () => 'upstream error' }
@@ -138,7 +135,6 @@ async function selfTest() {
     await assert.rejects(
       () => search('bad key', {
         cacheDir: tmpCache,
-        skipWindowCheck: true,
         sleepImpl: async () => {},
         fetchImpl: async () => (++authCalls, { ok: false, status: 403, headers: new Headers(), text: async () => 'Invalid API key' })
       }),
@@ -150,7 +146,6 @@ async function selfTest() {
     await assert.rejects(
       () => search('always 500', {
         cacheDir: tmpCache,
-        skipWindowCheck: true,
         sleepImpl: async () => {},
         fetchImpl: async () => (++failCalls, { ok: false, status: 500, headers: new Headers(), text: async () => 'server error' })
       }),

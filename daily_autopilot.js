@@ -12,7 +12,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
-const { PUBLISH_LABEL, everstokeWindow, getNextPublishSlotISO } = require('./schedule_config');
+const { PUBLISH_LABEL, getNextPublishSlotISO } = require('./schedule_config');
 const { getRecentChannelVideos, uploadScheduledShort, postFirstComments, cleanVideoTitle } = require('./yt_uploader');
 const { generateNextTopic, writeScript, rewriteBeat, isDuplicateTopic } = require('./story_engine');
 const { collectFootage } = require('./footage_engine');
@@ -113,12 +113,6 @@ async function runAutopilot() {
 
   // Backup for the sweeper: every run also posts a missing first comment
   if (!DRY_RUN) await postFirstComments(loadJson(RULES_PATH).video_queue).catch((e) => console.warn(`First comment not posted: ${e.message}`));
-
-  const busy = everstokeWindow();
-  if (busy) {
-    console.log(`Everstoke may be running (${busy}). Skipping; a later scheduled run will make today's Short.`);
-    return;
-  }
 
   const today = new Date().toISOString().slice(0, 10);
   const state = loadJson(STATE_PATH);
