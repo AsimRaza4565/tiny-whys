@@ -149,4 +149,39 @@ Return JSON: {"problems":[{"line":number,"grade":"serious or minor","fix":"what 
   throw new Error(`No valid script for "${video.topic}" after ${MAX_ATTEMPTS} attempts`);
 }
 
-module.exports = { isDuplicateTopic, generateNextTopic, writeScript, checkScript, endsUnfinished, inventedFigures };
+/** Rewrites only the single beat that failed footage search while keeping surrounding beats intact. */
+async function rewriteBeat(video, beats, beatIndex, reason = '', { askImpl = askJson } = {}) {
+  if (!Array.isArray(beats) || beatIndex < 0 || beatIndex >= beats.length) return null;
+  const brief = `Topic: ${video.topic}
+Verified science: ${video.science_concept}`;
+  const target = beats[beatIndex];
+  const isHook = beatIndex === 0;
+  let feedback = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await askImpl(`Only line ${beatIndex + 1} of this science Short script could not find stock footage (${reason || 'no matching clip'}).
+${brief}
+Script:
+${beats.map((b, i) => `${i + 1}. ${b.text}${i === beatIndex ? '   <-- REPLACE THIS LINE ONLY' : ''}`).join('\n')}
+
+${isHook
+    ? `Keep "text" EXACTLY as "${video.hook}" and suggest a fresh, concrete real-world "visual" + 3 simple 1-3 word "queries" that stock footage actually films.`
+    : `Rewrite ONLY line ${beatIndex + 1} (about ${countWords(target.text)} words, plain English ASCII only, matching the verified science and flowing smoothly between its neighbors) to depict a concrete, filmable everyday scene, plus "visual" and 3 simple 1-3 word "queries".`}
+Return JSON: {"text":"...","visual":"...","queries":["...","...","..."]}${feedback}`, { temperature: 0.7 });
+    if (!r?.visual || !Array.isArray(r?.queries) || !r.queries.length) {
+      feedback = '\nPrevious reply missed text, visual, or queries.';
+      continue;
+    }
+    const nextBeat = {
+      text: isHook ? plain(video.hook) : plain(r.text),
+      visual: String(r.visual),
+      queries: r.queries.slice(0, 3).map(String)
+    };
+    const candidate = beats.map((b, i) => (i === beatIndex ? nextBeat : b));
+    const errors = checkScript({ beats: candidate }, brief);
+    if (!errors.length) return candidate;
+    feedback = `\nPrevious replacement failed validation: ${errors.join(' ')}`;
+  }
+  return null;
+}
+
+module.exports = { isDuplicateTopic, generateNextTopic, writeScript, rewriteBeat, checkScript, endsUnfinished, inventedFigures };

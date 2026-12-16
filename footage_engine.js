@@ -23,22 +23,68 @@ const BAD_TAGS = /ai generated|generated ai|green screen|chroma|countdown|subscr
 const SHEET = { cols: 4, w: 320, h: 180 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+function isRetryableError(err) {
+  return Boolean(err && (err.name === 'TimeoutError' || err.name === 'AbortError' || err instanceof TypeError
+    || /fetch failed|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|timeout|aborted/i.test(err.message)));
+}
+
+function retryDelayMs(attempt, res, baseDelayMs) {
+  const retryAfter = Number(res?.headers?.get?.('retry-after'));
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return Math.min(Math.ceil(retryAfter * 1000), 60000);
+  return baseDelayMs * (2 ** (attempt - 1));
+}
+
+/** Retries HTTP 429/5xx and transient network/timeout errors with exponential backoff. */
+async function fetchWithRetry(url, label, { fetchImpl = fetch, sleepImpl = sleep, timeoutMs = 30000, maxAttempts = 4, baseDelayMs = 2000 } = {}) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+      if (res.ok) return res;
+      const retryable = res.status === 429 || res.status >= 500;
+      const detail = String(await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140);
+      if (retryable && attempt < maxAttempts) {
+        const waitMs = retryDelayMs(attempt, res, baseDelayMs);
+        console.warn(`  [pixabay] ${label} returned HTTP ${res.status}${detail ? ` (${detail})` : ''}; retrying in ${Math.round(waitMs / 1000)}s`);
+        await sleepImpl(waitMs);
+        continue;
+      }
+      const err = new Error(`${label} HTTP ${res.status}${detail ? `: ${detail}` : ''}`);
+      err.status = res.status;
+      err.transient = retryable;
+      throw err;
+    } catch (e) {
+      if (e.status !== undefined) throw e;
+      if (isRetryableError(e) && attempt < maxAttempts) {
+        const waitMs = retryDelayMs(attempt, null, baseDelayMs);
+        console.warn(`  [pixabay] ${label} failed (${e.message}); retrying in ${Math.round(waitMs / 1000)}s`);
+        await sleepImpl(waitMs);
+        continue;
+      }
+      e.transient = e.transient || isRetryableError(e);
+      throw e;
+    }
+  }
+}
+
 /** One Pixabay search. Results are cached for 24 hours, as their API rules require. */
-async function search(query) {
-  fs.mkdirSync(SEARCH_CACHE, { recursive: true });
+async function search(query, { fetchImpl = fetch, sleepImpl = sleep, cacheDir = SEARCH_CACHE, skipWindowCheck = false } = {}) {
+  fs.mkdirSync(cacheDir, { recursive: true });
   const q = query.toLowerCase().trim().slice(0, 90);
-  const file = path.join(SEARCH_CACHE, `${crypto.createHash('sha1').update(q).digest('hex')}.json`);
+  const file = path.join(cacheDir, `${crypto.createHash('sha1').update(q).digest('hex')}.json`);
   if (fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < DAY_MS) return JSON.parse(fs.readFileSync(file, 'utf8'));
 
-  const busy = everstokeWindow();
+  const busy = skipWindowCheck ? null : everstokeWindow();
   if (busy) throw new Error(`Everstoke may be running (${busy}); not using the shared Pixabay key now`);
   if (!process.env.PIXABAY_API_KEY) throw new Error('PIXABAY_API_KEY missing');
 
-  const res = await fetch(`https://pixabay.com/api/videos/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&per_page=40&safesearch=true`, { signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`Pixabay HTTP ${res.status}`);
+  const res = await fetchWithRetry(
+    `https://pixabay.com/api/videos/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&per_page=40&safesearch=true`,
+    `Pixabay search "${q}"`,
+    { fetchImpl, sleepImpl, timeoutMs: 30000, maxAttempts: 4, baseDelayMs: 2000 }
+  );
   const hits = (await res.json()).hits || [];
   fs.writeFileSync(file, JSON.stringify(hits));
-  if (Number(res.headers.get('x-ratelimit-remaining') || 100) < 40) await sleep(60000); // always leave room on the shared key
+  if (Number(res.headers?.get?.('x-ratelimit-remaining') || 100) < 40) await sleepImpl(60000); // always leave room on the shared key
   return hits;
 }
 
@@ -145,8 +191,7 @@ Return JSON: {"pick":1,"score":0,"shows":"what is visible"}`, { images: [canvas.
 }
 
 async function download(hit, file) {
-  const res = await fetch(pickFile(hit).url, { signal: AbortSignal.timeout(180000) });
-  if (!res.ok) throw new Error(`Clip download failed: HTTP ${res.status}`);
+  const res = await fetchWithRetry(pickFile(hit).url, `Clip download #${hit.id}`, { timeoutMs: 180000, maxAttempts: 3, baseDelayMs: 2000 });
   fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 }
 
@@ -173,7 +218,7 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
       taken.add(hit.id);
       await download(hit, file);
       const m = await chooseMoment(current, script, index === 0, file, hit, seconds);
-      if (m && m.score >= wanted) return { file, id: hit.id, ...m };
+      if (m && m.score >= wanted) return { file, id: hit.id, duration: hit.duration, ...m };
       if (m && m.score >= LAST_RESORT_SCORE && m.score > (spare?.score || 0)) spare = { hit, m };
       seen.push(`${m?.score ?? 0}: ${m?.shows || 'unclear'}`);
     }
@@ -189,7 +234,7 @@ Return JSON: {"visual":"...","queries":["","",""]}`);
   }
   if (spare && index > 0) {
     await download(spare.hit, file);
-    return { file, id: spare.hit.id, ...spare.m };
+    return { file, id: spare.hit.id, duration: spare.hit.duration, ...spare.m };
   }
   const err = new Error(`No matching footage for "${beat.text}" (rejected: ${seen.join(' | ') || 'nothing found'})`);
   err.noFootage = true;
@@ -206,26 +251,33 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   cache.clips = cache.clips || [];
   const validCache = beats.map((_, i) => {
     const c = cache.clips[i];
-    return c && fs.existsSync(c.file) && (!c.id || !taken.has(c.id)) ? c : null;
+    if (!c || !fs.existsSync(c.file) || (c.id && taken.has(c.id))) return null;
+    const seconds = timing.beats[i].end - timing.beats[i].start;
+    if (!c.drawn && c.duration && c.start + seconds > c.duration - 0.1) return null;
+    return c;
   });
   validCache.forEach((c) => { if (c?.id) taken.add(c.id); });
   const clips = [];
   const saveDrawing = async (drawn, i, onScreen) => {
     const file = await renderScene(drawn.scene, onScreen, path.join(workDir, `scene_${i + 1}.mp4`));
     console.log(`  beat ${i + 1} [${drawn.score}/10] "${beats[i].text}" -> animated drawing`);
-    const item = { file, start: 0, focusX: 0.5, drawn: true };
+    const item = { file, start: 0, focusX: 0.5, drawn: true, onScreen, scene: drawn.scene, score: drawn.score };
     cache.clips[i] = item;
     clips.push(item);
   };
   for (let i = 0; i < beats.length; i++) {
-    const cached = validCache[i];
-    if (cached) {
-      console.log(`  beat ${i + 1} [cached] "${beats[i].text}"`);
-      clips.push(cached);
-      continue;
-    }
     const seconds = timing.beats[i].end - timing.beats[i].start;
     const onScreen = (timing.beats[i + 1]?.start ?? timing.duration) - timing.beats[i].start;
+    const cached = validCache[i];
+    if (cached) {
+      if (cached.drawn && cached.scene && Math.abs((cached.onScreen || 0) - onScreen) > 0.1) {
+        await saveDrawing({ scene: cached.scene, score: cached.score || 10 }, i, onScreen);
+      } else {
+        console.log(`  beat ${i + 1} [cached] "${beats[i].text}"`);
+        clips.push(cached);
+      }
+      continue;
+    }
     const drawing = await drawingFor(i + 1, onScreen);
     if (drawing) {
       await saveDrawing(drawing, i, onScreen);
@@ -252,4 +304,4 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   return clips;
 }
 
-module.exports = { collectFootage };
+module.exports = { collectFootage, search, download, fetchWithRetry };

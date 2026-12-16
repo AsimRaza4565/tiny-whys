@@ -14,7 +14,7 @@ require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const { PUBLISH_LABEL, everstokeWindow, getNextPublishSlotISO } = require('./schedule_config');
 const { getRecentChannelVideos, uploadScheduledShort, postFirstComments, cleanVideoTitle } = require('./yt_uploader');
-const { generateNextTopic, writeScript, isDuplicateTopic } = require('./story_engine');
+const { generateNextTopic, writeScript, rewriteBeat, isDuplicateTopic } = require('./story_engine');
 const { collectFootage } = require('./footage_engine');
 const { renderVideo } = require('./video_renderer');
 const { checkVideo } = require('./quality_gate');
@@ -164,11 +164,16 @@ async function runAutopilot() {
   let result = null;
   const rejected = [];
   const cache = {};
+  const rewrittenBeats = new Set();
   for (let attempt = 1; !result; attempt++) {
     try {
       result = await produce(video, outDir, [...(state.usedClips || []), ...rejected], cache);
     } catch (e) {
       console.warn(`\nAttempt ${attempt} failed: ${e.message}`);
+      if (attempt >= MAX_TRIES) {
+        if (!DRY_RUN) recordFailedRun(rules, video, e);
+        throw e;
+      }
       rejected.push(...(e.badClips || []));
       (e.badBeats || []).forEach((idx) => {
         if (cache.clips) cache.clips[idx] = null;
@@ -176,15 +181,29 @@ async function runAutopilot() {
       });
       if (e.badAudio) cache.timing = null;
       if (e.badRender) Object.assign(cache, { clips: null, drawTried: null });
-      if ((e.noFootage || e.badTiming) && !video.beats) {
-        cache.scriptFeedback = e.noFootage
-          ? `Line "${e.beatText}" could not find stock footage; rewrite it to depict an ordinary filmable scene or a clear mechanism that can be illustrated.`
-          : 'Previous script duration was outside 25-59s; adjust total word count to fit 35-50s.';
+      if (e.noFootage && !video.beats) {
+        const idx = e.beatIndex;
+        const canSwapSingle = cache.beats && Number.isInteger(idx) && !rewrittenBeats.has(idx);
+        const swapped = canSwapSingle ? await rewriteBeat(video, cache.beats, idx, e.message).catch(() => null) : null;
+        if (swapped) {
+          rewrittenBeats.add(idx);
+          cache.beats = swapped;
+          cache.timing = null;
+          if (cache.clips) cache.clips[idx] = null;
+          cache.drawTried?.delete(idx + 1);
+          if (cache.drawingPlan) delete cache.drawingPlan[idx + 1];
+          console.log(`  Rewrote beat ${idx + 1} only; keeping the other ${swapped.length - 1} beats/clips.`);
+        } else {
+          cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it to depict an ordinary filmable scene or a clear mechanism that can be illustrated.`;
+          Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
+          rewrittenBeats.clear();
+        }
+      } else if (e.badTiming && !video.beats) {
+        cache.scriptFeedback = 'Previous script duration was outside 25-59s; adjust total word count to fit 35-50s.';
         Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
-      }
-      if (attempt >= MAX_TRIES) {
-        if (!DRY_RUN) recordFailedRun(rules, video, e);
-        throw e;
+        rewrittenBeats.clear();
+      } else if (e.transient || /Pixabay|AI unavailable/i.test(e.message)) {
+        await new Promise((r) => setTimeout(r, 15000));
       }
     }
   }

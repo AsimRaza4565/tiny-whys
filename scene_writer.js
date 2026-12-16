@@ -9,6 +9,7 @@ const { askJson } = require('./ai_client');
 const { camera, ease, mix, sceneSheet } = require('./scene_engine');
 
 const MIN_SCORE = 8;
+const FALLBACK_MIN_SCORE = 7;
 const MAX_DRAWINGS = 6;
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== null ? Number(v) : d);
 const pair = (v, d) => (Array.isArray(v) && v.length === 2 ? v.map((x) => num(x, d)) : null);
@@ -58,8 +59,10 @@ Return JSON:
 Layers are painted in order; the first is the background. All animation fields are optional. "from"/"to" are moments of the shot (0-1). With "loop" above 0 the animation repeats every that many seconds (for flowing particles), shifted by "delay" seconds. In JSON strings use single quotes inside the SVG.`;
 
 /** Draws one line and returns the scene, or null if nothing good enough came out. */
-async function drawLine(beat, idea, seconds) {
+async function drawLine(beat, idea, seconds, minScore = MIN_SCORE) {
   let feedback = '';
+  let best = null;
+  let lastProblem = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     const spec = await askJson(`Create an animated drawing for a science Short.
 Spoken line: "${beat.text}"
@@ -74,18 +77,23 @@ ${FORMAT}${feedback}`, { temperature: 0.5, timeout: 150000 });
 It should show: ${idea}
 Score 0-10 as a strict art director. 9-10 = instantly clear, correct and professional. 7 = understandable but amateur. 0-5 = confusing, ugly, broken, nearly empty or scientifically wrong.
 Return JSON: {"score":0,"fix":"the most important things to improve"}`, { images: [await sceneSheet(scene, seconds)], temperature: 0.1 });
-        if (Number(r.score) >= MIN_SCORE) return { scene, score: Number(r.score) };
-        problem = `Scored ${r.score}/10. ${r.fix}`;
+        const score = Number(r.score) || 0;
+        if (score >= MIN_SCORE) return { scene, score };
+        if (score >= minScore && (!best || score > best.score)) best = { scene, score };
+        problem = `Scored ${score}/10. ${r.fix || ''}`;
       } catch (e) {
         problem = `It could not be used: ${e.message}`;
       }
     }
+    lastProblem = problem;
     feedback = `\n\nYour previous version was rejected: ${problem}\nImprove it. Previous version: ${JSON.stringify(spec).slice(0, 12000)}`;
   }
+  if (best) return best;
+  console.warn(`  [draw] skipped "${beat.text}": ${lastProblem}`);
   return null;
 }
 
-/** Fallback animated drawing when stock footage cannot capture a non-hook line (still requires MIN_SCORE). */
+/** Fallback animated drawing when stock footage cannot capture a non-hook line. */
 async function drawFallback(beat, prevBeat, nextBeat, seconds) {
   const ctx = [prevBeat?.text && `Previous line: "${prevBeat.text}"`, `Current line: "${beat.text}"`, nextBeat?.text && `Next line: "${nextBeat.text}"`].filter(Boolean).join('\n');
   const r = await askJson(`Stock footage could not illustrate this spoken line in a science Short:
@@ -94,7 +102,7 @@ Wanted on screen: ${beat.visual}
 
 Describe a clear, concrete animated drawing (objects and what moves where) that literally shows what this line means to someone watching without sound. No metaphors, no text.
 Return JSON: {"idea":"..."}`, { temperature: 0.3 });
-  return r?.idea ? drawLine(beat, String(r.idea), seconds) : null;
+  return r?.idea ? drawLine(beat, String(r.idea), seconds, FALLBACK_MIN_SCORE) : null;
 }
 
 /** Returns a function that gives the drawing for a line, or null when the line should use footage. */

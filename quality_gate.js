@@ -5,8 +5,13 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { ffmpeg } = require('./video_renderer');
+const { ffmpeg, captionGroups } = require('./video_renderer');
 const { askJson } = require('./ai_client');
+
+function expectedCaptionAt(groups, t) {
+  const g = groups.find((x) => t >= x.start && t < x.end);
+  return g ? g.words.map((w) => w.show).join(' ') : '';
+}
 
 function measure(file) {
   const log = ffmpeg(['-i', file, '-vf', 'blackdetect=d=0.2:pix_th=0.08,freezedetect=n=0.001:d=1.5', '-af', 'loudnorm=print_format=json', '-f', 'null', '-']);
@@ -33,15 +38,21 @@ async function checkVideo(file, beats, timing) {
   if (!(Math.abs(m.lufs + 14) <= 1.5)) errors.push(`loudness ${m.lufs} LUFS (target -14)`);
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tinywhys-'));
+  const groups = Array.isArray(timing?.words) ? captionGroups(timing.words) : [];
+  const captions = [];
   const frames = timing.beats.map((b, i) => {
+    const mid = (b.start + b.end) / 2;
+    captions.push(expectedCaptionAt(groups, mid));
     const out = path.join(dir, `${i}.jpg`);
-    ffmpeg(['-ss', ((b.start + b.end) / 2).toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=360:-2', out]);
+    ffmpeg(['-ss', mid.toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=360:-2', out]);
     return fs.readFileSync(out);
   });
   fs.rmSync(dir, { recursive: true, force: true });
-  const review = await askJson(`These are ${frames.length} frames, in order, from a science Short. Frame N is shown while line N is spoken. Captions show only 1-3 words at a time.
-${beats.map((b, i) => `${i + 1}. ${b.text}`).join('\n')}
-List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, pictures clearly unrelated to the line (animated drawings with short labels are fine), inappropriate content, watermarks.
+  const lines = beats.map((b, i) => `${i + 1}. "${b.text}"${captions[i] ? ` (visible caption chunk at this frame: "${captions[i]}")` : ''}`).join('\n');
+  const review = await askJson(`These are ${frames.length} frames, in order, from a science Short. Frame N is captured midway through spoken line N. Captions intentionally display only 1-3 uppercase words at a time without punctuation.
+${lines}
+Do NOT flag a caption just because it shows a short 1-3 word slice of line N (such as the expected chunk shown in parentheses).
+List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, a caption from a completely different line, pictures clearly unrelated to the line (animated drawings with short labels are fine), inappropriate content, watermarks.
 Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames, temperature: 0.1 });
   (review.problems || []).forEach((p) => errors.push(`beat ${p.frame}: ${p.problem}`));
   return { measured: m, errors };
@@ -51,7 +62,8 @@ async function selfTest() {
   const assert = require('assert');
   const { everstokeWindow, getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups } = require('./video_renderer');
-  const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, writeScript } = require('./story_engine');
+  const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, writeScript, rewriteBeat } = require('./story_engine');
+  const { search } = require('./footage_engine');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
@@ -63,6 +75,8 @@ async function selfTest() {
   const word = (text, beat, start) => ({ text, beat, start, end: start + 0.2 });
   const groups = captionGroups([word('Your', 0, 0), word('eyes', 0, 0.2), word('blink.', 0, 0.4), word('Why?', 1, 0.8)]);
   assert.deepStrictEqual(groups.map((g) => g.words.map((w) => w.show).join(' ')), ['YOUR EYES BLINK', 'WHY']);
+  const jumbled = ['You', 'can', 'read', 'this', 'sentence', 'even', 'if', 'scrambled.'].map((w, i) => word(w, 0, i * 0.3));
+  assert.strictEqual(expectedCaptionAt(captionGroups(jumbled), 1.1), 'THIS SENTENCE');
 
   assert(checkScript({ beats: [] }).length > 0);
   for (const t of ['But in a mirror, you never will, because...', 'And that is because.', 'It leads to', 'which is why...']) assert(endsUnfinished(t), t);
@@ -104,6 +118,69 @@ async function selfTest() {
   await slack.checkPublishWatch({ state: fakeState, live: [{ id: 'v1', privacyStatus: 'public' }], now: new Date('2026-12-16T17:25:00Z'), env: { SLACK_WEBHOOK_URL: 'https://example.invalid' }, fetchImpl: fakeFetch, log: () => {} });
   assert.strictEqual(posted.length, 1);
 
+  const tmpCache = fs.mkdtempSync(path.join(os.tmpdir(), 'tinywhys-pix-'));
+  try {
+    const prevKey = process.env.PIXABAY_API_KEY;
+    process.env.PIXABAY_API_KEY = 'test-key';
+    let calls = 0;
+    const retryOk = await search('jumbled letters', {
+      cacheDir: tmpCache,
+      skipWindowCheck: true,
+      sleepImpl: async () => {},
+      fetchImpl: async () => (++calls < 3
+        ? { ok: false, status: 500, headers: new Headers(), text: async () => 'upstream error' }
+        : { ok: true, status: 200, headers: new Headers({ 'x-ratelimit-remaining': '99' }), json: async () => ({ hits: [{ id: 42 }] }) })
+    });
+    assert.strictEqual(calls, 3);
+    assert.deepStrictEqual(retryOk, [{ id: 42 }]);
+
+    let authCalls = 0;
+    await assert.rejects(
+      () => search('bad key', {
+        cacheDir: tmpCache,
+        skipWindowCheck: true,
+        sleepImpl: async () => {},
+        fetchImpl: async () => (++authCalls, { ok: false, status: 403, headers: new Headers(), text: async () => 'Invalid API key' })
+      }),
+      /HTTP 403: Invalid API key/
+    );
+    assert.strictEqual(authCalls, 1);
+
+    let failCalls = 0;
+    await assert.rejects(
+      () => search('always 500', {
+        cacheDir: tmpCache,
+        skipWindowCheck: true,
+        sleepImpl: async () => {},
+        fetchImpl: async () => (++failCalls, { ok: false, status: 500, headers: new Headers(), text: async () => 'server error' })
+      }),
+      (e) => e.transient === true && /Pixabay search "always 500" HTTP 500/.test(e.message)
+    );
+    assert.strictEqual(failCalls, 4);
+    if (prevKey === undefined) delete process.env.PIXABAY_API_KEY;
+    else process.env.PIXABAY_API_KEY = prevKey;
+  } finally {
+    fs.rmSync(tmpCache, { recursive: true, force: true });
+  }
+
+  const fakeVideo = { topic: 'Why?', hook: 'You can see your nose.', science_concept: 'Your brain ignores constant input from your nose while staying alert to motion.' };
+  const fakeBeats = Array.from({ length: 12 }, (_, i) => ({
+    text: i === 0 ? fakeVideo.hook : 'Your brain quietly ignores steady visual signals from the nose.',
+    visual: 'close up eye',
+    queries: ['human eye', 'eye blink', 'eye']
+  }));
+  const swapped = await rewriteBeat(fakeVideo, fakeBeats, 11, 'No matching footage', {
+    askImpl: async () => ({ text: 'Your eyes notice movement right away instead.', visual: 'person looking around', queries: ['looking around', 'person face', 'eyes'] })
+  });
+  assert(swapped && swapped.length === 12);
+  assert.strictEqual(swapped[0].text, fakeVideo.hook);
+  assert.strictEqual(swapped[11].text, 'Your eyes notice movement right away instead.');
+  assert.strictEqual(swapped[5].text, fakeBeats[5].text);
+  const badSwap = await rewriteBeat(fakeVideo, fakeBeats, 11, 'No matching footage', {
+    askImpl: async () => ({ text: 'And because...', visual: 'eye', queries: ['eye'] })
+  });
+  assert.strictEqual(badSwap, null);
+
   console.log('All self-tests passed');
 }
 
@@ -114,4 +191,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { checkVideo };
+module.exports = { checkVideo, expectedCaptionAt };
