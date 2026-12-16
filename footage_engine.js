@@ -17,7 +17,7 @@ const SEARCH_CACHE = path.join(__dirname, '.footage_cache');
 const DAY_MS = 24 * 3600 * 1000;
 const MIN_SCORE = 7;
 const MIN_HOOK_SCORE = 8;
-const LAST_RESORT_SCORE = 5; // only when nothing >= MIN_SCORE exists anywhere
+const LAST_RESORT_SCORE = 6; // only when nothing better exists anywhere
 const BAD_TAGS = /ai generated|generated ai|green screen|chroma|countdown|subscribe|\btext\b/i;
 const SHEET = { cols: 4, w: 320, h: 180 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -124,20 +124,8 @@ async function contactSheet(hits) {
 const RULES = `Score 0-10: 9-10 = exactly the right subject, striking; 7-8 = clearly the right subject; 5-6 = loosely related, or only a metaphor or mood (a lake for "calm", a light bulb for "idea"); 0-4 = wrong.
 Score 0-4 for: wrong objects, animals when the line is about people, readable brand names, signs, logos or watermarks (even small ones), out-of-focus shots, very dark or murky shots, plain or empty backgrounds, adult or distressing content.`;
 
-function filterShortlist(picks, hits, allowFallback = false) {
-  const seen = new Set();
-  const valid = (Array.isArray(picks) ? picks : [])
-    .map((p) => ({ score: Number(p.score) || 0, hit: hits[Number(p.number) - 1] }))
-    .filter((p) => p.hit)
-    .sort((a, b) => b.score - a.score)
-    .filter((p) => !seen.has(p.hit.id) && seen.add(p.hit.id));
-  const strong = valid.filter((p) => p.score >= MIN_SCORE).slice(0, 3);
-  if (strong.length || !allowFallback) return strong.map((p) => p.hit);
-  return valid.filter((p) => p.score >= LAST_RESORT_SCORE).slice(0, 2).map((p) => p.hit);
-}
-
 /** Step 1: shortlist clips from their preview images. */
-async function shortlist(beat, script, sheet, allowFallback = false) {
+async function shortlist(beat, script, sheet) {
   const r = await askJson(`You choose footage for a vertical science Short.
 Full narration: "${script}"
 Line being spoken: "${beat.text}"
@@ -146,7 +134,20 @@ Wanted on screen: ${beat.visual}
 The image shows numbered video clips. Pick up to 3 that best show what the line is about to someone watching without sound, best first.
 ${RULES}
 Return JSON: {"picks":[{"number":1,"score":0}]}`, { images: [sheet.image], temperature: 0.1 });
-  return filterShortlist(r.picks, sheet.hits, allowFallback);
+  return (r.picks || []).filter((p) => Number(p.score) >= MIN_SCORE && sheet.hits[Number(p.number) - 1]).slice(0, 3).map((p) => sheet.hits[Number(p.number) - 1]);
+}
+
+/** Checks whether at least one query returns a usable Pixabay clip (reuses 24h search cache). */
+async function hasUsableClips(queries, taken = new Set(), minSeconds = 4, searchImpl = search) {
+  for (const q of queries || []) {
+    const query = String(q || '').trim();
+    if (!query) continue;
+    const hits = await searchImpl(query);
+    if (hits.some((h) => !taken.has(h.id) && h.duration >= minSeconds && pickFile(h) && !BAD_TAGS.test(h.tags || ''))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const CROPS = [0.2, 0.5, 0.8];
@@ -223,8 +224,7 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
     }
     const hits = [...pool.values()].slice(0, 16);
     const sheet = hits.length ? await contactSheet(hits) : null;
-    const allowFallback = index === 0 ? round >= 2 : round >= 1;
-    for (const hit of sheet ? await shortlist(current, script, sheet, allowFallback) : []) {
+    for (const hit of sheet ? await shortlist(current, script, sheet) : []) {
       taken.add(hit.id);
       await download(hit, file);
       const m = await chooseMoment(current, script, index === 0, file, hit, seconds);
@@ -242,7 +242,7 @@ Return JSON: {"visual":"...","queries":["","",""]}`);
     if (more.visual) current = { ...current, visual: String(more.visual) };
     queries = (more.queries || []).map(String);
   }
-  if (spare) {
+  if (spare && index > 0) {
     await download(spare.hit, file);
     return { file, id: spare.hit.id, duration: spare.hit.duration, ...spare.m };
   }
@@ -314,4 +314,4 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   return clips;
 }
 
-module.exports = { collectFootage, search, download, fetchWithRetry, filterShortlist, LAST_RESORT_SCORE };
+module.exports = { collectFootage, search, download, fetchWithRetry, hasUsableClips, LAST_RESORT_SCORE };

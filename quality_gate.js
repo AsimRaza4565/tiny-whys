@@ -63,8 +63,7 @@ async function selfTest() {
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, writeScript, rewriteBeat } = require('./story_engine');
-  const { search, filterShortlist, LAST_RESORT_SCORE } = require('./footage_engine');
-  const { shouldSkipTopic } = require('./daily_autopilot');
+  const { search, hasUsableClips, LAST_RESORT_SCORE } = require('./footage_engine');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
@@ -177,18 +176,29 @@ async function selfTest() {
   });
   assert.strictEqual(badSwap, null);
 
-  assert.strictEqual(LAST_RESORT_SCORE, 5);
-  const sampleHits = [{ id: 10 }, { id: 20 }, { id: 30 }];
-  assert.deepStrictEqual(filterShortlist([{ number: 1, score: 6 }, { number: 2, score: 5 }], sampleHits, false), []);
-  assert.deepStrictEqual(filterShortlist([{ number: 1, score: 5 }, { number: 1, score: 6 }, { number: 2, score: 6 }, { number: 3, score: 4 }], sampleHits, true), [{ id: 10 }, { id: 20 }]);
-  assert.deepStrictEqual(filterShortlist([{ number: 1, score: 6 }, { number: 2, score: 8 }], sampleHits, true), [{ id: 20 }]);
+  assert.strictEqual(LAST_RESORT_SCORE, 6);
+  const usable = [{ id: 10, duration: 6, tags: 'eye', videos: { large: { url: 'https://x/v.mp4', width: 1920, height: 1080 } } }];
+  assert.strictEqual(await hasUsableClips(['eye'], new Set([10]), 4, async () => usable), false);
+  assert.strictEqual(await hasUsableClips(['eye'], new Set(), 4, async () => usable), true);
 
-  const autoVid = { id: 99, topic: 'Why?' };
-  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: null, topicTry: 1, contentFailures: 2, err: new Error('No matching footage') }), true);
-  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: null, topicTry: 1, contentFailures: 2, err: Object.assign(new Error('Pixabay HTTP 500'), { transient: true }) }), false);
-  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: 99, topicTry: 1, contentFailures: 2, err: new Error('No matching footage') }), false);
-  assert.strictEqual(shouldSkipTopic({ video: { ...autoVid, beats: [{}] }, explicitId: null, topicTry: 1, contentFailures: 2, err: new Error('No matching footage') }), false);
-  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: null, topicTry: 2, contentFailures: 2, err: new Error('No matching footage') }), false);
+  let scriptCall = 0;
+  const checked = await writeScript(fakeVideo, '', {
+    askImpl: async (p) => {
+      if (p.includes('fact-checker')) return { problems: [] };
+      if (p.includes('REPLACE THIS LINE ONLY')) {
+        return { text: 'Your eyes notice movement right away instead.', visual: 'person looking around', queries: ['looking around', 'eye', 'face'] };
+      }
+      scriptCall++;
+      return {
+        beats: fakeBeats.map((b, i) => (i === 5
+          ? { text: b.text, visual: 'impossible prop', queries: ['no results query'] }
+          : b))
+      };
+    },
+    checkBeat: async (b) => !b.queries.includes('no results query')
+  });
+  assert.strictEqual(scriptCall, 1);
+  assert.strictEqual(checked[5].text, 'Your eyes notice movement right away instead.');
 
   console.log('All self-tests passed');
 }

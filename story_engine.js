@@ -91,8 +91,44 @@ function checkScript(script, facts = '') {
 
 const EXAMPLE = `You can see your own nose right now. / Close one eye. There it is. / It never left. Your brain just deletes it. / Your eyes send your brain far more than it can use. / So it pays attention to whatever changes, / and quietly ignores whatever stays the same. / Your nose has been in the same spot your whole life, / so your brain stopped mentioning it. / It does the same with the feeling of your socks. / That isn't laziness. / It saves your attention for things that matter, / like something moving in the corner of your eye. / So your nose is always there. You only see it when somebody brings it up.`;
 
+function makeBeatChecker(usedClips = []) {
+  if (!process.env.PIXABAY_API_KEY) return null;
+  const { hasUsableClips } = require('./footage_engine');
+  const taken = new Set(usedClips);
+  return (beat) => hasUsableClips(beat.queries, taken);
+}
+
+async function ensurePixabayBeats(video, beats, verifyBeat, { attempt, askImpl, usedClips }) {
+  const empty = [];
+  for (let i = 0; i < beats.length; i++) {
+    if (!(await verifyBeat(beats[i], i))) empty.push(i);
+  }
+  if (!empty.length) return { beats, errors: [] };
+
+  let next = beats;
+  const unresolved = [];
+  if (empty.length <= 2) {
+    for (const idx of empty) {
+      const swapped = await rewriteBeat(video, next, idx, `zero usable Pixabay clips for ${JSON.stringify(next[idx].queries)}`, { askImpl, usedClips, checkBeat: verifyBeat });
+      if (swapped) next = swapped;
+      else unresolved.push(idx);
+    }
+    if (!unresolved.length) return { beats: next, errors: [] };
+  }
+
+  const bad = empty.length <= 2 ? unresolved : empty;
+  if (attempt === MAX_ATTEMPTS && !bad.includes(0)) {
+    console.warn(`  [script] proceeding; Pixabay had no hits on lines ${bad.map((i) => i + 1).join(', ')} (drawings may cover them)`);
+    return { beats: next, errors: [] };
+  }
+  return {
+    beats: next,
+    errors: bad.map((i) => `Line ${i + 1} ("${next[i].text}") found zero stock clips on Pixabay for ${JSON.stringify(next[i].queries)}; keep the same topic and adjust its "visual" and "queries" (or rephrase slightly) to use real footage that exists on Pixabay.`)
+  };
+}
+
 /** Uses the hand-written script in the queue when there is one, otherwise writes a new one. */
-async function writeScript(video, extraFeedback = '') {
+async function writeScript(video, extraFeedback = '', { usedClips = [], checkBeat, askImpl = askJson } = {}) {
   const brief = `Topic: ${video.topic}
 Verified science: ${video.science_concept}
 Something to try: ${video.try_this_tip || 'none'}`;
@@ -103,6 +139,7 @@ Something to try: ${video.try_this_tip || 'none'}`;
     return video.beats;
   }
 
+  const verifyBeat = checkBeat !== undefined ? checkBeat : (askImpl === askJson ? makeBeatChecker(usedClips) : null);
   const prompt = `Write the voice-over for a curious science Short that fully explains its topic in under one minute.
 ${brief}
 
@@ -123,12 +160,12 @@ Return JSON: {"beats":[{"text":"...","visual":"...","queries":["...","...","..."
 
   let feedback = extraFeedback ? `\n\nNOTE FROM PREVIOUS ATTEMPT: ${extraFeedback}` : '';
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const script = await askJson(prompt + feedback, { temperature: 0.8 });
+    const script = await askImpl(prompt + feedback, { temperature: 0.8 });
     if (script?.beats?.[0]) script.beats[0].text = video.hook;
     let errors = checkScript(script, brief);
     if (!errors.length) {
       // A separate fact check, so the writer never grades its own work
-      const review = await askJson(`You are the fact-checker and copy editor for a popular science Short.
+      const review = await askImpl(`You are the fact-checker and copy editor for a popular science Short.
 ${brief}
 
 Narration:
@@ -141,7 +178,13 @@ Return JSON: {"problems":[{"line":number,"grade":"serious or minor","fix":"what 
       errors = (review.problems || []).filter((p) => p.grade === 'serious' && Number(p.line) > 1).map((p) => `Line ${p.line}: ${p.fix}`);
     }
     if (!errors.length) {
-      return script.beats.map((b) => ({ text: plain(b.text), visual: String(b.visual), queries: b.queries.slice(0, 3).map(String) }));
+      let beats = script.beats.map((b) => ({ text: plain(b.text), visual: String(b.visual), queries: b.queries.slice(0, 3).map(String) }));
+      if (verifyBeat) {
+        const checked = await ensurePixabayBeats(video, beats, verifyBeat, { attempt, askImpl, usedClips });
+        beats = checked.beats;
+        errors = checked.errors;
+      }
+      if (!errors.length) return beats;
     }
     console.log(`  [script] attempt ${attempt} rejected: ${errors.join(' ')}`);
     feedback = `\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED. Keep its good lines and fix these problems: ${errors.join(' ')}\nPrevious attempt: ${JSON.stringify(script)}`;
@@ -150,14 +193,15 @@ Return JSON: {"problems":[{"line":number,"grade":"serious or minor","fix":"what 
 }
 
 /** Rewrites only the single beat that failed footage search while keeping surrounding beats intact. */
-async function rewriteBeat(video, beats, beatIndex, reason = '', { askImpl = askJson } = {}) {
+async function rewriteBeat(video, beats, beatIndex, reason = '', { askImpl = askJson, usedClips = [], checkBeat } = {}) {
   if (!Array.isArray(beats) || beatIndex < 0 || beatIndex >= beats.length) return null;
   const brief = `Topic: ${video.topic}
 Verified science: ${video.science_concept}`;
   const target = beats[beatIndex];
   const isHook = beatIndex === 0;
+  const verifyBeat = checkBeat !== undefined ? checkBeat : (askImpl === askJson ? makeBeatChecker(usedClips) : null);
   let feedback = '';
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const r = await askImpl(`Only line ${beatIndex + 1} of this science Short script could not find stock footage (${reason || 'no matching clip'}).
 ${brief}
 Script:
@@ -178,8 +222,15 @@ Return JSON: {"text":"...","visual":"...","queries":["...","...","..."]}${feedba
     };
     const candidate = beats.map((b, i) => (i === beatIndex ? nextBeat : b));
     const errors = checkScript({ beats: candidate }, brief);
-    if (!errors.length) return candidate;
-    feedback = `\nPrevious replacement failed validation: ${errors.join(' ')}`;
+    if (errors.length) {
+      feedback = `\nPrevious replacement failed validation: ${errors.join(' ')}`;
+      continue;
+    }
+    if (verifyBeat && !(await verifyBeat(nextBeat, beatIndex))) {
+      feedback = `\nPrevious queries ${JSON.stringify(nextBeat.queries)} found zero usable clips on Pixabay; choose a simpler everyday visual and broader 1-2 word queries.`;
+      continue;
+    }
+    return candidate;
   }
   return null;
 }
