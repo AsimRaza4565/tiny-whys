@@ -23,8 +23,10 @@ const { notifyScheduled, notifyRunError } = require('./slack_notify');
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
 const MAX_TRIES = 3;
+const MAX_TOPICS = 2; // if an auto-picked topic fails footage/content twice, skip it and pick the next topic
 // An idea that fails this many whole runs (e.g. the main run and the sweep) is dropped for the next one
 const MAX_FAILED_RUNS = 2;
+const isTransientError = (e) => Boolean(e?.transient || /Pixabay|AI unavailable/i.test(e?.message || ''));
 
 const MUSIC = [
   { file: 'assets/music/investigations.mp3', title: 'Investigations' },
@@ -103,6 +105,22 @@ async function produce(video, outDir, usedClips, cache = {}) {
   return { videoPath, thumbPath, title, description: buildDescription(video, music), clipIds: clips.map((c) => c.id).filter(Boolean) };
 }
 
+async function pickNextVideo(rules, known, explicitId) {
+  let video = explicitId
+    ? rules.video_queue.find((v) => v.id === explicitId)
+    : rules.video_queue.find((v) => v.status === 'planned' && (v.remake || (!isDuplicateTopic(v.topic, known) && !isDuplicateTopic(v.title, known))));
+  if (explicitId && !video) throw new Error(`Video #${explicitId} is not in the queue`);
+  if (!video) {
+    video = await generateNextTopic(Math.max(0, ...rules.video_queue.map((v) => v.id)) + 1, known);
+    rules.video_queue.push(video);
+  }
+  return video;
+}
+
+function shouldSkipTopic({ video, explicitId, topicTry, contentFailures, err }) {
+  return !explicitId && !video.beats && !video.remake && topicTry < MAX_TOPICS && !isTransientError(err) && contentFailures >= 2;
+}
+
 async function runAutopilot() {
   const args = process.argv.slice(2);
   const DRY_RUN = args.includes('--dry-run');
@@ -144,60 +162,67 @@ async function runAutopilot() {
     ...rules.video_queue.filter((v) => v.status !== 'planned').flatMap((v) => [v.topic, v.title])
   ].filter(Boolean);
 
-  let video = explicitId
-    ? rules.video_queue.find((v) => v.id === explicitId)
-    : rules.video_queue.find((v) => v.status === 'planned' && (v.remake || (!isDuplicateTopic(v.topic, known) && !isDuplicateTopic(v.title, known))));
-  if (explicitId && !video) throw new Error(`Video #${explicitId} is not in the queue`);
-  if (!video) {
-    video = await generateNextTopic(Math.max(...rules.video_queue.map((v) => v.id)) + 1, known);
-    rules.video_queue.push(video);
-  }
-  console.log(`Video #${video.id}: ${video.topic}`);
-
   const outDir = path.join(__dirname, DRY_RUN ? 'preview' : 'work');
+  let video = null;
   let result = null;
-  const rejected = [];
-  const cache = {};
-  const rewrittenBeats = new Set();
-  for (let attempt = 1; !result; attempt++) {
-    try {
-      result = await produce(video, outDir, [...(state.usedClips || []), ...rejected], cache);
-    } catch (e) {
-      console.warn(`\nAttempt ${attempt} failed: ${e.message}`);
-      if (attempt >= MAX_TRIES) {
-        if (!DRY_RUN) recordFailedRun(rules, video, e);
-        throw e;
-      }
-      rejected.push(...(e.badClips || []));
-      (e.badBeats || []).forEach((idx) => {
-        if (cache.clips) cache.clips[idx] = null;
-        cache.drawTried?.delete(idx + 1);
-      });
-      if (e.badAudio) cache.timing = null;
-      if (e.badRender) Object.assign(cache, { clips: null, drawTried: null });
-      if (e.noFootage && !video.beats) {
-        const idx = e.beatIndex;
-        const canSwapSingle = cache.beats && Number.isInteger(idx) && !rewrittenBeats.has(idx);
-        const swapped = canSwapSingle ? await rewriteBeat(video, cache.beats, idx, e.message).catch(() => null) : null;
-        if (swapped) {
-          rewrittenBeats.add(idx);
-          cache.beats = swapped;
-          cache.timing = null;
+  for (let topicTry = 1; !result; topicTry++) {
+    video = await pickNextVideo(rules, known, explicitId);
+    console.log(`Video #${video.id}: ${video.topic}`);
+    const rejected = [];
+    const cache = {};
+    const rewrittenBeats = new Set();
+    let contentFailures = 0;
+
+    for (let attempt = 1; !result; attempt++) {
+      try {
+        result = await produce(video, outDir, [...(state.usedClips || []), ...rejected], cache);
+      } catch (e) {
+        console.warn(`\nAttempt ${attempt} failed: ${e.message}`);
+        if (!isTransientError(e)) contentFailures++;
+        if (shouldSkipTopic({ video, explicitId, topicTry, contentFailures, err: e })) {
+          console.warn(`Skipping dead-end topic #${video.id} ("${video.topic}") after ${contentFailures} failed attempts; trying a fresh topic.`);
+          video.status = 'failed';
+          video.failedRuns = Math.max(MAX_FAILED_RUNS, (video.failedRuns || 0) + 1);
+          video.lastError = e.message.slice(0, 300);
+          if (!DRY_RUN) saveJson(RULES_PATH, rules);
+          known.push(video.topic, video.title);
+          break;
+        }
+        if (attempt >= MAX_TRIES) {
+          if (!DRY_RUN) recordFailedRun(rules, video, e);
+          throw e;
+        }
+        rejected.push(...(e.badClips || []));
+        (e.badBeats || []).forEach((idx) => {
           if (cache.clips) cache.clips[idx] = null;
           cache.drawTried?.delete(idx + 1);
-          if (cache.drawingPlan) delete cache.drawingPlan[idx + 1];
-          console.log(`  Rewrote beat ${idx + 1} only; keeping the other ${swapped.length - 1} beats/clips.`);
-        } else {
-          cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it to depict an ordinary filmable scene or a clear mechanism that can be illustrated.`;
+        });
+        if (e.badAudio) cache.timing = null;
+        if (e.badRender) Object.assign(cache, { clips: null, drawTried: null });
+        if (e.noFootage && !video.beats) {
+          const idx = e.beatIndex;
+          const canSwapSingle = cache.beats && Number.isInteger(idx) && !rewrittenBeats.has(idx);
+          const swapped = canSwapSingle ? await rewriteBeat(video, cache.beats, idx, e.message).catch(() => null) : null;
+          if (swapped) {
+            rewrittenBeats.add(idx);
+            cache.beats = swapped;
+            cache.timing = null;
+            if (cache.clips) cache.clips[idx] = null;
+            cache.drawTried?.delete(idx + 1);
+            if (cache.drawingPlan) delete cache.drawingPlan[idx + 1];
+            console.log(`  Rewrote beat ${idx + 1} only; keeping the other ${swapped.length - 1} beats/clips.`);
+          } else {
+            cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it to depict an ordinary filmable scene or a clear mechanism that can be illustrated.`;
+            Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
+            rewrittenBeats.clear();
+          }
+        } else if (e.badTiming && !video.beats) {
+          cache.scriptFeedback = 'Previous script duration was outside 25-59s; adjust total word count to fit 35-50s.';
           Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
           rewrittenBeats.clear();
+        } else if (isTransientError(e)) {
+          await new Promise((r) => setTimeout(r, 15000));
         }
-      } else if (e.badTiming && !video.beats) {
-        cache.scriptFeedback = 'Previous script duration was outside 25-59s; adjust total word count to fit 35-50s.';
-        Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
-        rewrittenBeats.clear();
-      } else if (e.transient || /Pixabay|AI unavailable/i.test(e.message)) {
-        await new Promise((r) => setTimeout(r, 15000));
       }
     }
   }
@@ -247,4 +272,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runAutopilot };
+module.exports = { runAutopilot, shouldSkipTopic };

@@ -2187,8 +2187,8 @@
         "tactile perception"
       ],
       "id": 27,
-      "status": "planned",
-      "failedRuns": 1,
+      "status": "failed",
+      "failedRuns": 2,
       "lastError": "No matching footage for \"Cross your index and middle fingers tightly.\" (rejected: nothing found)"
     }
   ]

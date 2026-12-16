@@ -63,7 +63,8 @@ async function selfTest() {
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, writeScript, rewriteBeat } = require('./story_engine');
-  const { search } = require('./footage_engine');
+  const { search, filterShortlist, LAST_RESORT_SCORE } = require('./footage_engine');
+  const { shouldSkipTopic } = require('./daily_autopilot');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
@@ -176,8 +177,23 @@ async function selfTest() {
   });
   assert.strictEqual(badSwap, null);
 
+  assert.strictEqual(LAST_RESORT_SCORE, 5);
+  const sampleHits = [{ id: 10 }, { id: 20 }, { id: 30 }];
+  assert.deepStrictEqual(filterShortlist([{ number: 1, score: 6 }, { number: 2, score: 5 }], sampleHits, false), []);
+  assert.deepStrictEqual(filterShortlist([{ number: 1, score: 5 }, { number: 1, score: 6 }, { number: 2, score: 6 }, { number: 3, score: 4 }], sampleHits, true), [{ id: 10 }, { id: 20 }]);
+  assert.deepStrictEqual(filterShortlist([{ number: 1, score: 6 }, { number: 2, score: 8 }], sampleHits, true), [{ id: 20 }]);
+
+  const autoVid = { id: 99, topic: 'Why?' };
+  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: null, topicTry: 1, contentFailures: 2, err: new Error('No matching footage') }), true);
+  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: null, topicTry: 1, contentFailures: 2, err: Object.assign(new Error('Pixabay HTTP 500'), { transient: true }) }), false);
+  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: 99, topicTry: 1, contentFailures: 2, err: new Error('No matching footage') }), false);
+  assert.strictEqual(shouldSkipTopic({ video: { ...autoVid, beats: [{}] }, explicitId: null, topicTry: 1, contentFailures: 2, err: new Error('No matching footage') }), false);
+  assert.strictEqual(shouldSkipTopic({ video: autoVid, explicitId: null, topicTry: 2, contentFailures: 2, err: new Error('No matching footage') }), false);
+
   console.log('All self-tests passed');
 }
+
+module.exports = { checkVideo, expectedCaptionAt };
 
 if (require.main === module) {
   selfTest().catch((e) => {
@@ -185,5 +201,3 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-
-module.exports = { checkVideo, expectedCaptionAt };
