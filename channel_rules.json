@@ -2170,6 +2170,26 @@
       "status": "failed",
       "failedRuns": 2,
       "lastError": "Pixabay HTTP 500"
+    },
+    {
+      "topic": "Why does one object feel like two?",
+      "title": "Why Does One Object Feel Like Two?",
+      "hook": "You can feel two noses right now.",
+      "science_concept": "When you cross your index and middle fingers, you reverse their natural orientation. Usually, the outside edges of these two fingers never touch the same small object at the same time. Because your brain is not used to your fingers being crossed, it fails to update its internal map of your hand's position in real-time. When a single object touches those two outer edges simultaneously, the brain receives signals from skin surfaces that are usually far apart. It concludes that you must be touching two separate objects instead of one. This glitch, known as the Aristotle Illusion, reveals how much your brain relies on habitual body layouts to interpret reality.",
+      "try_this_tip": "Cross your fingers and roll a small marble or the tip of your nose between them.",
+      "description": "This classic illusion confuses your sense of touch using just two fingers. Learn why your brain's internal map can be easily tricked by changing your body's natural position.",
+      "pinned_comment": "Did you feel one nose or two? Let me know if it worked for you!",
+      "tags": [
+        "Aristotle illusion",
+        "brain glitches",
+        "sense of touch",
+        "human biology tricks",
+        "tactile perception"
+      ],
+      "id": 27,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "No matching footage for \"Cross your index and middle fingers tightly.\" (rejected: nothing found)"
     }
   ]
 }
