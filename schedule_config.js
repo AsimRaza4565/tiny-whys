@@ -36,4 +36,4 @@ function getNextPublishSlotISO(minMinutesAhead = 45, now = new Date()) {
   return slot.toISOString();
 }
 
-module.exports = { PUBLISH_LABEL, everstokeWindow, getNextPublishSlotISO };
+module.exports = { PUBLISH_HOUR_UTC, PUBLISH_MINUTE_UTC, PUBLISH_LABEL, everstokeWindow, getNextPublishSlotISO };

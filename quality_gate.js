@@ -89,6 +89,21 @@ async function selfTest() {
       await sceneSheet(scene, 3, [0.5], 90);
     }
   }
+
+  const slack = require('./slack_notify');
+  assert.strictEqual(slack.scheduledText(), ':calendar: *Tiny Whys*: Short scheduled');
+  assert.strictEqual(slack.plainReason('AI unavailable: {"gemini-flash-latest":"HTTP 429"}'), 'AI daily limit reached (Gemini/Groq)');
+  assert.strictEqual(slack.plainReason('No matching footage for "test"'), 'stock footage (Pixabay) failed');
+  assert.strictEqual((await slack.postSlack('test', { env: {}, log: () => {} })).skipped, true);
+  assert.strictEqual((await slack.postSlack('test', { env: { SLACK_WEBHOOK_URL: 'https://example.invalid' }, fetchImpl: async () => ({ ok: false, status: 500 }), log: () => {} })).ok, false);
+  const posted = [];
+  const fakeFetch = async (_u, o) => { posted.push(JSON.parse(o.body).text); return { ok: true }; };
+  const fakeState = { lastVideos: [{ videoId: 'v1', publishAt: '2026-12-16T17:00:00.000Z' }] };
+  await slack.checkPublishWatch({ state: fakeState, live: [{ id: 'v1', privacyStatus: 'public' }], now: new Date('2026-12-16T17:20:00Z'), env: { SLACK_WEBHOOK_URL: 'https://example.invalid' }, fetchImpl: fakeFetch, log: () => {} });
+  assert.deepStrictEqual(posted, [':white_check_mark: *Tiny Whys*: Short published']);
+  await slack.checkPublishWatch({ state: fakeState, live: [{ id: 'v1', privacyStatus: 'public' }], now: new Date('2026-12-16T17:25:00Z'), env: { SLACK_WEBHOOK_URL: 'https://example.invalid' }, fetchImpl: fakeFetch, log: () => {} });
+  assert.strictEqual(posted.length, 1);
+
   console.log('All self-tests passed');
 }
 

@@ -18,6 +18,7 @@ const { generateNextTopic, writeScript, isDuplicateTopic } = require('./story_en
 const { collectFootage } = require('./footage_engine');
 const { renderVideo } = require('./video_renderer');
 const { checkVideo } = require('./quality_gate');
+const { notifyScheduled, notifyRunError } = require('./slack_notify');
 
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
@@ -211,6 +212,7 @@ async function runAutopilot() {
   Object.assign(video, { status: 'scheduled', video_id: up.videoId, scheduled_slot: `${slot} (${PUBLISH_LABEL})` });
   saveJson(RULES_PATH, rules);
   console.log(`\nScheduled ${up.shortUrl} for ${slot} (${PUBLISH_LABEL})`);
+  await notifyScheduled();
 }
 
 /** Counts a failed run on this idea; after MAX_FAILED_RUNS it is marked failed so the next run takes the next idea. */
@@ -225,8 +227,9 @@ function recordFailedRun(rules, video, err) {
 }
 
 if (require.main === module) {
-  runAutopilot().catch((err) => {
+  runAutopilot().catch(async (err) => {
     console.error(`\nDAILY AUTOPILOT FAILED: ${err.message}`);
+    if (!process.argv.includes('--dry-run')) await notifyRunError(err);
     process.exit(1);
   });
 }
