@@ -2250,6 +2250,26 @@
       "status": "scheduled",
       "video_id": "uA11xGJ6-LY",
       "scheduled_slot": "2026-12-16T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why can't you lift your ring finger?",
+      "title": "Why Can't You Lift Your Ring Finger?",
+      "hook": "You physically cannot lift your ring finger right now.",
+      "science_concept": "Most of your fingers have independent tendons that allow them to move freely. However, your middle and ring fingers share a common extensor muscle and are linked by a band of tissue called the juncturae tendinum. When you tuck your middle finger under your palm, you are anchoring that shared tendon in a stretched position. This creates mechanical tension that physically locks the ring finger down. Your brain sends the command to lift, but the anatomy of your hand prevents the movement from happening. This quirk shows how our range of motion is limited by shared structural hardware.",
+      "try_this_tip": "Tuck your middle finger under your palm against a table and try lifting your ring finger.",
+      "description": "Discover the strange anatomical glitch that paralyzes your finger. Learn why your hand structure limits your movement.",
+      "pinned_comment": "Did your ring finger stay stuck to the table?",
+      "tags": [
+        "human anatomy quirks",
+        "hand biology",
+        "body illusions",
+        "science of movement",
+        "finger flexibility"
+      ],
+      "id": 31,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "No matching footage for \"Your ring finger feels glued, like a paperclip to the desk.\" (rejected: nothing found)"
     }
   ]
 }
