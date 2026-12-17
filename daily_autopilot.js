@@ -189,7 +189,7 @@ async function runAutopilot() {
           if (cache.drawingPlan) delete cache.drawingPlan[idx + 1];
           console.log(`  Rewrote beat ${idx + 1} only; keeping the other ${swapped.length - 1} beats/clips.`);
         } else {
-          cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it to depict an ordinary filmable scene or a clear mechanism that can be illustrated.`;
+          cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it to depict an ordinary stock-filmable scene or a clear everyday physical analogy (such as a closed door, locked padlock, or tangled cables).`;
           Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
           rewrittenBeats.clear();
         }

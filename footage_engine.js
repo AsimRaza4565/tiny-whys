@@ -121,7 +121,7 @@ async function contactSheet(hits) {
   return { image: canvas.toBuffer('image/jpeg', 85), hits: usable.map((u) => u.hit) };
 }
 
-const RULES = `Score 0-10: 9-10 = exactly the right subject, striking; 7-8 = clearly the right subject; 5-6 = loosely related, or only a metaphor or mood (a lake for "calm", a light bulb for "idea"); 0-4 = wrong.
+const RULES = `Score 0-10: 9-10 = clearly shows Wanted on screen and strongly fits the line; 7-8 = clearly shows Wanted on screen (including an intentional, concrete physical analogy requested in Wanted on screen, such as a closed door for "stays closed" or a locked latch for "stuck"); 5-6 = vague mood filler (a lake for "calm", a light bulb for "idea", generic smiling person) or missing key detail; 0-4 = wrong.
 Score 0-4 for: wrong objects, animals when the line is about people, readable brand names, signs, logos or watermarks (even small ones), out-of-focus shots, very dark or murky shots, plain or empty backgrounds, adult or distressing content.`;
 
 /** Step 1: shortlist clips from their preview images. */
@@ -131,7 +131,7 @@ Full narration: "${script}"
 Line being spoken: "${beat.text}"
 Wanted on screen: ${beat.visual}
 
-The image shows numbered video clips. Pick up to 3 that best show what the line is about to someone watching without sound, best first.
+The image shows numbered video clips. Pick up to 3 clips that clearly show Wanted on screen and illustrate what the line means in this story, best first.
 ${RULES}
 Return JSON: {"picks":[{"number":1,"score":0}]}`, { images: [sheet.image], temperature: 0.1 });
   return (r.picks || []).filter((p) => Number(p.score) >= MIN_SCORE && sheet.hits[Number(p.number) - 1]).slice(0, 3).map((p) => sheet.hits[Number(p.number) - 1]);
@@ -192,7 +192,7 @@ Line being spoken: "${beat.text}"
 Wanted on screen: ${beat.visual}
 
 The image shows numbered options for the same clip. Each option is a pair of frames: how the shot starts (left) and ends (right). This is exactly what viewers will see.
-The picture must show what this line means in this story, not just one of its words: a clip that matches a word but shows a different subject is wrong (score 0-4).
+The picture must show Wanted on screen and fit what this line means in this story, not just match an isolated word (e.g. a random eyeball when the line is about a finger, or keyboard typing when touching a foot, is wrong: score 0-4). If Wanted on screen is an intentional physical analogy (like a closed door, tangled cables, or a locked padlock), judge whether the frames clearly and sharply depict that requested scene.
 Choose the option where the subject is clearly visible, complete and well framed in BOTH frames. Score the WORSE of the two frames: if the subject is missing or blurry in one of them, score 0-4. If the line is about several people or a reflection, they must be in the frame.${isHook ? '\nThis is the OPENING shot: the first frame must instantly show the subject and make people stop scrolling (for example, eyes must be open).' : ''}
 ${RULES}
 Return JSON: {"pick":1,"score":0,"shows":"what is visible"}`, { images: [canvas.toBuffer('image/jpeg', 88)], temperature: 0.1 });
@@ -205,6 +205,19 @@ async function download(hit, file) {
   fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 }
 
+/** Filters out empty or already-tried queries (case-insensitive) and records the rest in `tried`. */
+function unseenQueries(queries, tried) {
+  const out = [];
+  for (const raw of queries || []) {
+    const q = String(raw || '').trim();
+    const key = q.toLowerCase();
+    if (!key || tried.has(key)) continue;
+    tried.add(key);
+    out.push(q);
+  }
+  return out;
+}
+
 async function findClip(beat, index, seconds, script, taken, workDir) {
   const wanted = index === 0 ? MIN_HOOK_SCORE : MIN_SCORE;
   const file = path.join(workDir, `clip_${index + 1}.mp4`);
@@ -215,8 +228,7 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
   let queries = beat.queries;
   for (let round = 0; round < 4; round++) {
     const pool = new Map();
-    for (const q of queries.filter((x) => !tried.has(x))) {
-      tried.add(q);
+    for (const q of unseenQueries(queries, tried)) {
       (await search(q))
         .filter((h) => !taken.has(h.id) && h.duration >= seconds + 0.4 && pickFile(h) && !BAD_TAGS.test(h.tags || ''))
         .slice(0, 7)
@@ -224,7 +236,8 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
     }
     const hits = [...pool.values()].slice(0, 16);
     const sheet = hits.length ? await contactSheet(hits) : null;
-    for (const hit of sheet ? await shortlist(current, script, sheet) : []) {
+    const picked = sheet ? await shortlist(current, script, sheet) : [];
+    for (const hit of picked) {
       taken.add(hit.id);
       await download(hit, file);
       const m = await chooseMoment(current, script, index === 0, file, hit, seconds);
@@ -233,12 +246,15 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
       seen.push(`${m?.score ?? 0}: ${m?.shows || 'unclear'}`);
     }
     if (round === 3) break;
-    const more = round === 0
-      ? await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find a good clip for the line "${beat.text}" (wanted: ${current.visual}).
-Suggest 3 different simple 1-3 word searches for ordinary footage that would also illustrate the line clearly. Return JSON: {"queries":["","",""]}`)
-      : await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find footage for the line "${beat.text}" (previous visual "${current.visual}" may be too hard to film).
-Pick a concrete, everyday scene that ordinary stock video actually has (for example, a person checking a silent phone, glowing neural pathways, or a clear real-world visual) that still clearly fits this line in the story, plus 3 simple 1-3 word searches for it.
-Return JSON: {"visual":"...","queries":["","",""]}`);
+    const shouldRefreshVisual = round > 0 || picked.length === 0;
+    const more = shouldRefreshVisual
+      ? await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find footage for the line "${beat.text}" (previous visual "${current.visual}" may be too hard to film${seen.length ? `; rejected: ${seen.slice(-3).join(' | ')}` : ''}).
+${index === 0
+    ? 'Pick a different, common everyday human or real-world shot that Pixabay definitely has and that fits this opening line (no niche poses or odd props),'
+    : 'Pick a completely different, common stock-video scene OR a clear physical analogy using everyday objects (e.g., "closed door", "locked padlock", "tangled cables", "taut rope", "hands on piano keys", "glowing neurons") that clearly illustrates this line in the story,'} plus 3 simple 1-2 word searches not in ${JSON.stringify([...tried])}.
+Return JSON: {"visual":"...","queries":["","",""]}`)
+      : await askJson(`Stock-video searches ${JSON.stringify([...tried])} found candidates for "${beat.text}" (wanted: ${current.visual}) but none scored high enough (${seen.slice(-3).join(' | ')}).
+Suggest 3 different simple 1-2 word searches not in ${JSON.stringify([...tried])} for ordinary footage that clearly shows this. Return JSON: {"queries":["","",""]}`);
     if (more.visual) current = { ...current, visual: String(more.visual) };
     queries = (more.queries || []).map(String);
   }
@@ -314,4 +330,4 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   return clips;
 }
 
-module.exports = { collectFootage, search, download, fetchWithRetry, hasUsableClips, LAST_RESORT_SCORE };
+module.exports = { collectFootage, search, download, fetchWithRetry, hasUsableClips, unseenQueries, LAST_RESORT_SCORE };

@@ -91,6 +91,11 @@ function checkScript(script, facts = '') {
 
 const EXAMPLE = `You can see your own nose right now. / Close one eye. There it is. / It never left. Your brain just deletes it. / Your eyes send your brain far more than it can use. / So it pays attention to whatever changes, / and quietly ignores whatever stays the same. / Your nose has been in the same spot your whole life, / so your brain stopped mentioning it. / It does the same with the feeling of your socks. / That isn't laziness. / It saves your attention for things that matter, / like something moving in the corner of your eye. / So your nose is always there. You only see it when somebody brings it up.`;
 
+const VISUAL_GUIDE = `Pixabay only has ordinary real-world stock clips, NEVER hyper-specific body tricks, exact finger/tongue/eye poses, or odd props (never ask for things like "tucked middle finger", "finger glued to desk", "staring at a dot on paper", or "tongue pressing roof of mouth").
+- For a body-test or action line, pick a broad, everyday human shot that stock sites actually film ("close-up of human hand on table", "person looking in mirror", "extreme close-up of open eye", "person drinking water").
+- For an invisible mechanism or hard-to-film sensation, use a clear physical visual analogy with everyday objects ("closed door" for staying shut, "tangled cables" for crossed signals, "inflating balloon" for outward pressure, "folded fabric" for wrinkling skin, "locked padlock" or "taut rope" for mechanical tension, "volume knob turning" for dampening).
+- "queries": 3 simple 1-2 word everyday stock searches from specific to broad (never rare multi-object combinations).`;
+
 function makeBeatChecker(usedClips = []) {
   if (!process.env.PIXABAY_API_KEY) return null;
   const { hasUsableClips } = require('./footage_engine');
@@ -123,7 +128,7 @@ async function ensurePixabayBeats(video, beats, verifyBeat, { attempt, askImpl, 
   }
   return {
     beats: next,
-    errors: bad.map((i) => `Line ${i + 1} ("${next[i].text}") found zero stock clips on Pixabay for ${JSON.stringify(next[i].queries)}; keep the same topic and adjust its "visual" and "queries" (or rephrase slightly) to use real footage that exists on Pixabay.`)
+    errors: bad.map((i) => `Line ${i + 1} ("${next[i].text}") found zero stock clips on Pixabay for ${JSON.stringify(next[i].queries)}; keep the same topic and switch to a simpler everyday visual or clear physical analogy with broader 1-2 word queries that exist on Pixabay.`)
   };
 }
 
@@ -153,8 +158,8 @@ RULES
 - Then explain the cause completely, step by step: what happens, how it happens and why. A viewer who knew nothing must fully understand it by the end. Never say the same thing twice.
 - The LAST beat is a complete sentence that finishes the story with a satisfying final thought or useful tip. Never stop mid-sentence or end on "...". No subscribe request or teaser.
 - Talk like a clever friend. Everyday words a 12-year-old in any country knows; no jargon. Only claims supported by the verified science.
-- "visual": the concrete thing to SHOW full-screen for that beat. It must be ordinary stock footage that surely exists ("extreme close-up of a human eye", "woman looking in mirror", "glowing neurons", "wall clock ticking"). No diagrams, and a different subject from the beat before.
-- "queries": 3 stock-video searches of 1-3 simple words, from specific to broad.
+- "visual": the concrete everyday scene to SHOW full-screen for that beat (no diagrams, and a different subject from the beat before).
+- ${VISUAL_GUIDE}
 
 Return JSON: {"beats":[{"text":"...","visual":"...","queries":["...","...","..."]}]}`;
 
@@ -204,12 +209,14 @@ Verified science: ${video.science_concept}`;
   for (let attempt = 0; attempt < 3; attempt++) {
     const r = await askImpl(`Only line ${beatIndex + 1} of this science Short script could not find stock footage (${reason || 'no matching clip'}).
 ${brief}
+Failed visual for line ${beatIndex + 1}: "${target.visual}" (queries tried: ${JSON.stringify(target.queries)})
 Script:
 ${beats.map((b, i) => `${i + 1}. ${b.text}${i === beatIndex ? '   <-- REPLACE THIS LINE ONLY' : ''}`).join('\n')}
 
 ${isHook
-    ? `Keep "text" EXACTLY as "${video.hook}" and suggest a fresh, concrete real-world "visual" + 3 simple 1-3 word "queries" that stock footage actually films.`
-    : `Rewrite ONLY line ${beatIndex + 1} (about ${countWords(target.text)} words, plain English ASCII only, matching the verified science and flowing smoothly between its neighbors) to depict a concrete, filmable everyday scene, plus "visual" and 3 simple 1-3 word "queries".`}
+    ? `Keep "text" EXACTLY as "${video.hook}". Do NOT repeat the failed visual or queries; suggest a completely different, broad everyday real-world "visual" that fits the hook + 3 simple 1-2 word "queries" that stock footage actually films.`
+    : `Do NOT repeat or tweak the failed pose/prop ("${target.visual}"). Switch to a completely different, common stock-video scene or clear everyday physical analogy (e.g., "hands on piano keys", "locked padlock", "taut rope", "glowing neurons", "pouring coffee") and rewrite ONLY line ${beatIndex + 1} (about ${countWords(target.text)} words, plain English ASCII only, matching the verified science and flowing smoothly between its neighbors) so narration and visual fit naturally.`}
+${VISUAL_GUIDE}
 Return JSON: {"text":"...","visual":"...","queries":["...","...","..."]}${feedback}`, { temperature: 0.7 });
     if (!r?.visual || !Array.isArray(r?.queries) || !r.queries.length) {
       feedback = '\nPrevious reply missed text, visual, or queries.';

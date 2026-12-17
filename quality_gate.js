@@ -63,7 +63,7 @@ async function selfTest() {
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, writeScript, rewriteBeat } = require('./story_engine');
-  const { search, hasUsableClips, LAST_RESORT_SCORE } = require('./footage_engine');
+  const { search, hasUsableClips, unseenQueries, LAST_RESORT_SCORE } = require('./footage_engine');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
@@ -164,9 +164,14 @@ async function selfTest() {
     visual: 'close up eye',
     queries: ['human eye', 'eye blink', 'eye']
   }));
+  let sawFailedVisual = false;
   const swapped = await rewriteBeat(fakeVideo, fakeBeats, 11, 'No matching footage', {
-    askImpl: async () => ({ text: 'Your eyes notice movement right away instead.', visual: 'person looking around', queries: ['looking around', 'person face', 'eyes'] })
+    askImpl: async (p) => {
+      sawFailedVisual = p.includes('close up eye') && p.includes('human eye');
+      return { text: 'Your eyes notice movement right away instead.', visual: 'person looking around', queries: ['looking around', 'person face', 'eyes'] };
+    }
   });
+  assert(sawFailedVisual);
   assert(swapped && swapped.length === 12);
   assert.strictEqual(swapped[0].text, fakeVideo.hook);
   assert.strictEqual(swapped[11].text, 'Your eyes notice movement right away instead.');
@@ -177,6 +182,9 @@ async function selfTest() {
   assert.strictEqual(badSwap, null);
 
   assert.strictEqual(LAST_RESORT_SCORE, 6);
+  const triedQueries = new Set();
+  assert.deepStrictEqual(unseenQueries(['Hand', ' hand ', '', 'Desk'], triedQueries), ['Hand', 'Desk']);
+  assert.deepStrictEqual(unseenQueries(['HAND', 'desk', 'Rope'], triedQueries), ['Rope']);
   const usable = [{ id: 10, duration: 6, tags: 'eye', videos: { large: { url: 'https://x/v.mp4', width: 1920, height: 1080 } } }];
   assert.strictEqual(await hasUsableClips(['eye'], new Set([10]), 4, async () => usable), false);
   assert.strictEqual(await hasUsableClips(['eye'], new Set(), 4, async () => usable), true);
