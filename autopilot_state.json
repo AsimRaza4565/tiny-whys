@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-16",
-  "lastSlotUtc": "2026-12-16T17:00:00.000Z",
+  "lastRunDate": "2026-12-17",
+  "lastSlotUtc": "2026-12-17T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -126,15 +126,21 @@
       "title": "Why Do Your Eyelids Twitch When You're Tired?",
       "publishAt": "2026-12-16T17:00:00.000Z",
       "videoId": "uA11xGJ6-LY"
+    },
+    {
+      "id": 31,
+      "title": "Why Can't You Lift Your Ring Finger?",
+      "publishAt": "2026-12-17T17:00:00.000Z",
+      "videoId": "JCLv4Lun46g"
     }
   ],
   "lastVideos": [
     {
-      "id": 30,
-      "videoId": "uA11xGJ6-LY",
-      "title": "Why Do Your Eyelids Twitch When You're Tired?",
-      "publishAt": "2026-12-16T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/uA11xGJ6-LY"
+      "id": 31,
+      "videoId": "JCLv4Lun46g",
+      "title": "Why Can't You Lift Your Ring Finger?",
+      "publishAt": "2026-12-17T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/JCLv4Lun46g"
     }
   ],
   "usedClips": [
@@ -256,7 +262,20 @@
     50803,
     16163,
     170134,
-    42963
+    42963,
+    3174,
+    8256,
+    134486,
+    20459,
+    122746,
+    181883,
+    215255,
+    200657,
+    139,
+    212001,
+    202987,
+    34855,
+    146301
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",
