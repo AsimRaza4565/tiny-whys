@@ -92,8 +92,9 @@ function checkScript(script, facts = '') {
 const EXAMPLE = `You can see your own nose right now. / Close one eye. There it is. / It never left. Your brain just deletes it. / Your eyes send your brain far more than it can use. / So it pays attention to whatever changes, / and quietly ignores whatever stays the same. / Your nose has been in the same spot your whole life, / so your brain stopped mentioning it. / It does the same with the feeling of your socks. / That isn't laziness. / It saves your attention for things that matter, / like something moving in the corner of your eye. / So your nose is always there. You only see it when somebody brings it up.`;
 
 const VISUAL_GUIDE = `Pixabay only has ordinary real-world stock clips, NEVER hyper-specific body tricks, exact finger/tongue/eye poses, or odd props (never ask for things like "tucked middle finger", "finger glued to desk", "staring at a dot on paper", or "tongue pressing roof of mouth").
-- For a body-test or action line, pick a broad, everyday human shot that stock sites actually film ("close-up of human hand on table", "person looking in mirror", "extreme close-up of open eye", "person drinking water").
-- For an invisible mechanism or hard-to-film sensation, use a clear physical visual analogy with everyday objects ("closed door" for staying shut, "tangled cables" for crossed signals, "inflating balloon" for outward pressure, "folded fabric" for wrinkling skin, "locked padlock" or "taut rope" for mechanical tension, "volume knob turning" for dampening).
+- Use clear, literal science wording in narration: avoid misleading metaphor words like "bridge of tissue", "hardware", or "machines" that pull off-topic bridges, phones, or gears — say "band of tissue", "tendon", or "muscle" instead.
+- For human-action lines, pick a broad, everyday human/body shot that stock sites actually film ("close-up of human hand on table", "fingers flexing", "person looking in mirror", "extreme close-up of open eye", "human brain", "glowing neurons").
+- Only use a real-world analogy when it closely matches the physical action (e.g., "closed door" for a valve staying shut, "tangled cables" for crossed nerve signals — NEVER unrelated objects like a gate padlock, highway bridge, or factory gears for anatomy).
 - "queries": 3 simple 1-2 word everyday stock searches from specific to broad (never rare multi-object combinations).`;
 
 function makeBeatChecker(usedClips = []) {
@@ -215,7 +216,7 @@ ${beats.map((b, i) => `${i + 1}. ${b.text}${i === beatIndex ? '   <-- REPLACE TH
 
 ${isHook
     ? `Keep "text" EXACTLY as "${video.hook}". Do NOT repeat the failed visual or queries; suggest a completely different, broad everyday real-world "visual" that fits the hook + 3 simple 1-2 word "queries" that stock footage actually films.`
-    : `Do NOT repeat or tweak the failed pose/prop ("${target.visual}"). Switch to a completely different, common stock-video scene or clear everyday physical analogy (e.g., "hands on piano keys", "locked padlock", "taut rope", "glowing neurons", "pouring coffee") and rewrite ONLY line ${beatIndex + 1} (about ${countWords(target.text)} words, plain English ASCII only, matching the verified science and flowing smoothly between its neighbors) so narration and visual fit naturally.`}
+    : `Do NOT repeat or tweak the failed pose/prop ("${target.visual}"). Switch to a completely different, common human/body or science stock-video scene (e.g., "close-up of human hand", "fingers moving", "glowing neurons", "human brain", "pouring coffee") — avoid literal word-pun metaphors like padlocks, bridges, or gears — and rewrite ONLY line ${beatIndex + 1} (about ${countWords(target.text)} words, plain English ASCII only, matching the verified science and flowing smoothly between its neighbors) so narration and visual fit naturally.`}
 ${VISUAL_GUIDE}
 Return JSON: {"text":"...","visual":"...","queries":["...","...","..."]}${feedback}`, { temperature: 0.7 });
     if (!r?.visual || !Array.isArray(r?.queries) || !r.queries.length) {

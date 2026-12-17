@@ -33,9 +33,17 @@ async function drawFrame(ctx, scene, p, t) {
   ctx.drawImage(img, (W - W * zoom) / 2, (H - H * zoom) * 0.35, W * zoom, H * zoom);
 }
 
-/** Renders a scene to a clip that the video renderer treats like any other footage. */
-async function renderScene(scene, seconds, file) {
-  const total = Math.ceil(seconds * FPS);
+/** Draws a raster image scaled to cover the 9:16 stage with a subtle slow push-in zoom. */
+function drawCoverImage(ctx, img, p = 0, w = W, h = H) {
+  const baseScale = Math.max(w / img.width, h / img.height);
+  const zoom = 1 + 0.08 * p;
+  const dw = img.width * baseScale * zoom;
+  const dh = img.height * baseScale * zoom;
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) * 0.4, dw, dh);
+}
+
+/** Streams rendered RGBA frames to FFmpeg and encodes a clip matching video_renderer specs. */
+async function streamFrames(total, file, drawAtFrame) {
   const ctx = createCanvas(W, H).getContext('2d');
   const ff = spawn(resolveFFmpeg(), ['-hide_banner', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W}x${H}`, '-r', String(FPS), '-i', '-',
     '-c:v', 'libx264', '-preset', 'fast', '-crf', '12', '-pix_fmt', 'yuv420p', file]);
@@ -48,7 +56,7 @@ async function renderScene(scene, seconds, file) {
   });
   const write = async () => {
     for (let f = 0; f < total && ff.exitCode === null; f++) {
-      await drawFrame(ctx, scene, f / total, f / FPS);
+      await drawAtFrame(ctx, f / total, f / FPS);
       if (!ff.stdin.write(Buffer.from(ctx.getImageData(0, 0, W, H).data.buffer))) {
         await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), done.catch(() => {})]);
       }
@@ -57,6 +65,26 @@ async function renderScene(scene, seconds, file) {
   };
   await Promise.all([done, write()]);
   return file;
+}
+
+/** Renders an SVG scene to a clip that the video renderer treats like any other footage. */
+async function renderScene(scene, seconds, file) {
+  return streamFrames(Math.ceil(seconds * FPS), file, (ctx, p, t) => drawFrame(ctx, scene, p, t));
+}
+
+/** Renders a static image buffer into an animated zoom-in clip. */
+async function renderImageClip(imageBuffer, seconds, file) {
+  const img = await loadImage(imageBuffer);
+  return streamFrames(Math.ceil(seconds * FPS), file, (ctx, p) => drawCoverImage(ctx, img, p));
+}
+
+/** Vertical 9:16 preview of a generated image, matching the exact crop viewers will see. */
+async function imagePreviewSheet(imageBuffer, w = 540) {
+  const h = Math.round(w * H / W);
+  const canvas = createCanvas(w, h);
+  const img = await loadImage(imageBuffer);
+  drawCoverImage(canvas.getContext('2d'), img, 0, w, h);
+  return canvas.toBuffer('image/jpeg', 88);
 }
 
 /** Frames side by side, for reviewing a scene without watching it. */
@@ -71,4 +99,4 @@ async function sceneSheet(scene, seconds = 3, moments = [0.05, 0.5, 0.95], w = 3
   return sheet.toBuffer('image/jpeg', 88);
 }
 
-module.exports = { renderScene, sceneSheet, camera, label, clamp, mix, ease };
+module.exports = { renderScene, renderImageClip, imagePreviewSheet, sceneSheet, camera, label, clamp, mix, ease };

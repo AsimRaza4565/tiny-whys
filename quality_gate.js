@@ -52,7 +52,7 @@ async function checkVideo(file, beats, timing) {
   const review = await askJson(`These are ${frames.length} frames, in order, from a science Short. Frame N is captured midway through spoken line N. Captions intentionally display only 1-3 uppercase words at a time without punctuation.
 ${lines}
 Do NOT flag a caption just because it shows a short 1-3 word slice of line N (such as the expected chunk shown in parentheses).
-List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, a caption from a completely different line, pictures clearly unrelated to the line (animated drawings with short labels are fine), inappropriate content, watermarks.
+List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, a caption from a completely different line, pictures clearly unrelated to the line or literal word-pun mismatches (e.g. a highway bridge for "bridge of tissue", a gate padlock for a stuck finger, factory gears for body parts), inappropriate content, watermarks.
 Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames, temperature: 0.1 });
   (review.problems || []).forEach((p) => errors.push(`beat ${p.frame}: ${p.problem}`));
   return { measured: m, errors };
@@ -93,7 +93,8 @@ async function selfTest() {
   }
 
   // Every hand-made drawing must belong to a real line and produce a picture
-  const { sceneSheet } = require('./scene_engine');
+  const { sceneSheet, imagePreviewSheet } = require('./scene_engine');
+  const { generateCloudflareImage, hasCloudflare } = require('./scene_writer');
   for (const v of require('./channel_rules.json').video_queue.filter((q) => q.status === 'planned')) {
     const file = path.join(__dirname, 'scenes', `${v.id}.js`);
     for (const [line, scene] of Object.entries(fs.existsSync(file) ? require(file) : {})) {
@@ -207,6 +208,24 @@ async function selfTest() {
   });
   assert.strictEqual(scriptCall, 1);
   assert.strictEqual(checked[5].text, 'Your eyes notice movement right away instead.');
+
+  const tinyImg = require('@napi-rs/canvas').createCanvas(64, 64).toBuffer('image/png');
+  const croppedPreview = await imagePreviewSheet(tinyImg, 180);
+  assert(Buffer.isBuffer(croppedPreview) && croppedPreview.length > 0);
+  assert.strictEqual(hasCloudflare({}), false);
+  assert.strictEqual(hasCloudflare({ CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok' }), true);
+  let cfReq = null;
+  const cfBuf = await generateCloudflareImage('hand tendon diagram', {
+    env: { CLOUDFLARE_ACCOUNT_ID: 'acc-1', CLOUDFLARE_API_TOKEN: 'tok-1' },
+    sleepImpl: async () => {},
+    fetchImpl: async (url, opts) => {
+      cfReq = { url, opts };
+      return { ok: true, status: 200, json: async () => ({ success: true, result: { image: Buffer.from('fake-jpg').toString('base64') } }) };
+    }
+  });
+  assert.strictEqual(cfReq.url, 'https://api.cloudflare.com/client/v4/accounts/acc-1/ai/run/@cf/black-forest-labs/flux-1-schnell');
+  assert.strictEqual(JSON.parse(cfReq.opts.body).steps, 4);
+  assert.strictEqual(cfBuf.toString(), 'fake-jpg');
 
   console.log('All self-tests passed');
 }

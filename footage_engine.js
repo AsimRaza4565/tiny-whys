@@ -9,7 +9,7 @@ const crypto = require('crypto');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { askJson } = require('./ai_client');
 const { ffmpeg } = require('./video_renderer');
-const { renderScene } = require('./scene_engine');
+const { renderScene, renderImageClip } = require('./scene_engine');
 const { planScenes, drawFallback } = require('./scene_writer');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
@@ -121,8 +121,8 @@ async function contactSheet(hits) {
   return { image: canvas.toBuffer('image/jpeg', 85), hits: usable.map((u) => u.hit) };
 }
 
-const RULES = `Score 0-10: 9-10 = clearly shows Wanted on screen and strongly fits the line; 7-8 = clearly shows Wanted on screen (including an intentional, concrete physical analogy requested in Wanted on screen, such as a closed door for "stays closed" or a locked latch for "stuck"); 5-6 = vague mood filler (a lake for "calm", a light bulb for "idea", generic smiling person) or missing key detail; 0-4 = wrong.
-Score 0-4 for: wrong objects, animals when the line is about people, readable brand names, signs, logos or watermarks (even small ones), out-of-focus shots, very dark or murky shots, plain or empty backgrounds, adult or distressing content.`;
+const RULES = `Score 0-10: 9-10 = clearly shows the right subject/action for the line, striking; 7-8 = clearly shows the right subject or a closely related human/body detail (e.g., close-up of hands/fingers, brain, or muscle imagery); 5-6 = vague mood filler (a lake for "calm", a light bulb for "idea") or an unrelated literal word-pun (a steel highway bridge for "bridge of tissue", a gate padlock for "stuck finger", factory/watch gears for body anatomy); 0-4 = wrong.
+Score 0-4 for: wrong objects, literal word-pun mismatches (highway bridge, gate padlock, gears/machines for human anatomy), animals when the line is about people, readable brand names, signs, logos or watermarks (even small ones), out-of-focus shots, very dark or murky shots, plain or empty backgrounds, adult or distressing content.`;
 
 /** Step 1: shortlist clips from their preview images. */
 async function shortlist(beat, script, sheet) {
@@ -131,7 +131,7 @@ Full narration: "${script}"
 Line being spoken: "${beat.text}"
 Wanted on screen: ${beat.visual}
 
-The image shows numbered video clips. Pick up to 3 clips that clearly show Wanted on screen and illustrate what the line means in this story, best first.
+The image shows numbered video clips. Pick up to 3 clips that best show what the line means to someone watching without sound, best first.
 ${RULES}
 Return JSON: {"picks":[{"number":1,"score":0}]}`, { images: [sheet.image], temperature: 0.1 });
   return (r.picks || []).filter((p) => Number(p.score) >= MIN_SCORE && sheet.hits[Number(p.number) - 1]).slice(0, 3).map((p) => sheet.hits[Number(p.number) - 1]);
@@ -192,7 +192,7 @@ Line being spoken: "${beat.text}"
 Wanted on screen: ${beat.visual}
 
 The image shows numbered options for the same clip. Each option is a pair of frames: how the shot starts (left) and ends (right). This is exactly what viewers will see.
-The picture must show Wanted on screen and fit what this line means in this story, not just match an isolated word (e.g. a random eyeball when the line is about a finger, or keyboard typing when touching a foot, is wrong: score 0-4). If Wanted on screen is an intentional physical analogy (like a closed door, tangled cables, or a locked padlock), judge whether the frames clearly and sharply depict that requested scene.
+The picture must show what this line means in this story, not match an isolated word (a highway bridge for "bridge of tissue", a gate padlock for "stuck finger", factory/watch gears for body parts, a random eyeball when the line is about a hand, or keyboard typing when touching a foot all score 0-4).
 Choose the option where the subject is clearly visible, complete and well framed in BOTH frames. Score the WORSE of the two frames: if the subject is missing or blurry in one of them, score 0-4. If the line is about several people or a reflection, they must be in the frame.${isHook ? '\nThis is the OPENING shot: the first frame must instantly show the subject and make people stop scrolling (for example, eyes must be open).' : ''}
 ${RULES}
 Return JSON: {"pick":1,"score":0,"shows":"what is visible"}`, { images: [canvas.toBuffer('image/jpeg', 88)], temperature: 0.1 });
@@ -251,7 +251,7 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
       ? await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find footage for the line "${beat.text}" (previous visual "${current.visual}" may be too hard to film${seen.length ? `; rejected: ${seen.slice(-3).join(' | ')}` : ''}).
 ${index === 0
     ? 'Pick a different, common everyday human or real-world shot that Pixabay definitely has and that fits this opening line (no niche poses or odd props),'
-    : 'Pick a completely different, common stock-video scene OR a clear physical analogy using everyday objects (e.g., "closed door", "locked padlock", "tangled cables", "taut rope", "hands on piano keys", "glowing neurons") that clearly illustrates this line in the story,'} plus 3 simple 1-2 word searches not in ${JSON.stringify([...tried])}.
+    : 'Pick a simple, concrete human, body, or everyday science scene that Pixabay actually films (e.g., close-up of hands or fingers, human brain, glowing nerve cells, muscle close-up — NEVER literal word puns like a bridge, gate padlock, smartphone, or machine gears),'} plus 3 simple 1-2 word searches not in ${JSON.stringify([...tried])}.
 Return JSON: {"visual":"...","queries":["","",""]}`)
       : await askJson(`Stock-video searches ${JSON.stringify([...tried])} found candidates for "${beat.text}" (wanted: ${current.visual}) but none scored high enough (${seen.slice(-3).join(' | ')}).
 Suggest 3 different simple 1-2 word searches not in ${JSON.stringify([...tried])} for ordinary footage that clearly shows this. Return JSON: {"queries":["","",""]}`);
@@ -285,9 +285,12 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   validCache.forEach((c) => { if (c?.id) taken.add(c.id); });
   const clips = [];
   const saveDrawing = async (drawn, i, onScreen) => {
-    const file = await renderScene(drawn.scene, onScreen, path.join(workDir, `scene_${i + 1}.mp4`));
-    console.log(`  beat ${i + 1} [${drawn.score}/10] "${beats[i].text}" -> animated drawing`);
-    const item = { file, start: 0, focusX: 0.5, drawn: true, onScreen, scene: drawn.scene, score: drawn.score };
+    const outFile = path.join(workDir, `scene_${i + 1}.mp4`);
+    const file = drawn.image
+      ? await renderImageClip(drawn.image, onScreen, outFile)
+      : await renderScene(drawn.scene, onScreen, outFile);
+    console.log(`  beat ${i + 1} [${drawn.score}/10] "${beats[i].text}" -> ${drawn.image ? 'Cloudflare illustration' : 'animated drawing'}`);
+    const item = { file, start: 0, focusX: 0.5, drawn: true, onScreen, scene: drawn.scene, image: drawn.image, score: drawn.score };
     cache.clips[i] = item;
     clips.push(item);
   };
@@ -296,8 +299,8 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
     const onScreen = (timing.beats[i + 1]?.start ?? timing.duration) - timing.beats[i].start;
     const cached = validCache[i];
     if (cached) {
-      if (cached.drawn && cached.scene && Math.abs((cached.onScreen || 0) - onScreen) > 0.1) {
-        await saveDrawing({ scene: cached.scene, score: cached.score || 10 }, i, onScreen);
+      if (cached.drawn && (cached.scene || cached.image) && Math.abs((cached.onScreen || 0) - onScreen) > 0.1) {
+        await saveDrawing({ scene: cached.scene, image: cached.image, score: cached.score || 10 }, i, onScreen);
       } else {
         console.log(`  beat ${i + 1} [cached] "${beats[i].text}"`);
         clips.push(cached);
@@ -317,7 +320,7 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
     } catch (e) {
       if (i > 0 && e.noFootage && !cache.drawTried?.has(i + 1)) {
         cache.drawTried = cache.drawTried || new Set();
-        const fb = await drawFallback(beats[i], beats[i - 1], beats[i + 1], onScreen);
+        const fb = await drawFallback(beats[i], beats[i - 1], beats[i + 1], onScreen, cache);
         cache.drawTried.add(i + 1);
         if (fb) {
           await saveDrawing(fb, i, onScreen);
