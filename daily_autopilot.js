@@ -46,7 +46,7 @@ function resolvePython() {
 
 function buildDescription(video, music) {
   const intro = String(video.description || '')
-    .replace(/(?<=^|\s)#[\w-]+/g, '')
+    .replace(/(?<=^|\s)#[\p{L}\p{N}_-]+/gu, '')
     .replace(/[^\S\n]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

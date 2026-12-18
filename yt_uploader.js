@@ -8,61 +8,18 @@ const path = require('path');
 const { Readable } = require('stream');
 const { google } = require('googleapis');
 const { PUBLISH_LABEL, getNextPublishSlotISO } = require('./schedule_config');
+const {
+  DEFAULT_CHANNEL_TAGS,
+  formatHashtag,
+  collectTopicTags,
+  buildDescriptionHashtags,
+  buildMetadataTags
+} = require('./hashtags');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const CLIENT_ID = process.env.YOUTUBE_CLIENT_ID;
 const CLIENT_SECRET = process.env.YOUTUBE_CLIENT_SECRET;
 const TOKEN_PATH = path.join(__dirname, 'youtube_token.json');
-
-const DEFAULT_CHANNEL_TAGS = [
-  'Tiny Whys',
-  'science explained',
-  'everyday science',
-  'why questions',
-  'educational shorts'
-];
-
-const DEFAULT_HASHTAGS = [
-  '#TinyWhys',
-  '#Science',
-  '#Shorts',
-  '#ScienceFacts',
-  '#DidYouKnow',
-  '#FunFacts'
-];
-
-const FALLBACK_HASHTAGS = [
-  '#EverydayScience',
-  '#Facts',
-  '#QuickFacts',
-  '#YouTubeShorts'
-];
-
-const BANNED_HASHTAGS = new Set([
-  '#fyp',
-  '#foryou',
-  '#foryoupage',
-  '#viral',
-  '#trending',
-  '#explore',
-  '#sub4sub',
-  '#follow'
-]);
-
-const MAX_DESCRIPTION_HASHTAGS = 9;
-const MIN_DESCRIPTION_HASHTAGS = 8;
-const MAX_TOPIC_HASHTAGS = 3;
-const CHANNEL_TAG_KEYS = new Set(DEFAULT_CHANNEL_TAGS.map((t) => `#${t.replace(/[^A-Za-z0-9]+/g, '')}`.toLowerCase()));
-
-const SUBJECT_HASHTAG_RULES = [
-  [/\b(brain|neuron|nerve|memory|sleep|dream|mind|illusion|sensation|focus)\b/i, '#BrainFacts'],
-  [/\b(eye|eyes|eyelid|ear|ears|finger|hand|skin|muscle|tendon|joint|knuckle|body|nose|tongue|throat|sneeze|yawn|goosebump)\b/i, '#HumanBody'],
-  [/\b(cell|bacteria|virus|germ|enzyme|biology|dna|immune)\b/i, '#Biology'],
-  [/\b(physics|light|scatter|pressure|gravity|density|sound|wave|electric)\b/i, '#Physics'],
-  [/\b(chemical|chemistry|acid|molecule|gas|reaction|oxygen)\b/i, '#Chemistry'],
-  [/\b(food|onion|bread|banana|chili|pepper|popcorn|kitchen|cook|yeast)\b/i, '#FoodScience'],
-  [/\b(psychology|habit|stress|anxiety|expectation|emotion)\b/i, '#Psychology']
-];
 
 /**
  * Clean video title: remove #Shorts / hashtags and all emojis (Rule 30),
@@ -97,99 +54,14 @@ function cleanVideoDescription(description) {
 }
 
 /**
- * Stack topic tags onto channel default tags cleanly within YouTube's 500-char limit (Rule 24).
+ * Stack specific topic tags first, followed by channel default tags (Rule 24)
+ * and reserved popular Short tags within YouTube's character limit.
  */
 function stackTags(topicTags = []) {
-  const seen = new Set();
-  const finalTags = [];
-  let charCount = 0;
-
-  for (const raw of [...DEFAULT_CHANNEL_TAGS, ...(topicTags || [])]) {
-    const tag = String(raw || '').trim();
-    if (!tag) continue;
-    const key = tag.toLowerCase();
-    if (seen.has(key)) continue;
-    const addition = finalTags.length === 0 ? tag.length : tag.length + 1; // comma separator
-    if (charCount + addition > 480) break;
-    seen.add(key);
-    finalTags.push(tag);
-    charCount += addition;
-  }
-  return finalTags;
+  return buildMetadataTags({ tags: Array.isArray(topicTags) ? topicTags : [] });
 }
 
-/** Normalize a raw phrase or #tag into a valid PascalCase YouTube hashtag, or '' if unusable. */
-function normalizeHashtag(raw) {
-  const cleaned = String(raw || '').trim().replace(/^#+/, '');
-  if (!cleaned) return '';
-  const words = cleaned
-    .replace(/['’]/g, '')
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean);
-  if (!words.length) return '';
-  const body = words
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join('');
-  if (body.length < 2 || /^\d+$/.test(body)) return '';
-  const tag = `#${body}`;
-  if (BANNED_HASHTAGS.has(tag.toLowerCase())) return '';
-  return tag;
-}
-
-/** Build ordered, deduplicated description hashtags combining evergreen demand tags and topic tags. */
-function buildDescriptionHashtags(video = {}) {
-  const seen = new Set();
-  const baseTags = [];
-  const pushUnique = (list, raw, limit) => {
-    if (list.length >= limit) return false;
-    const tag = normalizeHashtag(raw);
-    if (!tag) return false;
-    const key = tag.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    list.push(tag);
-    return true;
-  };
-
-  for (const tag of DEFAULT_HASHTAGS) {
-    pushUnique(baseTags, tag, MAX_DESCRIPTION_HASHTAGS);
-  }
-
-  const topicTags = [];
-  const explicit = [
-    ...(Array.isArray(video.hashtags) ? video.hashtags : []),
-    ...(String(video.description || '').match(/(?<=^|\s)#[\w-]+/g) || [])
-  ];
-  for (const raw of explicit) {
-    const tag = normalizeHashtag(raw);
-    if (tag && tag.length <= 28) pushUnique(topicTags, tag, MAX_TOPIC_HASHTAGS);
-  }
-
-  const contextText = [video.topic, video.science_concept, ...(video.tags || [])].filter(Boolean).join(' ');
-  for (const [pattern, subjectTag] of SUBJECT_HASHTAG_RULES) {
-    if (topicTags.length >= MAX_TOPIC_HASHTAGS) break;
-    if (pattern.test(contextText)) pushUnique(topicTags, subjectTag, MAX_TOPIC_HASHTAGS);
-  }
-
-  for (const raw of video.tags || []) {
-    if (topicTags.length >= MAX_TOPIC_HASHTAGS) break;
-    const text = String(raw || '').trim();
-    const words = text.split(/\s+/).filter(Boolean);
-    if (!words.length || words.length > 3) continue;
-    if (/^(why|how|what|when|who|where|can|do|does|is|are)\b/i.test(text)) continue;
-    const tag = normalizeHashtag(text);
-    if (tag && tag.length <= 22 && !CHANNEL_TAG_KEYS.has(tag.toLowerCase())) {
-      pushUnique(topicTags, tag, MAX_TOPIC_HASHTAGS);
-    }
-  }
-
-  const finalHashtags = [...baseTags, ...topicTags].slice(0, MAX_DESCRIPTION_HASHTAGS);
-  for (const raw of FALLBACK_HASHTAGS) {
-    if (finalHashtags.length >= MIN_DESCRIPTION_HASHTAGS) break;
-    pushUnique(finalHashtags, raw, MAX_DESCRIPTION_HASHTAGS);
-  }
-  return finalHashtags;
-}
+const normalizeHashtag = formatHashtag;
 
 /**
  * Build raw OAuth2 client with stored refresh token
@@ -509,13 +381,14 @@ if (require.main === module) {
 
 module.exports = {
   DEFAULT_CHANNEL_TAGS,
-  DEFAULT_HASHTAGS,
-  FALLBACK_HASHTAGS,
   cleanVideoTitle,
   isQuestion,
   cleanVideoDescription,
+  formatHashtag,
   normalizeHashtag,
+  collectTopicTags,
   buildDescriptionHashtags,
+  buildMetadataTags,
   stackTags,
   getOAuthClient,
   getYouTubeClient,
