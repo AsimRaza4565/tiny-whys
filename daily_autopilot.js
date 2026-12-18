@@ -51,8 +51,10 @@ function buildDescription(video, music) {
     .replace(/\n{3,}/g, '\n\n')
     .trim();
   const hashtags = buildDescriptionHashtags(video).join(' ');
-  return `${intro}\n\nA new everyday mystery every day on Tiny Whys.\n\n${hashtags}\n\n` +
-    `Music: "${music.title}" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/`;
+  const musicBlock = `Music: "${music.title}" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/`;
+  return [intro, 'A new everyday mystery every day on Tiny Whys.', hashtags, musicBlock]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 /** Script -> narration -> matching footage -> render -> checks. */

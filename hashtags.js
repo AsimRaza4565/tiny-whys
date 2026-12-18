@@ -25,8 +25,9 @@ const KNOWN_COMPOUND_CASING = {
 };
 
 const GENERIC_TOPIC_TAGS = new Set([
-  'shorts', 'short', 'youtube shorts', 'science', 'facts', 'science facts',
-  'did you know', 'fun facts', 'quick facts', 'curiosity', 'tips', 'tricks',
+  'shorts', 'short', 'youtube shorts', 'youtubeshorts', 'science', 'facts',
+  'science facts', 'sciencefacts', 'did you know', 'didyouknow', 'fun facts',
+  'funfacts', 'quick facts', 'quickfacts', 'curiosity', 'tips', 'tricks',
   'video', 'videos', 'update', 'updates', 'guide', 'tutorial', 'life',
   'general', 'story', 'stories', 'daily', 'today', 'viral', 'trending',
   'fyp', 'foryou', 'foryoupage', 'explore', 'sub4sub', 'follow'
@@ -49,14 +50,20 @@ const SUBJECT_HASHTAG_RULES = [
   [/\b(psychology|habit|stress|anxiety|expectation|emotion)\b/i, 'psychology']
 ];
 
+function splitCamelParts(part) {
+  const lower = part.toLowerCase();
+  if (KNOWN_COMPOUND_CASING[lower] || SCIENCE_ACRONYMS.has(part.toUpperCase())) return [part];
+  return part
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]{2,})([A-Z][a-z])/g, '$1 $2')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
 function splitHashtagCamelCase(text) {
   const s = String(text || '').trim();
   if (!s || /\s/.test(s)) return s;
-  const lower = s.toLowerCase();
-  if (KNOWN_COMPOUND_CASING[lower] || SCIENCE_ACRONYMS.has(s.toUpperCase())) return s;
-  return s
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/([A-Z]{2,})([A-Z][a-z])/g, '$1 $2');
+  return splitCamelParts(s).join(' ');
 }
 
 function cleanRawTag(raw, { isDoc = false, asciiOnly = false } = {}) {
@@ -89,11 +96,7 @@ function formatHashtag(raw) {
   const rawParts = s.split(/[^a-zA-Z0-9]+/).filter(Boolean);
   if (!rawParts.length) return '';
 
-  const parts = rawParts.flatMap((part) => {
-    const lower = part.toLowerCase();
-    if (KNOWN_COMPOUND_CASING[lower] || SCIENCE_ACRONYMS.has(part.toUpperCase())) return [part];
-    return part.replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(' ');
-  });
+  const parts = rawParts.flatMap(splitCamelParts);
 
   const formatted = parts
     .map((part) => {

@@ -90,7 +90,9 @@ async function selfTest() {
   assert.strictEqual(cleanVideoTitle("Why Can't You Tickle Yourself"), "Why Can't You Tickle Yourself?");
   assert.strictEqual(formatHashtag('human body'), '#HumanBody');
   assert.strictEqual(formatHashtag('dna repair'), '#DNARepair');
+  assert.strictEqual(formatHashtag('#DNARepair'), '#DNARepair');
   assert.strictEqual(formatHashtag('co2 bubbles'), '#CO2Bubbles');
+  assert.strictEqual(formatHashtag('#CO2Bubbles'), '#CO2Bubbles');
   assert.strictEqual(formatHashtag('تاریخ'), '#تاریخ');
   assert.strictEqual(normalizeHashtag('#ScienceFacts'), '#ScienceFacts');
   assert.strictEqual(normalizeHashtag('#fyp'), '');
@@ -115,10 +117,13 @@ async function selfTest() {
   assert.deepStrictEqual(
     buildDescriptionHashtags({
       topic: 'Why do eyelids twitch?',
-      hashtags: ['#HumanBody', '#ScienceFacts', '#fyp', '#EyeHealth']
+      hashtags: ['#YouTubeShorts', '#HumanBody', '#ScienceFacts', '#fyp', '#EyeHealth']
     }),
     ['#HumanBody', '#EyeHealth', '#EverydayScience', '#Science', '#Shorts']
   );
+  const { buildDescription } = require('./daily_autopilot');
+  const emptyDesc = buildDescription({ topic: 'Why do eyelids twitch?', tags: ['eyelid twitching'] }, { title: 'Deep Haze' });
+  assert(emptyDesc.startsWith('A new everyday mystery every day on Tiny Whys.\n\n'));
   assert.deepStrictEqual(
     buildDescriptionHashtags({
       description: 'Sky scattering. https://example.com/#top\n\n#SpaceFacts #Physics'
