@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-17",
-  "lastSlotUtc": "2026-12-17T17:00:00.000Z",
+  "lastRunDate": "2026-12-18",
+  "lastSlotUtc": "2026-12-18T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -132,15 +132,21 @@
       "title": "Why Can't You Lift Your Ring Finger?",
       "publishAt": "2026-12-17T17:00:00.000Z",
       "videoId": "nVQ54oj7h2o"
+    },
+    {
+      "id": 32,
+      "title": "Why Do You Only Breathe Through One Nostril?",
+      "publishAt": "2026-12-18T17:00:00.000Z",
+      "videoId": "awgKlv6zQY8"
     }
   ],
   "lastVideos": [
     {
-      "id": 31,
-      "videoId": "nVQ54oj7h2o",
-      "title": "Why Can't You Lift Your Ring Finger?",
-      "publishAt": "2026-12-17T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/nVQ54oj7h2o"
+      "id": 32,
+      "videoId": "awgKlv6zQY8",
+      "title": "Why Do You Only Breathe Through One Nostril?",
+      "publishAt": "2026-12-18T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/awgKlv6zQY8"
     }
   ],
   "usedClips": [
@@ -275,7 +281,17 @@
     212001,
     202987,
     34855,
-    146301
+    146301,
+    20107,
+    203251,
+    24160,
+    11463,
+    45286,
+    89769,
+    62828,
+    32712,
+    62827,
+    19258
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",

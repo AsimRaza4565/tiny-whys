@@ -2271,6 +2271,26 @@
       "failedRuns": 1,
       "video_id": "nVQ54oj7h2o",
       "scheduled_slot": "2026-12-17T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why do you only breathe through one nostril at a time?",
+      "title": "Why Do You Only Breathe Through One Nostril?",
+      "hook": "You are only breathing through one nostril right now.",
+      "science_concept": "Right now, your body is running an automatic process called the nasal cycle. Your autonomic nervous system swells the erectile tissue inside one nostril while opening up the other, alternating the dominant airflow every few hours. This switching mechanism protects the lining of your airways from drying out and cracking due to constant rushing air. It also dramatically sharpens your sense of smell. Odor molecules that bind quickly are detected by the fast-flowing nostril, while molecules that bind slowly need the slower airflow of the congested side to be absorbed. Without this alternating cycle, your respiratory defenses would break down and your smell perception would drop significantly.",
+      "try_this_tip": "Hold a finger horizontally under your nose and breathe out gently with your mouth closed to feel which nostril is dominant.",
+      "description": "Discover why your body automatically switches breathing duties between your nostrils every few hours. This hidden cycle protects your airways and supercharges your sense of smell.",
+      "pinned_comment": "Which nostril is doing all the breathing for you right now?",
+      "tags": [
+        "nasal cycle",
+        "why only one nostril",
+        "how breathing works",
+        "human body facts",
+        "science of breathing"
+      ],
+      "id": 32,
+      "status": "scheduled",
+      "video_id": "awgKlv6zQY8",
+      "scheduled_slot": "2026-12-18T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
