@@ -110,12 +110,16 @@
     "comments_moderation": "Hold potentially inappropriate comments for review",
     "playlist_title": "Everyday Science in 60 Seconds",
     "ai_disclosure": "Use YouTube Creator Studio altered-content checkbox only when applicable; never append AI-assisted footer text in descriptions.",
-    "description_template": "Why does {topic}?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts",
+    "description_template": "Why does {topic}?\nHere's the simple answer in under a minute.\n\nNew everyday mystery explained on Tiny Whys.\n\n#TinyWhys #Science #Shorts #ScienceFacts #DidYouKnow #FunFacts",
     "global_hashtags": [
       "#TinyWhys",
       "#Science",
       "#Shorts",
+      "#ScienceFacts",
+      "#DidYouKnow",
+      "#FunFacts",
       "#EverydayScience",
+      "#Facts",
       "#QuickFacts"
     ]
   },

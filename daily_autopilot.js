@@ -13,7 +13,7 @@ const { spawnSync } = require('child_process');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const { PUBLISH_LABEL, getNextPublishSlotISO } = require('./schedule_config');
-const { getRecentChannelVideos, uploadScheduledShort, postFirstComments, cleanVideoTitle } = require('./yt_uploader');
+const { getRecentChannelVideos, uploadScheduledShort, postFirstComments, cleanVideoTitle, buildDescriptionHashtags } = require('./yt_uploader');
 const { generateNextTopic, writeScript, rewriteBeat, isDuplicateTopic } = require('./story_engine');
 const { collectFootage } = require('./footage_engine');
 const { renderVideo } = require('./video_renderer');
@@ -45,8 +45,13 @@ function resolvePython() {
 }
 
 function buildDescription(video, music) {
-  const intro = String(video.description || '').replace(/#\w+/g, '').trim();
-  return `${intro}\n\nA new everyday mystery every day on Tiny Whys.\n\n#TinyWhys #Science #Shorts\n\n` +
+  const intro = String(video.description || '')
+    .replace(/(?<=^|\s)#[\w-]+/g, '')
+    .replace(/[^\S\n]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const hashtags = buildDescriptionHashtags(video).join(' ');
+  return `${intro}\n\nA new everyday mystery every day on Tiny Whys.\n\n${hashtags}\n\n` +
     `Music: "${music.title}" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/`;
 }
 
@@ -248,4 +253,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runAutopilot };
+module.exports = { runAutopilot, buildDescription };

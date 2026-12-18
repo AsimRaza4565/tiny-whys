@@ -62,9 +62,9 @@ async function selfTest() {
   const assert = require('assert');
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups } = require('./video_renderer');
-  const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, writeScript, rewriteBeat } = require('./story_engine');
+  const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, generateNextTopic, writeScript, rewriteBeat } = require('./story_engine');
   const { search, hasUsableClips, unseenQueries, LAST_RESORT_SCORE } = require('./footage_engine');
-  const { cleanVideoTitle } = require('./yt_uploader');
+  const { cleanVideoTitle, normalizeHashtag, buildDescriptionHashtags, DEFAULT_HASHTAGS } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
   assert.strictEqual(getNextPublishSlotISO(45, at('09:40')), '2026-12-04T17:00:00.000Z');
@@ -88,6 +88,48 @@ async function selfTest() {
   assert.strictEqual(cleanVideoTitle("Why You Can't Tickle Yourself"), "Why You Can't Tickle Yourself");
   assert.strictEqual(cleanVideoTitle('What Makes Bread Rise'), 'What Makes Bread Rise?');
   assert.strictEqual(cleanVideoTitle("Why Can't You Tickle Yourself"), "Why Can't You Tickle Yourself?");
+  assert.strictEqual(normalizeHashtag('human body'), '#HumanBody');
+  assert.strictEqual(normalizeHashtag('#ScienceFacts'), '#ScienceFacts');
+  assert.strictEqual(normalizeHashtag('#fyp'), '');
+  assert.strictEqual(normalizeHashtag('1234'), '');
+  assert.deepStrictEqual(
+    buildDescriptionHashtags({
+      topic: 'Why do eyelids twitch?',
+      hashtags: ['#HumanBody', '#ScienceFacts', '#fyp', '#EyeHealth']
+    }),
+    [...DEFAULT_HASHTAGS, '#HumanBody', '#EyeHealth']
+  );
+  assert.deepStrictEqual(
+    buildDescriptionHashtags({
+      description: 'Sky scattering.\n\n#SpaceFacts #Physics'
+    }),
+    [...DEFAULT_HASHTAGS, '#SpaceFacts', '#Physics']
+  );
+  assert.deepStrictEqual(
+    buildDescriptionHashtags({
+      hashtags: ['#SpaceFacts']
+    }),
+    [...DEFAULT_HASHTAGS, '#SpaceFacts', '#EverydayScience']
+  );
+  assert.deepStrictEqual(
+    buildDescriptionHashtags({
+      topic: 'Why do eyelids twitch?',
+      tags: ['Tiny Whys', 'why does my eye twitch', 'eyelid twitching', 'myokymia']
+    }),
+    [...DEFAULT_HASHTAGS, '#HumanBody', '#EyelidTwitching', '#Myokymia']
+  );
+  assert.strictEqual(buildDescriptionHashtags({}).length, 8);
+  const generatedTopic = await generateNextTopic(99, [], {
+    askImpl: async () => ({
+      topic: 'Why do we yawn?',
+      title: 'Why Do We Yawn?',
+      hook: 'Seeing a yawn makes you yawn too.',
+      science_concept: 'Contagious yawning links to mirror neurons and brain cooling.',
+      description: 'Your brain catches yawns.',
+      hashtags: ['#Science', 'brain facts', '#HumanBody', '#fyp', '#SleepScience']
+    })
+  });
+  assert.deepStrictEqual(generatedTopic.hashtags, ['#BrainFacts', '#HumanBody', '#SleepScience']);
   for (const v of require('./channel_rules.json').video_queue.filter((q) => q.status === 'planned')) {
     if (!cleanVideoTitle(v.title).endsWith('?')) console.warn(`Title of #${v.id} is not a question: ${v.title}`);
   }

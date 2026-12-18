@@ -3,7 +3,8 @@
  */
 
 const { askJson } = require('./ai_client');
-const { cleanVideoTitle, isQuestion } = require('./yt_uploader');
+const { cleanVideoTitle, isQuestion, normalizeHashtag, DEFAULT_HASHTAGS } = require('./yt_uploader');
+const DEFAULT_HASHTAG_KEYS = new Set(DEFAULT_HASHTAGS.map((h) => h.toLowerCase()));
 
 const MIN_WORDS = 95;
 const MAX_WORDS = 155;
@@ -34,21 +35,25 @@ function isDuplicateTopic(candidate, existing = []) {
   });
 }
 
-async function generateNextTopic(id, existing = []) {
+async function generateNextTopic(id, existing = [], { askImpl = askJson } = {}) {
   const banned = [];
   for (let attempt = 0; attempt < 4; attempt++) {
-    const t = await askJson(`Pick one topic for a science Short under one minute about something strange the viewer's OWN BODY or BRAIN does.
+    const t = await askImpl(`Pick one topic for a science Short under one minute about something strange the viewer's OWN BODY or BRAIN does.
 It must be surprising (most people do not know it), testable or recognisable right away, and well-established science (no disputed or fringe claims).
 Good examples of the style: "Why can't you tickle yourself?", "Why do fingers wrinkle in water?"
 Never repeat or closely resemble: ${[...existing, ...banned].slice(-70).join(' | ')}
 
 For "hook", write ten possible opening lines in your head and return only the best: 9 words or fewer, true, about "you", and impossible to scroll past. Style: "You can see your own nose right now."
 
-Return JSON: {"topic":"question","title":"a plain question under 55 characters, worded the way an ordinary person would ask it, e.g. Why Do We Get Goosebumps? It must make sense before watching: no riddles, wordplay or science terms, no emojis or hashtags","hook":"...","science_concept":"5-6 sentences of verified mechanism, enough to explain it fully","try_this_tip":"one harmless thing the viewer can try or notice","description":"2 short sentences","pinned_comment":"one short question for viewers","tags":["5 search phrases"]}`, { temperature: 0.9 });
+Return JSON: {"topic":"question","title":"a plain question under 55 characters, worded the way an ordinary person would ask it, e.g. Why Do We Get Goosebumps? It must make sense before watching: no riddles, wordplay or science terms, no emojis or hashtags","hook":"...","science_concept":"5-6 sentences of verified mechanism, enough to explain it fully","try_this_tip":"one harmless thing the viewer can try or notice","description":"2 short sentences","pinned_comment":"one short question for viewers","tags":["5 search phrases"],"hashtags":["3 popular topic hashtags like #HumanBody, #BrainFacts, #Biology (no #Shorts, #Science, #DidYouKnow, or #viral/#fyp)"]}`, { temperature: 0.9 });
     // Every title is a simple question; the topic itself is the fallback
     const title = [t?.title, t?.topic].map(cleanVideoTitle).find((s) => isQuestion(s) && s.length <= 60);
     if (title && t.topic && t.hook && t?.science_concept && !isDuplicateTopic(t.topic, existing) && !isDuplicateTopic(title, existing)) {
-      return { ...t, id, status: 'planned', title, hook: plain(t.hook) };
+      const rawHashtags = Array.isArray(t.hashtags) ? t.hashtags : String(t.hashtags || '').split(/[\s,]+/);
+      const hashtags = [...new Set(rawHashtags
+        .map(normalizeHashtag)
+        .filter((h) => h && h.length <= 28 && !DEFAULT_HASHTAG_KEYS.has(h.toLowerCase())))].slice(0, 3);
+      return { ...t, id, status: 'planned', title, hook: plain(t.hook), ...(hashtags.length ? { hashtags } : {}) };
     }
     banned.push(t?.topic || '');
   }
