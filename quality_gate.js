@@ -61,7 +61,7 @@ Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames,
 async function selfTest() {
   const assert = require('assert');
   const { getNextPublishSlotISO } = require('./schedule_config');
-  const { captionGroups } = require('./video_renderer');
+  const { captionGroups, wrapThumbLines, selectThumbHighlights, renderThumbnailFromImage } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, generateNextTopic, writeScript, rewriteBeat } = require('./story_engine');
   const { search, hasUsableClips, unseenQueries, LAST_RESORT_SCORE } = require('./footage_engine');
   const { cleanVideoTitle, formatHashtag, normalizeHashtag, collectTopicTags, buildDescriptionHashtags, buildMetadataTags, stackTags, DEFAULT_CHANNEL_TAGS } = require('./yt_uploader');
@@ -167,6 +167,65 @@ async function selfTest() {
   });
   assert.deepStrictEqual(generatedTopic.tags, ['contagious yawning', 'mirror neurons', 'sleep science']);
   assert.deepStrictEqual(generatedTopic.hashtags, ['#Science', '#BrainFacts', '#HumanBody']);
+
+  // Thumbnail keyword highlighting: explicit thumb_keywords + automatic fallback + rendered pixels
+  const thumbCanvas = require('@napi-rs/canvas').createCanvas(1080, 1920);
+  const thumbCtx = thumbCanvas.getContext('2d');
+  const { lines: ringLines } = wrapThumbLines(thumbCtx, "Why Can't You Lift Your Ring Finger?");
+  const ringSegsExplicit = selectThumbHighlights(ringLines, ['Ring Finger']);
+  assert(ringSegsExplicit.some((ls) => ls.some((s) => s.highlight && s.text.includes('RING FINGER'))));
+  assert(ringSegsExplicit.every((ls) => ls.every((s) => !s.highlight || !s.text.includes('WHY'))));
+  const autoTickle = selectThumbHighlights(["WHY CAN'T YOU", 'TICKLE YOURSELF?']);
+  assert.strictEqual(autoTickle[0].every((s) => !s.highlight), true);
+  assert.deepStrictEqual(autoTickle[1], [
+    { text: 'TICKLE', highlight: true },
+    { text: 'YOURSELF?', highlight: false }
+  ]);
+  const autoColon = selectThumbHighlights(['BRAIN FREEZE:', 'WHY DOES IT HAPPEN?']);
+  assert(autoColon[0].every((s) => s.highlight));
+  assert(autoColon[1].every((s) => !s.highlight));
+
+  const topicWithThumbKw = await generateNextTopic(101, [], {
+    askImpl: async () => ({
+      topic: 'Why do we get hiccups?',
+      title: 'Why Do You Get Hiccups?',
+      thumb_keywords: ['Hiccups'],
+      hook: 'Your diaphragm just had a sudden spasm.',
+      science_concept: 'Sudden involuntary contractions of the diaphragm snap your vocal cords shut.',
+      description: 'Hiccups come from sudden diaphragm spasms.',
+      tags: ['hiccups', 'diaphragm spasm', 'human body']
+    })
+  });
+  assert.deepStrictEqual(topicWithThumbKw.thumb_keywords, ['Hiccups']);
+
+  const tmpThumbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tinywhys-thumb-'));
+  try {
+    const bgCanvas = require('@napi-rs/canvas').createCanvas(1080, 1920);
+    const bgCtx = bgCanvas.getContext('2d');
+    bgCtx.fillStyle = '#202634';
+    bgCtx.fillRect(0, 0, 1080, 1920);
+    const bgFile = path.join(tmpThumbDir, 'bg.png');
+    const outThumb = path.join(tmpThumbDir, 'thumb.jpg');
+    fs.writeFileSync(bgFile, bgCanvas.toBuffer('image/png'));
+    const jpegBuf = await renderThumbnailFromImage(bgFile, "Why Can't You Tickle Yourself?", outThumb, ['Tickle']);
+    assert(Buffer.isBuffer(jpegBuf) && jpegBuf.length > 0 && fs.existsSync(outThumb));
+    const renderedImg = await require('@napi-rs/canvas').loadImage(outThumb);
+    assert.strictEqual(renderedImg.width, 1080);
+    assert.strictEqual(renderedImg.height, 1920);
+    const verifyCanvas = require('@napi-rs/canvas').createCanvas(1080, 1920);
+    const verifyCtx = verifyCanvas.getContext('2d');
+    verifyCtx.drawImage(renderedImg, 0, 0);
+    const px = verifyCtx.getImageData(0, 0, 1080, 1920).data;
+    let yellowPx = 0;
+    let whitePx = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i] > 230 && px[i + 1] > 205 && px[i + 2] < 60) yellowPx++;
+      if (px[i] > 235 && px[i + 1] > 235 && px[i + 2] > 235) whitePx++;
+    }
+    assert(yellowPx > 1000 && whitePx > 1000, `expected yellow (${yellowPx}) and white (${whitePx}) thumbnail pixels`);
+  } finally {
+    fs.rmSync(tmpThumbDir, { recursive: true, force: true });
+  }
   for (const v of require('./channel_rules.json').video_queue.filter((q) => q.status === 'planned')) {
     if (!cleanVideoTitle(v.title).endsWith('?')) console.warn(`Title of #${v.id} is not a question: ${v.title}`);
   }

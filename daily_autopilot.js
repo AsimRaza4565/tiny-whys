@@ -92,7 +92,10 @@ async function produce(video, outDir, usedClips, cache = {}) {
   const videoPath = path.join(outDir, `short_video_${video.id}.mp4`);
   const thumbPath = path.join(outDir, `thumbnail_video_${video.id}.jpg`);
   const title = cleanVideoTitle(video.title);
-  const out = await renderVideo({ timing, clips, workDir, outputPath: videoPath, thumbPath, title });
+  const thumbKeywords = Array.isArray(video.thumb_keywords)
+    ? video.thumb_keywords
+    : (Array.isArray(video.thumbKeywords) ? video.thumbKeywords : []);
+  const out = await renderVideo({ timing, clips, workDir, outputPath: videoPath, thumbPath, title, thumbKeywords });
 
   console.log('\n5. Checking the finished video');
   const check = await checkVideo(videoPath, beats, timing);

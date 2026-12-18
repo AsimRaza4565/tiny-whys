@@ -44,7 +44,7 @@ Never repeat or closely resemble: ${[...existing, ...banned].slice(-70).join(' |
 
 For "hook", write ten possible opening lines in your head and return only the best: 9 words or fewer, true, about "you", and impossible to scroll past. Style: "You can see your own nose right now."
 
-Return JSON: {"topic":"question","title":"a plain question under 55 characters, worded the way an ordinary person would ask it, e.g. Why Do We Get Goosebumps? It must make sense before watching: no riddles, wordplay or science terms, no emojis or hashtags","hook":"...","science_concept":"5-6 sentences of verified mechanism, enough to explain it fully","try_this_tip":"one harmless thing the viewer can try or notice","description":"2 short sentences","pinned_comment":"one short question for viewers","tags":["3-4 specific lowercase search tags naming this topic and core mechanism (e.g. nasal cycle, autonomic nervous system, sense of smell) — no full questions and no generic filler like shorts or science"]}`, { temperature: 0.9 });
+Return JSON: {"topic":"question","title":"a plain question under 55 characters, worded the way an ordinary person would ask it, e.g. Why Do We Get Goosebumps? It must make sense before watching: no riddles, wordplay or science terms, no emojis or hashtags","thumb_keywords":["1-2 short key words or phrases copied verbatim from title to highlight in yellow on the thumbnail, e.g. [\"Goosebumps\"] or [\"Ring Finger\"]"],"hook":"...","science_concept":"5-6 sentences of verified mechanism, enough to explain it fully","try_this_tip":"one harmless thing the viewer can try or notice","description":"2 short sentences","pinned_comment":"one short question for viewers","tags":["3-4 specific lowercase search tags naming this topic and core mechanism (e.g. nasal cycle, autonomic nervous system, sense of smell) — no full questions and no generic filler like shorts or science"]}`, { temperature: 0.9 });
     // Every title is a simple question; the topic itself is the fallback
     const title = [t?.title, t?.topic].map(cleanVideoTitle).find((s) => isQuestion(s) && s.length <= 60);
     if (title && t.topic && t.hook && t?.science_concept && !isDuplicateTopic(t.topic, existing) && !isDuplicateTopic(title, existing)) {
@@ -56,6 +56,12 @@ Return JSON: {"topic":"question","title":"a plain question under 55 characters, 
       const hashtags = [...new Set(rawHashtags
         .map(formatHashtag)
         .filter((h) => h && h.length <= 28))].slice(0, 3);
+      const rawThumbKw = Array.isArray(t.thumb_keywords)
+        ? t.thumb_keywords
+        : (Array.isArray(t.thumbKeywords) ? t.thumbKeywords : []);
+      const thumbKeywords = [...new Set(rawThumbKw
+        .map((k) => String(k || '').replace(/\s+/g, ' ').trim())
+        .filter((k) => k.length >= 2 && k.length <= 35))].slice(0, 2);
       return {
         ...t,
         id,
@@ -63,7 +69,8 @@ Return JSON: {"topic":"question","title":"a plain question under 55 characters, 
         title,
         hook: plain(t.hook),
         ...(tags.length ? { tags } : {}),
-        ...(hashtags.length ? { hashtags } : {})
+        ...(hashtags.length ? { hashtags } : {}),
+        ...(thumbKeywords.length ? { thumb_keywords: thumbKeywords } : {})
       };
     }
     banned.push(t?.topic || '');

@@ -122,7 +122,180 @@ function drawOverlay(ctx, t, groups) {
   }
 }
 
-async function renderVideo({ timing, clips, workDir, outputPath, thumbPath, title }) {
+const THUMB_STOP = new Set([
+  'A', 'AN', 'THE', 'AND', 'OR', 'BUT', 'IF', 'IN', 'ON', 'AT', 'TO', 'FOR', 'OF', 'BY', 'FROM',
+  'WITH', 'INTO', 'OVER', 'UNDER', 'AFTER', 'BEFORE', 'THROUGH', 'DURING', 'BETWEEN', 'WITHOUT',
+  'ABOUT', 'AS', 'THAN', 'SO', 'WHY', 'HOW', 'WHAT', 'WHEN', 'WHERE', 'WHO', 'WHICH',
+  'YOU', 'YOUR', 'YOURS', 'YOURE', 'YOULL', 'WE', 'OUR', 'I', 'IM', 'IVE', 'MY', 'ME',
+  'THEY', 'THEIR', 'THEM', 'THEYRE', 'IT', 'ITS',
+  'THIS', 'THAT', 'THESE', 'THOSE', 'SOME', 'PEOPLE', 'ONE', 'OWN', 'YOURSELF',
+  'DO', 'DOES', 'DID', 'DONT', 'DOESNT', 'DIDNT', 'CAN', 'CANT', 'COULD', 'COULDNT',
+  'WILL', 'WONT', 'WOULD', 'WOULDNT', 'SHOULD', 'SHOULDNT',
+  'IS', 'ISNT', 'ARE', 'ARENT', 'WAS', 'WASNT', 'WERE', 'WERENT', 'BE', 'BEEN', 'BEING',
+  'HAVE', 'HAS', 'HAD', 'HAVENT', 'HASNT',
+  'GET', 'MAKE', 'MAKES', 'MADE', 'FEEL', 'FEELS', 'SEEM', 'LOOK', 'SEE', 'READ',
+  'HAPPEN', 'HAPPENS', 'ACTUALLY', 'REALLY', 'EVER', 'ALWAYS', 'NEVER', 'STILL',
+  'JUST', 'EVEN', 'ONLY', 'TOO', 'FAST', 'MUCH', 'MORE', 'MOST', 'RIGHT', 'NOW', 'LIKE'
+]);
+const THUMB_BOOST = /^(ONLY|FIRST|REAL|TRUE|SECRET|HIDDEN|NEVER|ALWAYS|TWO|THREE|FOUR|FIVE|BRAIN|100|\d+)$/;
+const stripThumbToken = (s) => String(s || '')
+  .toUpperCase()
+  .replace(/['’]/g, '')
+  .replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, '')
+  .trim();
+
+/**
+ * Mark key phrases in a thumbnail title for yellow (#FFE600) emphasis instead of
+ * coloring the entire last line. Uses AI-chosen phrases (`explicitKeywords`) when
+ * present in the title, falling back to a structural/content-word extractor.
+ */
+function selectThumbHighlights(lines, explicitKeywords = []) {
+  const flat = [];
+  (lines || []).forEach((line, lineIdx) => {
+    String(line || '').split(/\s+/).filter(Boolean).forEach((raw) => {
+      flat.push({ lineIdx, raw, bare: stripThumbToken(raw), highlight: false });
+    });
+  });
+  if (!flat.length) return [];
+
+  let marked = 0;
+  for (const kw of Array.isArray(explicitKeywords) ? explicitKeywords : []) {
+    const parts = String(kw || '').split(/\s+/).map(stripThumbToken).filter(Boolean);
+    if (!parts.length) continue;
+    for (let i = 0; i <= flat.length - parts.length; i++) {
+      if (parts.every((p, off) => flat[i + off].bare === p)) {
+        for (let off = 0; off < parts.length; off++) {
+          if (!flat[i + off].highlight) { flat[i + off].highlight = true; marked++; }
+        }
+        break;
+      }
+    }
+  }
+
+  if (!marked) {
+    const colonIdx = flat.findIndex((t) => /[:：—]$/.test(t.raw));
+    const afterStart = colonIdx >= 0 && colonIdx < flat.length - 1 ? colonIdx + 1 : 0;
+    if (colonIdx >= 0 && colonIdx < flat.length - 1) {
+      for (let i = 0; i <= colonIdx; i++) { flat[i].highlight = true; marked++; }
+    }
+
+    const runs = [];
+    let cur = null;
+    for (let i = afterStart; i < flat.length; i++) {
+      const b = flat[i].bare;
+      const numberBridge = b === 'ONE' && i + 1 < flat.length && Boolean(flat[i + 1].bare) && !THUMB_STOP.has(flat[i + 1].bare);
+      const ampBridge = flat[i].raw === '&' && cur && cur.end === i && i + 1 < flat.length && Boolean(flat[i + 1].bare) && !THUMB_STOP.has(flat[i + 1].bare);
+      const isContent = ampBridge || (Boolean(b) && (!THUMB_STOP.has(b) || numberBridge));
+      if (isContent) {
+        if (!cur) cur = { start: i, end: i + 1 };
+        else cur.end = i + 1;
+      } else if (cur) {
+        runs.push(cur);
+        cur = null;
+      }
+    }
+    if (cur) runs.push(cur);
+
+    if (runs.length) {
+      const scored = runs.map((r, idx) => {
+        const toks = flat.slice(r.start, r.end);
+        const len = toks.length;
+        const hasDigit = toks.some((t) => /\d+/.test(t.bare));
+        const hasBoost = toks.some((t) => THUMB_BOOST.test(t.bare));
+        const score = len * 3 + (hasBoost ? 4 : 0) + (hasDigit ? 2 : 0) + (idx === 0 && colonIdx < 0 ? 1 : 0);
+        return { ...r, len, score };
+      });
+      const sorted = [...scored].sort((a, b) => b.score - a.score || a.start - b.start);
+      const maxSpans = colonIdx >= 0 ? 1 : Math.min(2, sorted.length);
+      const maxWords = Math.max(2, Math.ceil(flat.length * 0.5));
+      let picked = 0;
+      for (const r of sorted) {
+        if (picked >= maxSpans) break;
+        if (marked > 0 && marked + r.len > maxWords && sorted.length > 1) continue;
+        for (let i = r.start; i < r.end; i++) { flat[i].highlight = true; marked++; }
+        picked++;
+      }
+      if (!marked) {
+        for (let i = sorted[0].start; i < sorted[0].end; i++) { flat[i].highlight = true; marked++; }
+      }
+    }
+    if (!marked) flat[flat.length - 1].highlight = true;
+  }
+
+  return lines.map((_, lineIdx) => {
+    const segs = [];
+    for (const tok of flat.filter((t) => t.lineIdx === lineIdx)) {
+      const last = segs[segs.length - 1];
+      if (last && last.highlight === tok.highlight) last.text += ' ' + tok.raw;
+      else segs.push({ text: tok.raw, highlight: tok.highlight });
+    }
+    return segs;
+  });
+}
+
+function wrapThumbLines(ctx, title, maxW = MAX_TEXT_W, baseSize = 130) {
+  const words = String(title || '').toUpperCase().replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (!words.length) return { lines: [], fontSize: baseSize };
+
+  let fontSize = baseSize;
+  ctx.font = `${fontSize}px Anton`;
+  while (words.some((w) => ctx.measureText(w).width > maxW) && fontSize > 48) {
+    fontSize -= 4;
+    ctx.font = `${fontSize}px Anton`;
+  }
+
+  const greedy = (fsz) => {
+    ctx.font = `${fsz}px Anton`;
+    const out = [];
+    for (const word of words) {
+      const last = out[out.length - 1];
+      if (last && ctx.measureText(`${last} ${word}`).width <= maxW) out[out.length - 1] = `${last} ${word}`;
+      else out.push(word);
+    }
+    return out;
+  };
+
+  let lines = greedy(fontSize);
+  while (lines.length > 4 && fontSize > 72) {
+    fontSize -= 6;
+    lines = greedy(fontSize);
+  }
+
+  const k = lines.length;
+  if (k > 1 && words.length <= 16) {
+    ctx.font = `${fontSize}px Anton`;
+    let best = null;
+    const splits = (start, left) => {
+      if (left === 1) {
+        const line = words.slice(start).join(' ');
+        const w = ctx.measureText(line).width;
+        return w <= maxW ? [{ lines: [line], widths: [w] }] : [];
+      }
+      const res = [];
+      for (let end = start + 1; end <= words.length - left + 1; end++) {
+        const line = words.slice(start, end).join(' ');
+        const w = ctx.measureText(line).width;
+        if (w > maxW) break;
+        for (const rest of splits(end, left - 1)) {
+          res.push({ lines: [line, ...rest.lines], widths: [w, ...rest.widths] });
+        }
+      }
+      return res;
+    };
+    for (const cand of splits(0, k)) {
+      const worst = Math.max(...cand.widths);
+      const spread = worst - Math.min(...cand.widths);
+      if (!best || worst < best.worst - 1 || (Math.abs(worst - best.worst) <= 1 && spread < best.spread)) {
+        best = { worst, spread, lines: cand.lines };
+      }
+    }
+    if (best) lines = best.lines;
+  }
+
+  return { lines, fontSize };
+}
+
+async function renderVideo({ timing, clips, workDir, outputPath, thumbPath, title, thumbKeywords = [] }) {
   const { base, total } = buildBase(clips, timing, workDir);
   const groups = captionGroups(timing.words);
   const canvas = createCanvas(W, H);
@@ -152,27 +325,67 @@ async function renderVideo({ timing, clips, workDir, outputPath, thumbPath, titl
   };
   await Promise.all([done, write()]);
 
-  await renderThumbnail(base, title, workDir, thumbPath);
+  await renderThumbnail(base, title, workDir, thumbPath, thumbKeywords);
   return { duration: timing.duration, sizeMB: (fs.statSync(outputPath).size / 1048576).toFixed(1) };
 }
 
-async function renderThumbnail(base, title, workDir, thumbPath) {
-  const still = path.join(workDir, 'thumb.png');
-  ffmpeg(['-i', base, '-frames:v', '1', still]);
+async function renderThumbnailFromImage(imagePath, title, thumbPath, thumbKeywords = []) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-  ctx.drawImage(await loadImage(still), 0, 0);
+  ctx.drawImage(await loadImage(imagePath), 0, 0, W, H);
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  const lines = [];
-  ctx.font = '130px Anton';
-  for (const word of title.toUpperCase().split(/\s+/)) {
-    const last = lines[lines.length - 1];
-    if (last && ctx.measureText(`${last} ${word}`).width <= MAX_TEXT_W) lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
-  }
-  lines.forEach((l, i) => outlined(ctx, l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * 165, 130, i === lines.length - 1 ? YELLOW : '#FFF'));
-  fs.writeFileSync(thumbPath, canvas.toBuffer('image/jpeg', 90));
+  ctx.textAlign = 'left';
+
+  const { lines, fontSize } = wrapThumbLines(ctx, title, MAX_TEXT_W, 130);
+  const segments = selectThumbHighlights(lines, thumbKeywords);
+  const lineGap = Math.round(fontSize * 1.27);
+
+  ctx.font = `${fontSize}px Anton`;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = fontSize * 0.2;
+  ctx.strokeStyle = '#000';
+  const space = ctx.measureText(' ').width;
+
+  segments.forEach((lineSegs, i) => {
+    const y = H / 2 + (i - (segments.length - 1) / 2) * lineGap;
+    const widths = lineSegs.map((s) => ctx.measureText(s.text).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + space * Math.max(0, lineSegs.length - 1);
+    let x = W / 2 - totalW / 2;
+    const positions = lineSegs.map((_, idx) => {
+      const pos = x;
+      x += widths[idx] + space;
+      return pos;
+    });
+
+    // Two-pass stroke then fill so adjacent black outlines never overlap a neighbor word's fill
+    lineSegs.forEach((seg, idx) => ctx.strokeText(seg.text, positions[idx], y));
+    lineSegs.forEach((seg, idx) => {
+      ctx.fillStyle = seg.highlight ? YELLOW : '#FFF';
+      ctx.fillText(seg.text, positions[idx], y);
+    });
+  });
+
+  const buf = canvas.toBuffer('image/jpeg', 90);
+  if (thumbPath) fs.writeFileSync(thumbPath, buf);
+  return buf;
 }
 
-module.exports = { renderVideo, captionGroups, ffmpeg, resolveFFmpeg, W, H, FPS };
+async function renderThumbnail(base, title, workDir, thumbPath, thumbKeywords = []) {
+  const still = path.join(workDir, 'thumb.png');
+  ffmpeg(['-i', base, '-frames:v', '1', still]);
+  return renderThumbnailFromImage(still, title, thumbPath, thumbKeywords);
+}
+
+module.exports = {
+  renderVideo,
+  renderThumbnail,
+  renderThumbnailFromImage,
+  selectThumbHighlights,
+  wrapThumbLines,
+  captionGroups,
+  ffmpeg,
+  resolveFFmpeg,
+  W,
+  H,
+  FPS
+};
