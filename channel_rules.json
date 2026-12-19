@@ -2291,6 +2291,29 @@
       "status": "scheduled",
       "video_id": "awgKlv6zQY8",
       "scheduled_slot": "2026-12-18T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why Do You Forget Why You Entered a Room?",
+      "title": "Why Do You Forget Why You Entered a Room?",
+      "thumb_keywords": [
+        "Forget",
+        "Room"
+      ],
+      "hook": "Walking through a doorway wipes your memory.",
+      "science_concept": "This phenomenon is scientifically known as the Doorway Effect. Your brain organizes your experiences into distinct segments called event boundaries to help process information. When you move from one room to another, the brain archives the previous room’s context to prepare for a new environment. This process clears your working memory buffer, which is why you suddenly lose track of your specific goal. Because your intent was physically linked to the previous space, your brain struggles to retrieve it in the new one. Returning to the original room often provides the environmental cues needed to instantly re-load that memory.",
+      "try_this_tip": "If you forget why you entered a room, simply walk back through the door to the previous room to trigger the memory.",
+      "description": "Ever wonder why you forget your purpose the moment you enter a new room? It is a real psychological phenomenon called the Doorway Effect.",
+      "pinned_comment": "Has this happened to you today?",
+      "tags": [
+        "doorway effect",
+        "working memory",
+        "event boundaries",
+        "neuroscience"
+      ],
+      "id": 33,
+      "status": "scheduled",
+      "video_id": "4bA-_ZkMI1M",
+      "scheduled_slot": "2026-12-19T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
