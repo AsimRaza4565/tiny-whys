@@ -2314,6 +2314,30 @@
       "status": "scheduled",
       "video_id": "4bA-_ZkMI1M",
       "scheduled_slot": "2026-12-19T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why can't you hum with your nose closed?",
+      "title": "Why Can't You Hum With Your Nose Closed?",
+      "thumb_keywords": [
+        "Hum",
+        "Nose Closed"
+      ],
+      "hook": "You cannot hum while holding your nose.",
+      "science_concept": "Humming produces sound through the vibration of your vocal cords as air passes over them. Because your lips stay firmly sealed while humming, that moving air has only one possible escape route: through your nasal cavity. When you pinch your nostrils shut, you completely block the exit path for that air. Air pressure inside your mouth and throat quickly rises until it matches the pressure coming from your lungs. Without an ongoing pressure difference to drive airflow past your vocal folds, the vibrations stop, silencing the hum almost instantly.",
+      "try_this_tip": "Pinch your nostrils shut with your fingers, close your mouth, and attempt to hum any tune.",
+      "description": "Ever wonder why you physically cannot hum while holding your nose? Here is the simple physics of how your vocal cords make sound.",
+      "pinned_comment": "Did you just try to hum right now and realize you couldn't?",
+      "tags": [
+        "why cant you hum",
+        "humming with nose closed",
+        "how vocal cords work",
+        "science of humming",
+        "human body facts"
+      ],
+      "id": 34,
+      "status": "scheduled",
+      "video_id": "0WjtAlgoFkQ",
+      "scheduled_slot": "2026-12-20T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }

@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-19",
-  "lastSlotUtc": "2026-12-19T17:00:00.000Z",
+  "lastRunDate": "2026-12-20",
+  "lastSlotUtc": "2026-12-20T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -144,15 +144,21 @@
       "title": "Why Do You Forget Why You Entered a Room?",
       "publishAt": "2026-12-19T17:00:00.000Z",
       "videoId": "4bA-_ZkMI1M"
+    },
+    {
+      "id": 34,
+      "title": "Why Can't You Hum With Your Nose Closed?",
+      "publishAt": "2026-12-20T17:00:00.000Z",
+      "videoId": "0WjtAlgoFkQ"
     }
   ],
   "lastVideos": [
     {
-      "id": 33,
-      "videoId": "4bA-_ZkMI1M",
-      "title": "Why Do You Forget Why You Entered a Room?",
-      "publishAt": "2026-12-19T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/4bA-_ZkMI1M"
+      "id": 34,
+      "videoId": "0WjtAlgoFkQ",
+      "title": "Why Can't You Hum With Your Nose Closed?",
+      "publishAt": "2026-12-20T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/0WjtAlgoFkQ"
     }
   ],
   "usedClips": [
@@ -307,7 +313,21 @@
     86866,
     146433,
     26386,
-    45283
+    45283,
+    203252,
+    44648,
+    270706,
+    61296,
+    152740,
+    210574,
+    28237,
+    99218,
+    119969,
+    40135,
+    24161,
+    3511,
+    73977,
+    168160
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",
