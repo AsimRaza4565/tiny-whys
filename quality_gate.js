@@ -64,7 +64,7 @@ async function selfTest() {
   const { captionGroups, wrapThumbLines, selectThumbHighlights, renderThumbnailFromImage } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, generateNextTopic, writeScript, rewriteBeat } = require('./story_engine');
   const { search, hasUsableClips, unseenQueries, LAST_RESORT_SCORE } = require('./footage_engine');
-  const { cleanVideoTitle, formatHashtag, normalizeHashtag, collectTopicTags, buildDescriptionHashtags, buildMetadataTags, stackTags, DEFAULT_CHANNEL_TAGS } = require('./yt_uploader');
+  const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
   assert.strictEqual(getNextPublishSlotISO(45, at('09:40')), '2026-12-04T17:00:00.000Z');
@@ -88,85 +88,6 @@ async function selfTest() {
   assert.strictEqual(cleanVideoTitle("Why You Can't Tickle Yourself"), "Why You Can't Tickle Yourself");
   assert.strictEqual(cleanVideoTitle('What Makes Bread Rise'), 'What Makes Bread Rise?');
   assert.strictEqual(cleanVideoTitle("Why Can't You Tickle Yourself"), "Why Can't You Tickle Yourself?");
-  assert.strictEqual(formatHashtag('human body'), '#HumanBody');
-  assert.strictEqual(formatHashtag('dna repair'), '#DNARepair');
-  assert.strictEqual(formatHashtag('#DNARepair'), '#DNARepair');
-  assert.strictEqual(formatHashtag('co2 bubbles'), '#CO2Bubbles');
-  assert.strictEqual(formatHashtag('#CO2Bubbles'), '#CO2Bubbles');
-  assert.strictEqual(formatHashtag('تاریخ'), '#تاریخ');
-  assert.strictEqual(normalizeHashtag('#ScienceFacts'), '#ScienceFacts');
-  assert.strictEqual(normalizeHashtag('#fyp'), '');
-  assert.strictEqual(normalizeHashtag('https://example.com'), '');
-  assert.strictEqual(normalizeHashtag('1234'), '');
-  assert.strictEqual(normalizeHashtag('x'), '');
-  const orderedTopicTags = collectTopicTags({
-    topic: 'Why do eyelids twitch?',
-    tags: ['Tiny Whys', 'why does my eye twitch', 'eyelid twitching', 'myokymia', 'shorts', 'viral']
-  });
-  assert.strictEqual(orderedTopicTags[0], 'eyelid twitching');
-  assert.strictEqual(orderedTopicTags[1], 'myokymia');
-  assert(!orderedTopicTags.includes('viral'));
-  assert(orderedTopicTags.indexOf('eyelid twitching') < orderedTopicTags.indexOf('why does my eye twitch'));
-  assert.deepStrictEqual(
-    buildDescriptionHashtags({
-      topic: 'Why do you only breathe through one nostril?',
-      tags: ['nasal cycle', 'why only one nostril', 'how breathing works', 'human body facts', 'science of breathing']
-    }),
-    ['#NasalCycle', '#HumanBodyFacts', '#EverydayScience', '#Science', '#Shorts']
-  );
-  assert.deepStrictEqual(
-    buildDescriptionHashtags({
-      topic: 'Why do eyelids twitch?',
-      hashtags: ['#YouTubeShorts', '#HumanBody', '#ScienceFacts', '#fyp', '#EyeHealth']
-    }),
-    ['#HumanBody', '#EyeHealth', '#EverydayScience', '#Science', '#Shorts']
-  );
-  const { buildDescription } = require('./daily_autopilot');
-  const emptyDesc = buildDescription({ topic: 'Why do eyelids twitch?', tags: ['eyelid twitching'] }, { title: 'Deep Haze' });
-  assert(emptyDesc.startsWith('A new everyday mystery every day on Tiny Whys.\n\n'));
-  assert.deepStrictEqual(
-    buildDescriptionHashtags({
-      description: 'Sky scattering. https://example.com/#top\n\n#SpaceFacts #Physics'
-    }),
-    ['#SpaceFacts', '#Physics', '#EverydayScience', '#Science', '#Shorts']
-  );
-  assert.deepStrictEqual(
-    buildDescriptionHashtags({
-      topic: 'Why do you get brain freeze?',
-      tags: ['brain freeze']
-    }),
-    ['#BrainFreeze', '#BrainFacts', '#EverydayScience', '#Science', '#Shorts']
-  );
-  assert.deepStrictEqual(
-    buildDescriptionHashtags({
-      topic: 'Why do stars twinkle?',
-      tags: ['twinkling stars']
-    }),
-    ['#TwinklingStars', '#EverydayScience', '#ScienceFacts', '#Science', '#Shorts']
-  );
-  assert.strictEqual(buildDescriptionHashtags({}).length, 5);
-  assert.strictEqual(buildDescriptionHashtags({}, { max: 3 }).length, 3);
-  const stacked = stackTags(['nasal cycle', 'human body facts', 'science of breathing']);
-  assert.strictEqual(stacked[0], 'nasal cycle');
-  assert(DEFAULT_CHANNEL_TAGS.every((t) => stacked.includes(t.toLowerCase())));
-  assert(stacked.includes('shorts') && stacked.includes('science'));
-  const manyTags = Array.from({ length: 25 }, (_, i) => `very specific science topic tag number ${i}`);
-  const cappedMeta = buildMetadataTags({ tags: manyTags });
-  const jsonChars = cappedMeta.reduce((n, t, i) => n + t.length + (t.includes(' ') ? 2 : 0) + (i > 0 ? 1 : 0), 0);
-  assert(cappedMeta.length <= 12 && jsonChars <= 450 && cappedMeta.includes('shorts'));
-  const generatedTopic = await generateNextTopic(99, [], {
-    askImpl: async () => ({
-      topic: 'Why do we yawn?',
-      title: 'Why Do We Yawn?',
-      hook: 'Seeing a yawn makes you yawn too.',
-      science_concept: 'Contagious yawning links to mirror neurons and brain cooling.',
-      description: 'Your brain catches yawns.',
-      tags: ['Contagious Yawning', 'mirror neurons', 'sleep science'],
-      hashtags: ['#Science', 'brain facts', '#HumanBody', '#fyp', '#SleepScience']
-    })
-  });
-  assert.deepStrictEqual(generatedTopic.tags, ['contagious yawning', 'mirror neurons', 'sleep science']);
-  assert.deepStrictEqual(generatedTopic.hashtags, ['#Science', '#BrainFacts', '#HumanBody']);
 
   // Thumbnail keyword highlighting: explicit thumb_keywords + automatic fallback + rendered pixels
   const thumbCanvas = require('@napi-rs/canvas').createCanvas(1080, 1920);

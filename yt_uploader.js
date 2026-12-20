@@ -8,18 +8,19 @@ const path = require('path');
 const { Readable } = require('stream');
 const { google } = require('googleapis');
 const { PUBLISH_LABEL, getNextPublishSlotISO } = require('./schedule_config');
-const {
-  DEFAULT_CHANNEL_TAGS,
-  formatHashtag,
-  collectTopicTags,
-  buildDescriptionHashtags,
-  buildMetadataTags
-} = require('./hashtags');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const CLIENT_ID = process.env.YOUTUBE_CLIENT_ID;
 const CLIENT_SECRET = process.env.YOUTUBE_CLIENT_SECRET;
 const TOKEN_PATH = path.join(__dirname, 'youtube_token.json');
+
+const DEFAULT_CHANNEL_TAGS = [
+  'Tiny Whys',
+  'science explained',
+  'everyday science',
+  'why questions',
+  'educational shorts'
+];
 
 /**
  * Clean video title: remove #Shorts / hashtags and all emojis (Rule 30),
@@ -54,14 +55,26 @@ function cleanVideoDescription(description) {
 }
 
 /**
- * Stack specific topic tags first, followed by channel default tags (Rule 24)
- * and reserved popular Short tags within YouTube's character limit.
+ * Stack topic tags onto channel default tags cleanly within YouTube's 500-char limit (Rule 24).
  */
 function stackTags(topicTags = []) {
-  return buildMetadataTags({ tags: Array.isArray(topicTags) ? topicTags : [] });
-}
+  const seen = new Set();
+  const finalTags = [];
+  let charCount = 0;
 
-const normalizeHashtag = formatHashtag;
+  for (const raw of [...DEFAULT_CHANNEL_TAGS, ...(topicTags || [])]) {
+    const tag = String(raw || '').trim();
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    const addition = finalTags.length === 0 ? tag.length : tag.length + 1; // comma separator
+    if (charCount + addition > 480) break;
+    seen.add(key);
+    finalTags.push(tag);
+    charCount += addition;
+  }
+  return finalTags;
+}
 
 /**
  * Build raw OAuth2 client with stored refresh token
@@ -384,11 +397,6 @@ module.exports = {
   cleanVideoTitle,
   isQuestion,
   cleanVideoDescription,
-  formatHashtag,
-  normalizeHashtag,
-  collectTopicTags,
-  buildDescriptionHashtags,
-  buildMetadataTags,
   stackTags,
   getOAuthClient,
   getYouTubeClient,
