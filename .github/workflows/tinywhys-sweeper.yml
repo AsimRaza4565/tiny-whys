@@ -32,7 +32,6 @@ concurrency:
 
 jobs:
   timing:
-    if: false # temporarily paused for 24h cooldown
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.check.outputs.go }}
@@ -49,7 +48,7 @@ jobs:
 
   sweep:
     needs: timing
-    if: false # temporarily paused for 24h cooldown (was: needs.timing.outputs.go == 'true')
+    if: needs.timing.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 75 # one run can take 20+ minutes, more if a video has to be remade
     steps:
