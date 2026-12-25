@@ -2338,6 +2338,29 @@
       "status": "scheduled",
       "video_id": "0WjtAlgoFkQ",
       "scheduled_slot": "2026-12-20T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why does your arm float after pushing against a wall?",
+      "title": "Why Does Your Arm Float After Pushing a Wall?",
+      "thumb_keywords": [
+        "Arm Float"
+      ],
+      "hook": "You can make your own arm float right now.",
+      "science_concept": "This bizarre automatic lift is a neurological effect called Kohnstamm's phenomenon. When you press your wrist firmly against a wall for thirty seconds, your brain maintains a sustained motor command. During this hold, sensory receptors called muscle spindles adapt to the intense, continuous contraction. Once you step away and consciously relax, these receptors and spinal motor circuits do not switch off immediately. Instead, a lingering signal called post-contraction discharge keeps firing electrical impulses into the muscle. Because your conscious mind has stepped back, that residual neural drive lifts your arm completely automatically.",
+      "try_this_tip": "Press the back of your wrist outward against a doorframe as hard as you can for thirty seconds, then step away and let your arm hang completely loose.",
+      "description": "Discover the surprising neuroscience behind why your arm floats into the air after pushing against a wall. Learn how Kohnstamm's phenomenon tricks your nervous system into moving your muscles without conscious effort.",
+      "pinned_comment": "Did your arm float up, and how high did it go?",
+      "tags": [
+        "kohnstamm phenomenon",
+        "why does your arm float",
+        "floating arm trick",
+        "human body facts",
+        "neuroscience shorts"
+      ],
+      "id": 35,
+      "status": "scheduled",
+      "video_id": "ZzYl1bVlfns",
+      "scheduled_slot": "2026-12-25T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
