@@ -2381,9 +2381,9 @@
         "science facts"
       ],
       "id": 36,
-      "status": "planned",
-      "failedRuns": 1,
-      "lastError": "Quality check failed: beat 6: Literal word-pun mismatch: shows muscle/nerve firing animation for spoken 'muscles' instead of illustrating the concept or body context appropriately.; beat 7: Literal word-pun mismatch: shows a number keypad instead of biological pressure sensors in the throat."
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "No matching footage for \"Without that physical pressure, the brain pauses the command.\" (rejected: 2: out-of-focus close-up of a tape recorder or device buttons | 2: A finger interacting with a smartphone screen in a dark room, which does not illustrate physical pressure on a sensory organ related t"
     }
   ]
 }
