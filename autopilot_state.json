@@ -4,7 +4,7 @@
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
   "lastRunDate": "2026-12-26",
-  "lastSlotUtc": "2026-12-25T17:00:00.000Z",
+  "lastSlotUtc": "2026-12-26T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -156,15 +156,21 @@
       "title": "Why Does Your Arm Float After Pushing a Wall?",
       "publishAt": "2026-12-25T17:00:00.000Z",
       "videoId": "ZzYl1bVlfns"
+    },
+    {
+      "id": 37,
+      "title": "Why Can't You Move Your Hand and Foot Differently?",
+      "publishAt": "2026-12-26T17:00:00.000Z",
+      "videoId": "pLARB0fJrvQ"
     }
   ],
   "lastVideos": [
     {
-      "id": 35,
-      "videoId": "ZzYl1bVlfns",
-      "title": "Why Does Your Arm Float After Pushing a Wall?",
-      "publishAt": "2026-12-25T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/ZzYl1bVlfns"
+      "id": 37,
+      "videoId": "pLARB0fJrvQ",
+      "title": "Why Can't You Move Your Hand and Foot Differently?",
+      "publishAt": "2026-12-26T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/pLARB0fJrvQ"
     }
   ],
   "usedClips": [
@@ -343,7 +349,20 @@
     43613,
     229069,
     143440,
-    130175
+    130175,
+    1028,
+    47128,
+    1658,
+    189730,
+    6840,
+    337736,
+    260163,
+    344492,
+    365252,
+    23501,
+    18714,
+    61299,
+    44223
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",

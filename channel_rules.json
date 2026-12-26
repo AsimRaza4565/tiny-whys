@@ -2384,6 +2384,29 @@
       "status": "failed",
       "failedRuns": 2,
       "lastError": "No matching footage for \"Without that physical pressure, the brain pauses the command.\" (rejected: 2: out-of-focus close-up of a tape recorder or device buttons | 2: A finger interacting with a smartphone screen in a dark room, which does not illustrate physical pressure on a sensory organ related t"
+    },
+    {
+      "topic": "Motor Interference",
+      "title": "Why Can't You Move Your Hand and Foot Differently?",
+      "thumb_keywords": [
+        "Hand and Foot"
+      ],
+      "hook": "You cannot move your foot and hand like this.",
+      "science_concept": "This phenomenon occurs due to a process called motor interference or homolateral synkinesis. Your motor cortex sends signals to control limbs on the same side of your body through overlapping neural pathways. When you attempt to perform conflicting circular motions, these neural signals compete for the same processing resources. The brain cannot easily maintain two distinct rhythmic commands for the same side of the body simultaneously. To simplify the task, your neural circuits couple the movements, forcing the limbs to synchronize in a single direction. This hardwired synchronization is actually essential for maintaining balance and coordination during activities like walking.",
+      "try_this_tip": "Sit down, rotate your right foot clockwise, then try to draw the number 6 in the air with your right hand.",
+      "description": "Your brain physically prevents your hand and foot from moving in opposite circles at the same time. Learn how motor interference and neural coupling control your daily coordination.",
+      "pinned_comment": "Did your foot start moving in the other direction?",
+      "tags": [
+        "brain hack",
+        "motor interference",
+        "neuroscience facts",
+        "human body",
+        "coordination test"
+      ],
+      "id": 37,
+      "status": "scheduled",
+      "video_id": "pLARB0fJrvQ",
+      "scheduled_slot": "2026-12-26T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
