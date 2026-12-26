@@ -2361,6 +2361,29 @@
       "status": "scheduled",
       "video_id": "ZzYl1bVlfns",
       "scheduled_slot": "2026-12-25T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why can't you swallow several times in a row without water?",
+      "title": "Why Can't You Swallow Three Times in a Row?",
+      "thumb_keywords": [
+        "Swallow Three Times"
+      ],
+      "hook": "You cannot swallow three times in a row.",
+      "science_concept": "Swallowing is not just a conscious muscle flex, but a complex automatic reflex governed by your brainstem. Once triggered, more than twenty muscles must fire in a synchronized, wave-like pattern known as peristalsis. For this neurological circuit to fire effectively, pressure receptors in the back of your throat must detect physical volume, such as food, liquid, or pooled saliva. When you attempt several dry swallows back to back, your mouth empties of saliva almost immediately. Without enough moisture or volume to trigger those sensory nerves, the brainstem simply pauses the command. Additionally, the motor neurons controlling deglutition have a brief refractory period, making rapid consecutive swallows virtually impossible.",
+      "try_this_tip": "Try swallowing saliva three times in rapid succession right now and notice how your throat freezes up on the third try.",
+      "description": "Have you ever tried to swallow several times quickly, only for your throat to suddenly lock up? Here is the neurological reason your brain stops you from doing it.",
+      "pinned_comment": "How many times were you able to swallow before your throat locked up?",
+      "tags": [
+        "swallowing reflex",
+        "human body facts",
+        "body glitches",
+        "why cant you swallow",
+        "science facts"
+      ],
+      "id": 36,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "Quality check failed: beat 6: Literal word-pun mismatch: shows muscle/nerve firing animation for spoken 'muscles' instead of illustrating the concept or body context appropriately.; beat 7: Literal word-pun mismatch: shows a number keypad instead of biological pressure sensors in the throat."
     }
   ]
 }
