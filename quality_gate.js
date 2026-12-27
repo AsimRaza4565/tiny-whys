@@ -432,9 +432,80 @@ async function selfTest() {
     assert.strictEqual(resClips.length, 2);
     assert.strictEqual(pixabayCalls, 1); // beat 1 skipped Pixabay completely via forceAi; beat 2 rescued HTTP 500
     assert.strictEqual(aiRescued.length, 2);
+
+    // Pixabay noFootage miss marks forceAi, and AI failure throws err.aiFailed instead of stale Pixabay error
+    const missCache = {};
+    let missStockCalls = 0;
+    await assert.rejects(
+      () => collectFootage(998, [fakeBeats[0]], { duration: 3, beats: [{ start: 0, end: 3 }] }, tmpWork, [], missCache, {
+        planScenesImpl: async () => async () => null,
+        findClipImpl: async () => { missStockCalls++; const e = new Error('No matching footage'); e.noFootage = true; throw e; },
+        drawFallbackImpl: async (_b, _p, _n, _s, c) => { c.lastDrawError = 'Scored 2/10. bad pose'; return null; }
+      }),
+      (e) => e.aiFailed === true && e.beatIndex === 0 && e.stockMiss === true && /AI visual failed/.test(e.message) && /Scored 2\/10/.test(e.message)
+    );
+    assert.strictEqual(missStockCalls, 1);
+    assert(missCache.forceAi.has(1), 'Pixabay noFootage miss must add beat to forceAi');
+
+    // Retry with forceAi skips Pixabay completely even when AI fails again
+    await assert.rejects(
+      () => collectFootage(998, [fakeBeats[0]], { duration: 3, beats: [{ start: 0, end: 3 }] }, tmpWork, [], missCache, {
+        planScenesImpl: async () => async () => null,
+        findClipImpl: async () => { missStockCalls++; throw new Error('must not call Pixabay'); },
+        drawFallbackImpl: async (_b, _p, _n, _s, c) => { c.lastDrawError = 'Scored 3/10'; return null; }
+      }),
+      (e) => e.aiFailed === true && /forceAi/.test(e.message)
+    );
+    assert.strictEqual(missStockCalls, 1, 'forceAi beat must never fall through to Pixabay');
+
+    // If planScenes already tried AI and failed, a stock miss must not double-call drawFallback
+    let doubleDrawCalls = 0;
+    const planFailCache = { drawTried: new Set() };
+    await assert.rejects(
+      () => collectFootage(997, [fakeBeats[0]], { duration: 3, beats: [{ start: 0, end: 3 }] }, tmpWork, [], planFailCache, {
+        planScenesImpl: async () => async (line) => { planFailCache.drawTried.add(line); planFailCache.lastDrawError = 'plan AI failed'; return null; },
+        findClipImpl: async () => { const e = new Error('No matching footage'); e.noFootage = true; throw e; },
+        drawFallbackImpl: async () => { doubleDrawCalls++; return null; }
+      }),
+      (e) => e.aiFailed === true && /plan AI failed/.test(e.message)
+    );
+    assert.strictEqual(doubleDrawCalls, 0);
   } finally {
     fs.rmSync(tmpWork, { recursive: true, force: true });
   }
+
+  // drawCloudflareImage rejects 5/10 normally, keeps >=4/10 on finalRescue (even past cap), rejects 2/10 always
+  const { drawCloudflareImage, MAX_CF_IMAGES } = require('./scene_writer');
+  const mockCfEnv = { CLOUDFLARE_ACCOUNT_ID: 'acc-1', CLOUDFLARE_API_TOKEN: 'tok-1' };
+  const mockCfFetch = async () => ({ ok: true, status: 200, json: async () => ({ success: true, result: { image: tinyImg.toString('base64') } }) });
+  const normalLow = await drawCloudflareImage(fakeBeats[0], 'simple hand', {}, {
+    minScore: 6,
+    allowBestAny: false,
+    env: mockCfEnv,
+    fetchImpl: mockCfFetch,
+    sleepImpl: async () => {},
+    askImpl: async () => ({ score: 5, fix: 'slightly off' })
+  });
+  assert.strictEqual(normalLow, null);
+  const rescueCache = { cfCount: MAX_CF_IMAGES };
+  const rescueKept = await drawCloudflareImage(fakeBeats[0], 'simple hand', rescueCache, {
+    minScore: 6,
+    allowBestAny: true,
+    env: mockCfEnv,
+    fetchImpl: mockCfFetch,
+    sleepImpl: async () => {},
+    askImpl: async () => ({ score: 5, fix: 'slightly off' })
+  });
+  assert(rescueKept && rescueKept.score === 5);
+  const rescueReject = await drawCloudflareImage(fakeBeats[0], 'simple hand', {}, {
+    minScore: 6,
+    allowBestAny: true,
+    env: mockCfEnv,
+    fetchImpl: mockCfFetch,
+    sleepImpl: async () => {},
+    askImpl: async () => ({ score: 2, fix: 'wrong subject' })
+  });
+  assert.strictEqual(rescueReject, null);
 
   const ledger = require('./usage_ledger');
   assert.strictEqual(ledger.YT_METHOD_COSTS['videos.insert'], 1600);

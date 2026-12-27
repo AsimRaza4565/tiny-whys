@@ -222,6 +222,8 @@ Return JSON: {"score":0,"fix":"the most important things to improve"}`, { images
 /** Generates and verifies a native 9:16 Cloudflare FLUX.2 Klein illustration. */
 async function drawCloudflareImage(beat, idea, cache = {}, {
   minScore = CF_IMAGE_MIN_SCORE,
+  allowBestAny = false,
+  lastResortMinScore = 4,
   initialFix = '',
   askImpl = askJson,
   fetchImpl = fetch,
@@ -230,9 +232,11 @@ async function drawCloudflareImage(beat, idea, cache = {}, {
 } = {}) {
   let fixNote = String(initialFix || '').slice(0, 220);
   let best = null;
+  let bestAny = null;
   let lastProblem = '';
+  const cap = allowBestAny ? MAX_CF_IMAGES + 3 : MAX_CF_IMAGES;
   for (let attempt = 0; attempt < 3; attempt++) {
-    if ((cache.cfCount || 0) >= MAX_CF_IMAGES) {
+    if ((cache.cfCount || 0) >= cap) {
       lastProblem = 'Cloudflare per-video image cap reached';
       break;
     }
@@ -252,6 +256,7 @@ Score 0-10 for visual clarity, framing, and relevance to the line.
 - 0-6 = wrong subject, badly cropped off edges, deformed hands/anatomy, murky/dark/blank, or contains readable/garbled text, numbers, labels, watermarks, or distracting comic symbols.
 Return JSON: {"score":0,"fix":"what to fix if under 8"}`, { images: [preview], temperature: 0.1 });
       const score = Number(r.score) || 0;
+      if (!bestAny || score > bestAny.score) bestAny = { image, score };
       if (score >= CF_IMAGE_MIN_SCORE) return { image, score };
       if (score >= minScore && (!best || score > best.score)) best = { image, score };
       lastProblem = `Scored ${score}/10. ${r.fix || ''}`;
@@ -262,6 +267,11 @@ Return JSON: {"score":0,"fix":"what to fix if under 8"}`, { images: [preview], t
     }
   }
   if (best) return best;
+  if (allowBestAny && bestAny && bestAny.score >= lastResortMinScore) {
+    console.warn(`  [cf-draw] final rescue keeping best Cloudflare image (${bestAny.score}/10) for "${beat.text}"`);
+    return bestAny;
+  }
+  cache.lastDrawError = lastProblem;
   console.warn(`  [cf-draw] skipped "${beat.text}": ${lastProblem}`);
   return null;
 }
@@ -302,6 +312,7 @@ async function drawFallback(beat, prevBeat, nextBeat, seconds, cache = {}, {
   if (hasCloudflare(env)) {
     const cf = await drawCloudflareImage(beat, idea, cache, {
       minScore: CF_RESCUE_MIN_SCORE,
+      allowBestAny: Boolean(cache.finalRescue),
       initialFix: extraFeedback,
       askImpl,
       fetchImpl,
@@ -311,7 +322,9 @@ async function drawFallback(beat, prevBeat, nextBeat, seconds, cache = {}, {
     if (cf) return cf;
     console.warn(`  [draw-fallback] Cloudflare did not produce a passing image for "${beat.text}"; trying SVG fallback`);
   }
-  return svgFallback(beat, idea, seconds, FALLBACK_MIN_SCORE, { askImpl });
+  const svg = await svgFallback(beat, idea, seconds, FALLBACK_MIN_SCORE, { askImpl });
+  if (!svg && !cache.lastDrawError) cache.lastDrawError = 'SVG fallback did not pass review';
+  return svg;
 }
 
 /** Returns a function that gives the AI illustration/drawing for a line, or null when the line should try Pixabay. */

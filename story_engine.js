@@ -220,7 +220,7 @@ Verified science: ${video.science_concept}`;
   const verifyBeat = checkBeat !== undefined ? checkBeat : null;
   let feedback = '';
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await askImpl(`Only line ${beatIndex + 1} of this science Short script could not find stock footage (${reason || 'no matching clip'}).
+    const r = await askImpl(`Only line ${beatIndex + 1} of this science Short script could not get a clear visual (${reason || 'no matching clip or illustration'}).
 ${brief}
 Failed visual for line ${beatIndex + 1}: "${target.visual}" (queries tried: ${JSON.stringify(target.queries)})
 Script:

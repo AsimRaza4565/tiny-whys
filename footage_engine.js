@@ -467,6 +467,7 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   };
 
   const rescueWithAi = async (i, onScreen, reason = '') => {
+    cache.lastDrawError = '';
     const feedback = [cache.beatFeedback[i + 1], reason].filter(Boolean).join('; ');
     const fb = await drawFallbackImpl(beats[i], beats[i - 1], beats[i + 1], onScreen, cache, { extraFeedback: feedback });
     cache.drawTried = cache.drawTried || new Set();
@@ -476,6 +477,19 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
       return true;
     }
     return false;
+  };
+
+  const makeAiError = (i, prefix, cause = null) => {
+    const detail = cache.lastDrawError ? `: ${cache.lastDrawError}` : '';
+    const err = new Error(`AI visual failed for beat ${i + 1} ("${beats[i].text}")${prefix ? ` ${prefix}` : ''}${detail}`);
+    err.aiFailed = true;
+    err.beatIndex = i;
+    err.beatText = beats[i].text;
+    if (cause) {
+      err.stockMiss = Boolean(cause.noFootage);
+      if (cause.transient) err.transient = true;
+    }
+    return err;
   };
 
   for (let i = 0; i < beats.length; i++) {
@@ -492,17 +506,20 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
       continue;
     }
 
-    // If quality gate rejected a Pixabay clip on this beat, skip Pixabay completely and go straight to AI
+    // Never retry Pixabay once a beat failed stock search or quality gate — go straight to AI (or fail accurately for beat rewrite)
     if (cache.forceAi.has(i + 1)) {
-      const ok = await rescueWithAi(i, onScreen, cache.beatFeedback[i + 1] || 'previous stock clip failed quality check');
+      const ok = await rescueWithAi(i, onScreen, cache.beatFeedback[i + 1] || 'previous visual failed quality check');
       if (ok) continue;
+      throw makeAiError(i, '(forceAi)');
     }
 
+    const hadDrawAttempt = Boolean(cache.drawTried?.has(i + 1));
     const drawing = await drawingFor(i + 1, onScreen);
     if (drawing) {
       await saveDrawing(drawing, i, onScreen);
       continue;
     }
+    const aiJustFailed = !hadDrawAttempt && Boolean(cache.drawTried?.has(i + 1));
 
     try {
       const clip = await findClipImpl(beats[i], i, seconds, script, taken, workDir);
@@ -510,12 +527,16 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
       cache.clips[i] = clip;
       clips.push(clip);
     } catch (e) {
+      if (e.noFootage) cache.forceAi.add(i + 1); // never waste another Pixabay search on this beat on retry
       // Rescue ANY beat (hook, middle, or outro) on Pixabay miss OR Pixabay outage (HTTP 500/429/network)
       console.warn(`  [footage] beat ${i + 1} Pixabay skipped (${e.message}); switching to AI illustration`);
+      if (aiJustFailed) {
+        throw makeAiError(i, 'after stock miss', e);
+      }
       if (await rescueWithAi(i, onScreen, e.noFootage ? '' : 'stock footage API unavailable')) {
         continue;
       }
-      throw e;
+      throw makeAiError(i, e.noFootage ? 'after stock miss' : 'during stock outage', e);
     }
   }
   return clips;

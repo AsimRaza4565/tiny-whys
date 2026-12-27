@@ -23,7 +23,7 @@ const { isExternalPaused } = require('./usage_ledger');
 
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
-const MAX_TRIES = 3;
+const MAX_TRIES = 4;
 // An idea that fails this many whole runs (e.g. the main run and the sweep) is dropped for the next one
 const MAX_FAILED_RUNS = 2;
 const isTransientError = (e) => Boolean(e?.transient || /Pixabay|AI unavailable/i.test(e?.message || ''));
@@ -185,6 +185,7 @@ async function runAutopilot() {
   const cache = {};
   const rewrittenBeats = new Set();
   for (let attempt = 1; !result; attempt++) {
+    cache.finalRescue = attempt >= MAX_TRIES;
     try {
       result = await produce(video, outDir, [...(state.usedClips || []), ...rejected], cache);
     } catch (e) {
@@ -205,7 +206,7 @@ async function runAutopilot() {
       (e.badWasStock || []).forEach((idx) => cache.forceAi.add(idx + 1));
       if (e.badAudio) cache.timing = null;
       if (e.badRender) Object.assign(cache, { clips: null, drawTried: null });
-      if (e.noFootage && !video.beats) {
+      if ((e.noFootage || e.aiFailed) && !video.beats) {
         const idx = e.beatIndex;
         const canSwapSingle = cache.beats && Number.isInteger(idx) && !rewrittenBeats.has(idx);
         const swapped = canSwapSingle ? await rewriteBeat(video, cache.beats, idx, e.message, { usedClips: [...(state.usedClips || []), ...rejected] }).catch(() => null) : null;
@@ -214,13 +215,19 @@ async function runAutopilot() {
           cache.beats = swapped;
           cache.timing = null;
           if (cache.clips) cache.clips[idx] = null;
+          cache.forceAi.delete(idx + 1);
+          delete cache.beatFeedback[idx + 1];
           cache.drawTried?.delete(idx + 1);
           if (cache.drawingPlan) delete cache.drawingPlan[idx + 1];
           console.log(`  Rewrote beat ${idx + 1} only; keeping the other ${swapped.length - 1} beats/clips.`);
-        } else {
+        } else if (e.noFootage) {
           cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it with a simple everyday human/body shot or an inside-the-body mechanism that can be illustrated (avoid off-topic object puns).`;
-          Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
+          Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, forceAi: new Set(), beatFeedback: {}, initialized: false });
           rewrittenBeats.clear();
+        } else {
+          // Beat already rewritten once or rewrite failed: clear drawTried so the next attempt can retry AI cleanly
+          if (cache.clips) cache.clips[idx] = null;
+          cache.drawTried?.delete(idx + 1);
         }
       } else if (e.badTiming && !video.beats) {
         cache.scriptFeedback = 'Previous script duration was outside 25-59s; adjust total word count to fit 35-50s.';
