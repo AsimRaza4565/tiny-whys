@@ -2452,9 +2452,11 @@
         "how we feel"
       ],
       "id": 39,
-      "status": "planned",
+      "status": "scheduled",
       "failedRuns": 1,
-      "lastError": "No matching footage for \"Feel the shirt on your shoulders right now.\" (rejected: 2: hands massaging someone's back and shoulders, not a close-up of a hand resting on shirt fabric | 2: blurry and cut-off view of a person lying down on a wooden floor, missing the shoulder and shirt fabric | 3: A hand "
+      "lastError": "No matching footage for \"Feel the shirt on your shoulders right now.\" (rejected: 2: hands massaging someone's back and shoulders, not a close-up of a hand resting on shirt fabric | 2: blurry and cut-off view of a person lying down on a wooden floor, missing the shoulder and shirt fabric | 3: A hand ",
+      "video_id": "ORZmk0P2Kg0",
+      "scheduled_slot": "2026-12-27T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
