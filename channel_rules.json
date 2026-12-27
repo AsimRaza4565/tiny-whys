@@ -2457,6 +2457,30 @@
       "lastError": "No matching footage for \"Feel the shirt on your shoulders right now.\" (rejected: 2: hands massaging someone's back and shoulders, not a close-up of a hand resting on shirt fabric | 2: blurry and cut-off view of a person lying down on a wooden floor, missing the shoulder and shirt fabric | 3: A hand ",
       "video_id": "ORZmk0P2Kg0",
       "scheduled_slot": "2026-12-27T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Peripheral color blindness",
+      "title": "Why Can't You See Colors on the Side?",
+      "thumb_keywords": [
+        "Colors",
+        "Side"
+      ],
+      "hook": "Your side vision is actually black and white.",
+      "science_concept": "Your retina uses two types of light-sensing cells called rods and cones. Cones are responsible for detecting color and detail but are concentrated almost entirely in the very center of your eye. The outer edges of your retina are packed with rods, which are excellent at detecting motion but cannot perceive color. This means that your extreme peripheral vision is functionally color blind and sees only in grayscale. You do not notice this because your brain paints in the colors it expects to see based on previous glances and central data. This shortcut allows your brain to focus its energy on the sharpest information in the middle while still tracking movement on the edges.",
+      "try_this_tip": "Have a friend hold a colored object behind your head and slowly move it forward into your side view while you look straight ahead; try to name the color the moment you see the object.",
+      "description": "Your brain is actually lying to you about the colors in your peripheral vision. This quick test proves you cannot see color at the far edges of your eyes.",
+      "pinned_comment": "What color did you think the object was before it moved to the center?",
+      "tags": [
+        "eye facts",
+        "how vision works",
+        "brain tricks",
+        "peripheral vision",
+        "human biology"
+      ],
+      "id": 40,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "No matching footage for \"Ask a friend to move a colored toy from behind your head into your side view.\" (queries: \"person standing\", \"holding toy\", \"side view\", \"standing\", \"blue toy\", \"shoulder\"; hits: 240 raw/219 eligible/37 sheet; top shortlist: 0/10 \"None of the clips depict a person looking for"
     }
   ]
 }
