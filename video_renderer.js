@@ -12,7 +12,7 @@ GlobalFonts.registerFromPath(path.join(__dirname, 'assets', 'fonts', 'Anton-Regu
 const W = 1080;
 const H = 1920;
 const FPS = 30;
-const CAPTION_Y = 1230; // above the Shorts title/buttons area
+const CAPTION_Y = 1360; // lower third, safely above the Shorts title/buttons area
 const MAX_TEXT_W = 860;
 const YELLOW = '#FFE600';
 
