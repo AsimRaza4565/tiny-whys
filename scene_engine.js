@@ -1,9 +1,8 @@
 /**
- * scene_engine.js - Animated drawings for things no camera can film (a muscle pulling a hair up, gas in dough).
+ * scene_engine.js - Animated drawings and AI vertical illustrations with varied smooth motion.
  * A scene is a function (p, t) => SVG markup on a 1080x1920 stage; p runs 0..1 over the line, t is seconds.
  */
 
-const path = require('path');
 const { spawn } = require('child_process');
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { resolveFFmpeg, W, H, FPS } = require('./video_renderer');
@@ -15,6 +14,8 @@ const ease = (p, from = 0, to = 1) => {
   const k = clamp((p - from) / (to - from));
   return k * k * (3 - 2 * k);
 };
+
+const MOTIONS = ['push-in', 'pan-right', 'pull-out', 'pan-left', 'tilt-up'];
 
 /** Moves the camera in on a point of the drawing. */
 const camera = (zoom, x, y, inner) => `<g transform="translate(540 680) scale(${zoom.toFixed(3)}) translate(${-x} ${-y})">${inner}</g>`;
@@ -33,13 +34,40 @@ async function drawFrame(ctx, scene, p, t) {
   ctx.drawImage(img, (W - W * zoom) / 2, (H - H * zoom) * 0.35, W * zoom, H * zoom);
 }
 
-/** Draws a raster image scaled to cover the 9:16 stage with a subtle slow push-in zoom. */
-function drawCoverImage(ctx, img, p = 0, w = W, h = H) {
+/** Draws a raster image scaled to cover the 9:16 stage with smooth varied camera motion. */
+function drawCoverImage(ctx, img, p = 0, w = W, h = H, motion = 'push-in') {
   const baseScale = Math.max(w / img.width, h / img.height);
-  const zoom = 1 + 0.08 * p;
+  const k = clamp(p, 0, 1);
+  const smooth = k * k * (3 - 2 * k);
+  let zoom = 1.0;
+  let tx = 0.5; // 0 = left edge aligned, 1 = right edge aligned
+  let ty = 0.4; // 0 = top edge aligned, 1 = bottom edge aligned
+
+  switch (motion) {
+    case 'pull-out':
+      zoom = mix(1.10, 1.01, smooth);
+      break;
+    case 'pan-right':
+      zoom = 1.08;
+      tx = mix(0.2, 0.8, smooth);
+      break;
+    case 'pan-left':
+      zoom = 1.08;
+      tx = mix(0.8, 0.2, smooth);
+      break;
+    case 'tilt-up':
+      zoom = 1.08;
+      ty = mix(0.75, 0.25, smooth);
+      break;
+    case 'push-in':
+    default:
+      zoom = mix(1.0, 1.09, smooth);
+      break;
+  }
+
   const dw = img.width * baseScale * zoom;
   const dh = img.height * baseScale * zoom;
-  ctx.drawImage(img, (w - dw) / 2, (h - dh) * 0.4, dw, dh);
+  ctx.drawImage(img, (w - dw) * tx, (h - dh) * ty, dw, dh);
 }
 
 /** Streams rendered RGBA frames to FFmpeg and encodes a clip matching video_renderer specs. */
@@ -72,10 +100,20 @@ async function renderScene(scene, seconds, file) {
   return streamFrames(Math.ceil(seconds * FPS), file, (ctx, p, t) => drawFrame(ctx, scene, p, t));
 }
 
-/** Renders a static image buffer into an animated zoom-in clip. */
-async function renderImageClip(imageBuffer, seconds, file) {
+/** Renders a static image buffer (or optional before->after pair) into a smoothly animated 9:16 clip. */
+async function renderImageClip(imageBuffer, seconds, file, { motion = 'push-in', imageAfter = null } = {}) {
   const img = await loadImage(imageBuffer);
-  return streamFrames(Math.ceil(seconds * FPS), file, (ctx, p) => drawCoverImage(ctx, img, p));
+  const afterImg = imageAfter ? await loadImage(imageAfter) : null;
+  return streamFrames(Math.ceil(seconds * FPS), file, (ctx, p) => {
+    drawCoverImage(ctx, img, p, W, H, motion);
+    if (afterImg && p > 0.42) {
+      const alpha = ease(p, 0.42, 0.62);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      drawCoverImage(ctx, afterImg, p, W, H, motion);
+      ctx.restore();
+    }
+  });
 }
 
 /** Vertical 9:16 preview of a generated image, matching the exact crop viewers will see. */
@@ -83,7 +121,7 @@ async function imagePreviewSheet(imageBuffer, w = 540) {
   const h = Math.round(w * H / W);
   const canvas = createCanvas(w, h);
   const img = await loadImage(imageBuffer);
-  drawCoverImage(canvas.getContext('2d'), img, 0, w, h);
+  drawCoverImage(canvas.getContext('2d'), img, 0, w, h, 'push-in');
   return canvas.toBuffer('image/jpeg', 88);
 }
 
@@ -99,4 +137,4 @@ async function sceneSheet(scene, seconds = 3, moments = [0.05, 0.5, 0.95], w = 3
   return sheet.toBuffer('image/jpeg', 88);
 }
 
-module.exports = { renderScene, renderImageClip, imagePreviewSheet, sceneSheet, camera, label, clamp, mix, ease };
+module.exports = { renderScene, renderImageClip, drawCoverImage, imagePreviewSheet, sceneSheet, camera, label, clamp, mix, ease, MOTIONS };

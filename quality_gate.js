@@ -44,15 +44,24 @@ async function checkVideo(file, beats, timing) {
     const mid = (b.start + b.end) / 2;
     captions.push(expectedCaptionAt(groups, mid));
     const out = path.join(dir, `${i}.jpg`);
-    ffmpeg(['-ss', mid.toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=360:-2', out]);
+    ffmpeg(['-ss', mid.toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=480:-2', out]);
     return fs.readFileSync(out);
   });
   fs.rmSync(dir, { recursive: true, force: true });
   const lines = beats.map((b, i) => `${i + 1}. "${b.text}"${captions[i] ? ` (visible caption chunk at this frame: "${captions[i]}")` : ''}`).join('\n');
-  const review = await askJson(`These are ${frames.length} frames, in order, from a science Short. Frame N is captured midway through spoken line N. Captions intentionally display only 1-3 uppercase words at a time without punctuation.
+  const review = await askJson(`These are ${frames.length} frames, in order, from a vertical science Short. Frame N is captured midway through spoken line N. Captions intentionally display only 1-3 uppercase words at a time without punctuation.
 ${lines}
 Do NOT flag a caption just because it shows a short 1-3 word slice of line N (such as the expected chunk shown in parentheses).
-List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, a caption from a completely different line, pictures clearly unrelated to the line or literal word-pun mismatches (e.g. a highway bridge for "bridge of tissue", a gate padlock for a stuck finger, factory gears for body parts), inappropriate content, watermarks.
+Do NOT flag clean 3D editorial science illustrations (glowing brains, neurons, spines, nerves, human silhouettes, body-part diagrams) that accurately illustrate line N.
+List EVERY serious visual problem (any flagged frame will be replaced automatically with a custom AI illustration):
+- Raw green screen or blue chroma-key studio background.
+- Digital countdown timers or big black-background numbers.
+- Readable brand logos/text on shirts, signs, or objects (e.g. whiskey/clothing brand logos) or watermarks.
+- Pitch-black, murky, underexposed, or horror-lit frames where the subject is hard to see.
+- Misspelled on-screen text, text cut off by the screen edge, garbled AI text/labels, or a caption from a completely different line.
+- Pictures clearly unrelated to line N or literal word-pun mismatches (e.g. GPS map for "map of vessels", grass for "air", guitar for "vibrations", rain gutter for "pipe", ribbons for "couples", dark hallway for "escape route", marching band for "same direction", fiery eyeball for "kitchen", skincare mask for "sealed lips", random window blinds, abstract CGI tunnels, or unrelated close-up of a stranger's face/angry man/smiling child).
+- Wrong body action or badly cropped subject (especially Frame 1 hook: it must show what line 1 describes, not a random face or cropped shoulder).
+- Inappropriate content.
 Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames, temperature: 0.1 });
   (review.problems || []).forEach((p) => errors.push(`beat ${p.frame}: ${p.problem}`));
   return { measured: m, errors };
@@ -64,7 +73,7 @@ async function selfTest() {
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups, wrapThumbLines, selectThumbHighlights, renderThumbnailFromImage } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, generateNextTopic, writeScript, rewriteBeat } = require('./story_engine');
-  const { search, hasUsableClips, unseenQueries, LAST_RESORT_SCORE } = require('./footage_engine');
+  const { search, hasUsableClips, unseenQueries, inspectImagePixels, pickFile, isVerticalHit, collectFootage, MIN_SCORE } = require('./footage_engine');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
@@ -242,13 +251,41 @@ async function selfTest() {
   });
   assert.strictEqual(badSwap, null);
 
-  assert.strictEqual(LAST_RESORT_SCORE, 6);
+  assert.strictEqual(MIN_SCORE, 8);
   const triedQueries = new Set();
   assert.deepStrictEqual(unseenQueries(['Hand', ' hand ', '', 'Desk'], triedQueries), ['Hand', 'Desk']);
   assert.deepStrictEqual(unseenQueries(['HAND', 'desk', 'Rope'], triedQueries), ['Rope']);
   const usable = [{ id: 10, duration: 6, tags: 'eye', videos: { large: { url: 'https://x/v.mp4', width: 1920, height: 1080 } } }];
   assert.strictEqual(await hasUsableClips(['eye'], new Set([10]), 4, async () => usable), false);
   assert.strictEqual(await hasUsableClips(['eye'], new Set(), 4, async () => usable), true);
+
+  // Parentheses stripped from captions and rejected in newly written scripts
+  assert.deepStrictEqual(captionGroups([word('(both', 0, 0), word('clockwise)', 0, 0.2)]).map((g) => g.words.map((w) => w.show).join(' ')), ['BOTH CLOCKWISE']);
+  assert(checkScript({ beats: fakeBeats.map((b, i) => (i === 1 ? { ...b, text: 'Both move together (both clockwise).' } : b)) }, '').some((e) => /parentheses/i.test(e)));
+
+  // Vertical clip preference
+  const mixedHit = {
+    videos: {
+      large: { url: 'https://x/land.mp4', width: 1920, height: 1080 },
+      medium: { url: 'https://x/vert.mp4', width: 720, height: 1280 }
+    }
+  };
+  assert.strictEqual(pickFile(mixedHit).url, 'https://x/vert.mp4');
+  assert.strictEqual(isVerticalHit(mixedHit), true);
+
+  // Deterministic pixel checks: reject neon green screen & pitch-black, allow bright subject on dark & normal scenes
+  const { createCanvas } = require('@napi-rs/canvas');
+  const mkImg = (drawFn) => { const c = createCanvas(120, 120); drawFn(c.getContext('2d')); return c; };
+  assert.strictEqual(inspectImagePixels(mkImg((ctx) => { ctx.fillStyle = '#00FF20'; ctx.fillRect(0, 0, 120, 120); })).ok, false);
+  assert.strictEqual(inspectImagePixels(mkImg((ctx) => { ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, 120, 120); })).ok, false);
+  assert.strictEqual(inspectImagePixels(mkImg((ctx) => {
+    ctx.fillStyle = '#0A0E18'; ctx.fillRect(0, 0, 120, 120);
+    ctx.fillStyle = '#40B0FF'; ctx.fillRect(25, 20, 70, 80); // bright diagram on dark navy
+  })).ok, true);
+  assert.strictEqual(inspectImagePixels(mkImg((ctx) => {
+    ctx.fillStyle = '#E8D5C0'; ctx.fillRect(0, 0, 120, 120);
+    ctx.fillStyle = '#3A6B35'; ctx.fillRect(0, 60, 120, 60); // natural foliage green must pass
+  })).ok, true);
 
   let scriptCall = 0;
   const checked = await writeScript(fakeVideo, '', {
@@ -274,18 +311,90 @@ async function selfTest() {
   assert(Buffer.isBuffer(croppedPreview) && croppedPreview.length > 0);
   assert.strictEqual(hasCloudflare({}), false);
   assert.strictEqual(hasCloudflare({ CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok' }), true);
-  let cfReq = null;
+
+  // Cloudflare FLUX.2 Klein 4B native 9:16 FormData request + fallback to flux-1-schnell
+  const { CF_PRIMARY_MODEL, CF_FALLBACK_MODEL, CF_WIDTH, CF_HEIGHT, planDrawings, drawFallback } = require('./scene_writer');
+  const cfCalls = [];
   const cfBuf = await generateCloudflareImage('hand tendon diagram', {
     env: { CLOUDFLARE_ACCOUNT_ID: 'acc-1', CLOUDFLARE_API_TOKEN: 'tok-1' },
     sleepImpl: async () => {},
     fetchImpl: async (url, opts) => {
-      cfReq = { url, opts };
+      cfCalls.push({ url, opts });
       return { ok: true, status: 200, json: async () => ({ success: true, result: { image: Buffer.from('fake-jpg').toString('base64') } }) };
     }
   });
-  assert.strictEqual(cfReq.url, 'https://api.cloudflare.com/client/v4/accounts/acc-1/ai/run/@cf/black-forest-labs/flux-1-schnell');
-  assert.strictEqual(JSON.parse(cfReq.opts.body).steps, 4);
+  assert.strictEqual(cfCalls[0].url, `https://api.cloudflare.com/client/v4/accounts/acc-1/ai/run/${CF_PRIMARY_MODEL}`);
+  assert(cfCalls[0].opts.body instanceof FormData, 'FLUX.2 Klein must use FormData');
+  assert.strictEqual(cfCalls[0].opts.body.get('width'), String(CF_WIDTH));
+  assert.strictEqual(cfCalls[0].opts.body.get('height'), String(CF_HEIGHT));
+  assert.strictEqual(CF_WIDTH % 16, 0);
+  assert.strictEqual(CF_HEIGHT % 16, 0);
   assert.strictEqual(cfBuf.toString(), 'fake-jpg');
+
+  const fbCalls = [];
+  const fbBuf = await generateCloudflareImage('nerve cell', {
+    env: { CLOUDFLARE_ACCOUNT_ID: 'acc-1', CLOUDFLARE_API_TOKEN: 'tok-1' },
+    sleepImpl: async () => {},
+    fetchImpl: async (url, opts) => {
+      fbCalls.push({ url, opts });
+      if (url.includes(CF_PRIMARY_MODEL)) return { ok: false, status: 404, text: async () => 'not found' };
+      return { ok: true, status: 200, json: async () => ({ success: true, result: { image: Buffer.from('schnell-jpg').toString('base64') } }) };
+    }
+  });
+  assert.strictEqual(fbCalls.length, 2);
+  assert(fbCalls[1].url.includes(CF_FALLBACK_MODEL));
+  assert.strictEqual(fbBuf.toString(), 'schnell-jpg');
+
+  // Hybrid planner allows line 1 (hook) and last line (outro), and keeps stock beats null
+  const plan = await planDrawings(fakeBeats.slice(0, 3), {
+    askImpl: async () => ({
+      plan: [
+        { line: 1, source: 'ai', idea: 'hook visual' },
+        { line: 2, source: 'stock' },
+        { line: 3, source: 'ai', idea: 'outro visual' }
+      ]
+    })
+  });
+  assert.deepStrictEqual(plan, { 1: 'hook visual', 3: 'outro visual' });
+
+  // drawFallback rescues via SVG if Cloudflare fails
+  const svgRes = await drawFallback(fakeBeats[0], null, fakeBeats[1], 3, {}, {
+    idea: 'close up eye',
+    env: { CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok' },
+    sleepImpl: async () => {},
+    fetchImpl: async () => ({ ok: false, status: 403, text: async () => 'forbidden' }),
+    askImpl: async () => ({ score: 8 }),
+    svgFallback: async () => ({ scene: () => '', score: 8 })
+  });
+  assert(svgRes && typeof svgRes.scene === 'function');
+
+  // collectFootage routes forceAi beats AND Pixabay HTTP 500 straight to AI without failing
+  const tmpWork = fs.mkdtempSync(path.join(os.tmpdir(), 'tinywhys-hybrid-'));
+  try {
+    let pixabayCalls = 0;
+    const aiRescued = [];
+    const testBeats = [fakeBeats[0], fakeBeats[1]];
+    const testTiming = { duration: 6, beats: [{ start: 0, end: 3 }, { start: 3, end: 6 }] };
+    const testCache = { forceAi: new Set([1]) };
+    const resClips = await collectFootage(999, testBeats, testTiming, tmpWork, [], testCache, {
+      planScenesImpl: async () => async () => null,
+      findClipImpl: async () => { pixabayCalls++; const e = new Error('Pixabay HTTP 500'); throw e; },
+      drawFallbackImpl: async (beat, _p, _n, _s, _c, opts) => {
+        aiRescued.push({ text: beat.text, fb: opts.extraFeedback });
+        return { image: tinyImg, score: 9 };
+      },
+      renderImageImpl: async (_buf, _sec, outFile, opts) => {
+        fs.writeFileSync(outFile, 'mp4');
+        assert(opts.motion);
+        return outFile;
+      }
+    });
+    assert.strictEqual(resClips.length, 2);
+    assert.strictEqual(pixabayCalls, 1); // beat 1 skipped Pixabay completely via forceAi; beat 2 rescued HTTP 500
+    assert.strictEqual(aiRescued.length, 2);
+  } finally {
+    fs.rmSync(tmpWork, { recursive: true, force: true });
+  }
 
   const ledger = require('./usage_ledger');
   assert.strictEqual(ledger.YT_METHOD_COSTS['videos.insert'], 1600);

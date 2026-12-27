@@ -76,7 +76,7 @@ function captionGroups(words) {
   }
   flush();
   return groups.map((g, i) => ({
-    words: g.map((w) => ({ ...w, show: w.text.replace(/[.,!?;:"“”]+/g, '').toUpperCase() })),
+    words: g.map((w) => ({ ...w, show: w.text.replace(/[.,!?;:()"“”]+/g, '').toUpperCase() })),
     start: i === 0 ? 0 : g[0].start - 0.04,
     end: groups[i + 1] ? groups[i + 1][0].start - 0.04 : Infinity
   }));

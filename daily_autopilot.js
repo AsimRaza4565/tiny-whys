@@ -96,10 +96,22 @@ async function produce(video, outDir, usedClips, cache = {}) {
   console.log(`  ${out.duration}s, ${out.sizeMB} MB, ${check.measured.lufs} LUFS`);
   if (check.errors.length) {
     const err = new Error(`Quality check failed: ${check.errors.join('; ')}`);
-    const badBeats = check.errors.map((e) => Number(/^beat (\d+):/.exec(e)?.[1]) - 1).filter((n) => Number.isInteger(n) && n >= 0);
-    // Searches are cached, so a retry would pick the same clip again unless it is ruled out
+    const badBeats = [];
+    const badReasons = {};
+    for (const msg of check.errors) {
+      const m = /^beat (\d+):\s*(.+)/.exec(msg);
+      if (!m) continue;
+      const idx = Number(m[1]) - 1;
+      if (Number.isInteger(idx) && idx >= 0) {
+        if (!badBeats.includes(idx)) badBeats.push(idx);
+        badReasons[idx] = badReasons[idx] ? `${badReasons[idx]}; ${m[2]}` : m[2];
+      }
+    }
+    // Searches are cached, so a retry rules out bad clip IDs AND routes failed stock beats straight to AI
     err.badClips = badBeats.map((idx) => clips[idx]?.id).filter(Boolean);
     err.badBeats = badBeats;
+    err.badReasons = badReasons;
+    err.badWasStock = badBeats.filter((idx) => !clips[idx]?.drawn);
     err.badTiming = check.errors.some((e) => /^length .+ is outside/.test(e));
     err.badAudio = check.errors.some((e) => /loudness|stereo/i.test(e));
     err.badRender = !badBeats.length && !err.badTiming && !err.badAudio;
@@ -182,10 +194,15 @@ async function runAutopilot() {
         throw e;
       }
       rejected.push(...(e.badClips || []));
+      cache.forceAi = cache.forceAi || new Set();
+      cache.beatFeedback = cache.beatFeedback || {};
       (e.badBeats || []).forEach((idx) => {
         if (cache.clips) cache.clips[idx] = null;
         cache.drawTried?.delete(idx + 1);
+        if (e.badReasons?.[idx]) cache.beatFeedback[idx + 1] = e.badReasons[idx];
       });
+      // Any Pixabay clip rejected by quality_gate switches straight to AI instead of retrying Pixabay
+      (e.badWasStock || []).forEach((idx) => cache.forceAi.add(idx + 1));
       if (e.badAudio) cache.timing = null;
       if (e.badRender) Object.assign(cache, { clips: null, drawTried: null });
       if (e.noFootage && !video.beats) {
