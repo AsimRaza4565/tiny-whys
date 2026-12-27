@@ -2407,6 +2407,29 @@
       "status": "scheduled",
       "video_id": "pLARB0fJrvQ",
       "scheduled_slot": "2026-12-26T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Blue Field Entoptic Phenomenon",
+      "title": "Why Do You See White Dots in the Sky?",
+      "thumb_keywords": [
+        "White Dots"
+      ],
+      "hook": "You can see blood moving inside your eyes.",
+      "science_concept": "When you look at a clear blue sky, you might see tiny white dots darting around. These are not floaters or dust particles; they are actually your own white blood cells. The capillaries in front of your retina are usually filled with red blood cells that absorb blue light. White blood cells are larger and transparent to blue light, creating a moving gap in the shadows. Your brain perceives these gaps as bright, fast-moving sparks. You are literally watching your own immune system circulate in real-time.",
+      "try_this_tip": "Look at a bright blue sky and try to follow one specific spark—you will notice they follow set, curvy paths.",
+      "description": "Discover the science behind the tiny white sparks you see when looking at the sky. It is not a trick of the light, but a glimpse of your own blood flow.",
+      "pinned_comment": "Did you always think these were just dust particles?",
+      "tags": [
+        "human body",
+        "vision",
+        "biology",
+        "science facts",
+        "eyes"
+      ],
+      "id": 38,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "Quality check failed: beat 2: The visual shows someone writing with a pen on paper instead of looking up at a clear blue sky.; beat 9: The visual shows a curtain casting shadows in a room instead of blood cells or light gaps in capillaries.; beat 10: The visual shows someone looking through a photo "
     }
   ]
 }
