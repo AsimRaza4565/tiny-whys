@@ -2427,9 +2427,11 @@
         "eyes"
       ],
       "id": 38,
-      "status": "failed",
+      "status": "scheduled",
       "failedRuns": 2,
-      "lastError": "Quality check failed: beat 14: Literal word-pun mismatch: shows a GPS digital map website on a laptop screen for the word 'map' in 'map of the vessels'."
+      "lastError": "Quality check failed: beat 14: Literal word-pun mismatch: shows a GPS digital map website on a laptop screen for the word 'map' in 'map of the vessels'.",
+      "video_id": "onVJMvCjqAE",
+      "scheduled_slot": "2026-12-27T17:00:00.000Z (10:00 PM PKT)"
     },
     {
       "topic": "Sensory adaptation (habituation to clothing)",
