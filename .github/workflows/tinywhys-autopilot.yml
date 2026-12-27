@@ -1,7 +1,7 @@
 # Tiny Whys Daily Autopilot — Produces & schedules 1 Short every day for 10:00 PM PKT (17:00 UTC).
 # Mirrors Everstoke's channel-autopilot.yml pattern:
-#   - Primary trigger: cron-job.org firing repository_dispatch ("autopilot") at 09:40 UTC (2:40 PM PKT)
-#   - Backup trigger : GitHub Actions schedule cron, ignored if it starts outside 08:00-16:00 UTC
+#   - Primary trigger: cron-job.org firing repository_dispatch ("autopilot") at 01:35 UTC (6:35 AM PKT)
+#   - Backup trigger : GitHub Actions schedule cron, ignored if it starts outside 01:00-12:00 UTC
 #   - Manual trigger : workflow_dispatch (with optional dry_run / force / video_id)
 
 name: "🎬 Tiny Whys Daily Autopilot (10:00 PM PKT)"
@@ -10,10 +10,11 @@ on:
   repository_dispatch:
     types: [autopilot]
   schedule:
-    # Backup only, after cron-job.org's 09:40 UTC run: 10:10 and 10:40 UTC (3:10 and 3:40 PM PKT).
+    # Backup only, after cron-job.org's 01:35 UTC run (28 min after Everstoke's 01:07 UTC to avoid
+    # overlapping Cloudflare Workers AI calls): 02:05 and 02:35 UTC (7:05 and 7:35 AM PKT).
     # GitHub can start these hours late, so the timing job drops any that start outside
-    # 08:00-16:00 UTC (before the 17:00 UTC publish slot). The sweeper covers a missed day.
-    - cron: '10,40 10 * * *'
+    # 01:00-12:00 UTC (before the sweeper and 17:00 UTC publish slot).
+    - cron: '05,35 2 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -46,11 +47,11 @@ jobs:
       - id: check
         run: |
           now=$((10#$(date -u +%H%M)))
-          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$now" -ge 800 ] && [ "$now" -lt 1600 ]; }; then
+          if [ "${{ github.event_name }}" != "schedule" ] || { [ "$now" -ge 100 ] && [ "$now" -lt 1200 ]; }; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
             echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Scheduled run started at $(date -u +%H:%M) UTC, outside 08:00-16:00 UTC. Skipping; cron-job.org is the main trigger."
+            echo "::notice::Scheduled run started at $(date -u +%H:%M) UTC, outside 01:00-12:00 UTC. Skipping; cron-job.org is the main trigger."
           fi
 
   produce-and-schedule:
