@@ -73,7 +73,7 @@ async function selfTest() {
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups, wrapThumbLines, selectThumbHighlights, renderThumbnailFromImage } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, generateNextTopic, writeScript, rewriteBeat } = require('./story_engine');
-  const { search, hasUsableClips, unseenQueries, inspectImagePixels, pickFile, isVerticalHit, collectFootage, MIN_SCORE } = require('./footage_engine');
+  const { search, hasUsableClips, unseenQueries, selectCandidates, shortlist, inspectImagePixels, pickFile, isVerticalHit, collectFootage, MIN_SCORE, SHORTLIST_MIN_SCORE, MAX_SHEET_CLIPS, MAX_SHORTLIST_PICKS } = require('./footage_engine');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
@@ -252,12 +252,52 @@ async function selfTest() {
   assert.strictEqual(badSwap, null);
 
   assert.strictEqual(MIN_SCORE, 8);
+  assert.strictEqual(SHORTLIST_MIN_SCORE, 6);
   const triedQueries = new Set();
   assert.deepStrictEqual(unseenQueries(['Hand', ' hand ', '', 'Desk'], triedQueries), ['Hand', 'Desk']);
   assert.deepStrictEqual(unseenQueries(['HAND', 'desk', 'Rope'], triedQueries), ['Rope']);
   const usable = [{ id: 10, duration: 6, tags: 'eye', videos: { large: { url: 'https://x/v.mp4', width: 1920, height: 1080 } } }];
   assert.strictEqual(await hasUsableClips(['eye'], new Set([10]), 4, async () => usable), false);
   assert.strictEqual(await hasUsableClips(['eye'], new Set(), 4, async () => usable), true);
+
+  // Candidate pooling keeps Pixabay relevance order across queries and does not let vertical clips drown out landscape ones
+  const mkHit = (id, width = 1920, height = 1080, tags = 'blue sky') => ({ id, duration: 8, tags, videos: { large: { url: `https://x/${id}.mp4`, width, height } } });
+  const q1 = [mkHit(1), mkHit(2), mkHit(3, 1080, 1920), mkHit(4), mkHit(5), mkHit(6), mkHit(7), mkHit(8), mkHit(9)];
+  const q2 = [mkHit(10), mkHit(2), mkHit(11, 1080, 1920), mkHit(12)];
+  const pooled = selectCandidates([q1, q2], new Set(), 3);
+  assert.strictEqual(pooled.rawCount, 13);
+  assert.strictEqual(pooled.eligibleCount, 13);
+  assert.deepStrictEqual(pooled.hits.slice(0, 4).map((h) => h.id), [1, 10, 2, 3]);
+  assert(!pooled.hits.some((h) => h.id === 9), 'perQuery cap keeps q1 to top 8');
+  assert(pooled.hits.length <= MAX_SHEET_CLIPS);
+
+  // Shortlist uses unbiased prompt, accepts 6-7/10 thumbnails sorted desc, and exposes topScore/reason when rejected
+  const slSheet = { image: Buffer.from('sheet'), hits: [mkHit(101), mkHit(102), mkHit(103), mkHit(104)] };
+  let slPrompt = '';
+  const slPass = await shortlist(
+    { text: 'Look up at a clear blue sky.', visual: 'person looking up at blue sky' },
+    'Look up at a clear blue sky.',
+    slSheet,
+    {
+      askImpl: async (p) => {
+        slPrompt = p;
+        return { picks: [{ number: 1, score: 6 }, { number: 2, score: 7 }, { number: 3, score: 8 }, { number: 4, score: 5 }] };
+      }
+    }
+  );
+  assert(!/AI illustration/i.test(slPrompt), 'shortlist prompt must not bias toward AI illustrations');
+  assert.deepStrictEqual(slPass.picks.map((h) => h.id), [103, 102, 101]);
+  assert.strictEqual(slPass.picks.length, MAX_SHORTLIST_PICKS);
+  assert.strictEqual(slPass.topScore, 8);
+  const slMiss = await shortlist(
+    { text: 'Look up at a clear blue sky.', visual: 'person looking up at blue sky' },
+    'Look up at a clear blue sky.',
+    slSheet,
+    { askImpl: async () => ({ picks: [], topScore: 4, reason: 'only dark clouds' }) }
+  );
+  assert.deepStrictEqual(slMiss.picks, []);
+  assert.strictEqual(slMiss.topScore, 4);
+  assert.strictEqual(slMiss.reason, 'only dark clouds');
 
   // Parentheses stripped from captions and rejected in newly written scripts
   assert.deepStrictEqual(captionGroups([word('(both', 0, 0), word('clockwise)', 0, 0.2)]).map((g) => g.words.map((w) => w.show).join(' ')), ['BOTH CLOCKWISE']);

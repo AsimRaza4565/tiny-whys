@@ -16,7 +16,11 @@ require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const SEARCH_CACHE = path.join(__dirname, '.footage_cache');
 const DAY_MS = 24 * 3600 * 1000;
-const MIN_SCORE = 8; // strict bar — anything weaker switches to a custom AI illustration instead of filler
+const MIN_SCORE = 8; // strict bar on real 9:16 video frames in chooseMoment()
+const SHORTLIST_MIN_SCORE = 6; // looser bar on small contact-sheet thumbnails so good clips get inspected properly
+const MAX_PER_QUERY = 8;
+const MAX_SHEET_CLIPS = 20;
+const MAX_SHORTLIST_PICKS = 3;
 const BAD_TAGS = /ai generated|generated ai|green ?screen|chroma|blue ?screen|countdown|timer|subscribe|lower ?third|\btext\b|watermark|logo|overlay|template|motion graphic|background loop|abstract tunnel|wireframe|\bhud\b/i;
 const SHEET = { cols: 4, w: 360, h: 202 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -200,10 +204,11 @@ async function contactSheet(hits) {
   return { image: canvas.toBuffer('image/jpeg', 88), hits: usable.map((u) => u.hit) };
 }
 
-const RULES = `Score 0-10 strictly (if in doubt, score LOW because we have custom AI illustrations as a better option!):
-- 9-10 = unmistakably shows the exact everyday subject or action for the spoken line, bright, crisp, vertical-friendly, zero distractions.
-- 8 = clearly matches the exact line and looks great to someone watching without sound.
-- 0-7 = reject (generic filler, weak match, moody/dark shot, cropped subject, or metaphor stretch).
+const RULES = `Score 0-10 carefully:
+- 9-10 = unmistakably shows the exact everyday subject or action for the spoken line, bright, crisp, zero distractions.
+- 8 = clearly matches the exact line and reads well to someone watching without sound.
+- 6-7 = plausible match that might work if cropped well, or slightly generic/loose.
+- 0-5 = reject (wrong subject, poor quality, or distraction).
 Score 0-4 IMMEDIATELY for ANY of these:
 - Green screen or blue chroma-key studio background.
 - Digital countdown timers, clock digits on black, HUD graphics, or abstract glowing tunnels.
@@ -213,17 +218,26 @@ Score 0-4 IMMEDIATELY for ANY of these:
 - Extreme close-up of a random face/angry man/smiling child unless the line specifically calls for that expression.
 - Wrong body part or action (e.g. "shhh" finger over lips instead of pinching nose, keyboard typing instead of foot, marker on wall instead of drawing in air).`;
 
-/** Step 1: shortlist clips from their preview images. */
-async function shortlist(beat, script, sheet) {
-  const r = await askJson(`You choose real-world footage for a vertical science Short. Only pick a clip if it genuinely shines — if none truly fit, return an empty list so an AI science illustration is used instead.
+/** Step 1: shortlist clips from their preview thumbnails (unbiased; real 9:16 frames are checked strictly next). */
+async function shortlist(beat, script, sheet, { askImpl = askJson } = {}) {
+  const r = await askImpl(`You pick candidate real-world stock clips for a vertical science Short.
 Full narration: "${script}"
 Line being spoken: "${beat.text}"
 Wanted on screen: ${beat.visual}
 
-The image shows numbered video clips. Pick up to 2 clips that unmistakably show what the line means to someone watching without sound, best first.
+The image shows numbered preview thumbnails. Pick up to ${MAX_SHORTLIST_PICKS} clips that reasonably depict this line so we can download them and inspect full 9:16 frames in the next step.
+Do NOT reject a strong clip just because the preview tile is small or horizontal/landscape — the next step tests real vertical crops and checks the exact frames strictly.
+Only return an empty list if none of the thumbnails depict the subject at all (or every candidate violates the disqualifiers below).
 ${RULES}
-Return JSON: {"picks":[{"number":1,"score":0}]}`, { images: [sheet.image], temperature: 0.1 });
-  return (r.picks || []).filter((p) => Number(p.score) >= MIN_SCORE && sheet.hits[Number(p.number) - 1]).slice(0, 2).map((p) => sheet.hits[Number(p.number) - 1]);
+Return JSON: {"picks":[{"number":1,"score":0}],"topScore":0,"reason":"brief reason if nothing fits"}`, { images: [sheet.image], temperature: 0.1 });
+  const ranked = (r.picks || [])
+    .filter((p) => sheet.hits[Number(p.number) - 1])
+    .map((p) => ({ hit: sheet.hits[Number(p.number) - 1], score: Number(p.score) || 0 }))
+    .sort((a, b) => b.score - a.score);
+  const picks = ranked.filter((p) => p.score >= SHORTLIST_MIN_SCORE).slice(0, MAX_SHORTLIST_PICKS).map((p) => p.hit);
+  const topScore = ranked[0]?.score ?? (r.topScore !== undefined && r.topScore !== null && Number.isFinite(Number(r.topScore)) ? Number(r.topScore) : null);
+  const reason = String(r.reason || '').trim();
+  return { picks, topScore, reason };
 }
 
 /** Checks whether at least one query returns a usable Pixabay clip (reuses 24h search cache). */
@@ -327,31 +341,66 @@ function unseenQueries(queries, tried) {
 }
 
 /**
- * Tries up to 2 fast Pixabay rounds with strict >=8/10 quality.
- * Throws `err.noFootage = true` quickly when stock doesn't match cleanly so AI rescues the beat.
+ * Builds a balanced contact-sheet candidate pool by round-robining across queries
+ * in Pixabay relevance order so neither one query nor loosely tagged vertical clips crowd out relevant landscape shots.
+ */
+function selectCandidates(queryHitLists, taken = new Set(), seconds = 0, { perQuery = MAX_PER_QUERY, maxTotal = MAX_SHEET_CLIPS } = {}) {
+  let rawCount = 0;
+  let eligibleCount = 0;
+  const buckets = queryHitLists.map((hits) => {
+    rawCount += (hits || []).length;
+    const ok = (hits || []).filter((h) => !taken.has(h.id) && h.duration >= seconds + 0.4 && pickFile(h) && !BAD_TAGS.test(h.tags || ''));
+    eligibleCount += ok.length;
+    return ok.slice(0, perQuery);
+  });
+  const pool = new Map();
+  for (let idx = 0; pool.size < maxTotal; idx++) {
+    let added = false;
+    for (const bucket of buckets) {
+      if (idx >= bucket.length) continue;
+      added = true;
+      const h = bucket[idx];
+      if (!pool.has(h.id)) pool.set(h.id, h);
+      if (pool.size >= maxTotal) break;
+    }
+    if (!added) break;
+  }
+  return { hits: [...pool.values()], rawCount, eligibleCount };
+}
+
+/**
+ * Tries up to 2 fast Pixabay rounds: unbiased thumbnail shortlist (>=6/10) followed by strict >=8/10 vertical frame check.
+ * Throws `err.noFootage = true` with full diagnostics when stock doesn't match cleanly so AI rescues the beat.
  */
 async function findClip(beat, index, seconds, script, taken, workDir) {
   const file = path.join(workDir, `clip_${index + 1}.mp4`);
   const tried = new Set();
   const seen = [];
+  let totalRaw = 0;
+  let totalEligible = 0;
+  let totalSheet = 0;
+  let bestShortlistScore = null;
+  let bestShortlistReason = '';
   let queries = beat.queries;
 
   for (let round = 0; round < 2; round++) {
-    const pool = new Map();
+    const queryHitLists = [];
     for (const q of unseenQueries(queries, tried)) {
-      const hits = await search(q);
-      hits
-        .filter((h) => !taken.has(h.id) && h.duration >= seconds + 0.4 && pickFile(h) && !BAD_TAGS.test(h.tags || ''))
-        .sort((a, b) => Number(isVerticalHit(b)) - Number(isVerticalHit(a)))
-        .slice(0, 7)
-        .forEach((h) => pool.set(h.id, h));
+      queryHitLists.push(await search(q));
     }
-    const hits = [...pool.values()]
-      .sort((a, b) => Number(isVerticalHit(b)) - Number(isVerticalHit(a)))
-      .slice(0, 12);
+    const { hits, rawCount, eligibleCount } = selectCandidates(queryHitLists, taken, seconds);
+    totalRaw += rawCount;
+    totalEligible += eligibleCount;
     const sheet = hits.length ? await contactSheet(hits) : null;
-    const picked = sheet ? await shortlist(beat, script, sheet) : [];
-    for (const hit of picked) {
+    totalSheet += sheet?.hits.length || 0;
+    const sl = sheet ? await shortlist(beat, script, sheet) : { picks: [], topScore: null, reason: '' };
+    if (sl.topScore !== null && (bestShortlistScore === null || sl.topScore > bestShortlistScore)) {
+      bestShortlistScore = sl.topScore;
+      bestShortlistReason = sl.reason || '';
+    } else if (!bestShortlistReason && sl.reason) {
+      bestShortlistReason = sl.reason;
+    }
+    for (const hit of sl.picks) {
       taken.add(hit.id);
       await download(hit, file);
       const m = await chooseMoment(beat, script, index === 0, file, hit, seconds);
@@ -359,12 +408,21 @@ async function findClip(beat, index, seconds, script, taken, workDir) {
       seen.push(`${m?.score ?? 0}: ${m?.shows || 'unclear'}`);
     }
     if (round === 1) break;
-    const more = await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find a strict match for "${beat.text}" (wanted: ${beat.visual}${seen.length ? `; rejected: ${seen.slice(-2).join(' | ')}` : ''}).
+    const rejectHint = seen.length
+      ? `; rejected: ${seen.slice(-2).join(' | ')}`
+      : (bestShortlistReason ? `; shortlist note: ${bestShortlistReason}` : '');
+    const more = await askJson(`Stock-video searches ${JSON.stringify([...tried])} did not find a strict match for "${beat.text}" (wanted: ${beat.visual}${rejectHint}).
 Suggest 3 different simple 1-2 word searches (NOT in ${JSON.stringify([...tried])}) ONLY if ordinary footage literally depicts this scene; avoid word-pun metaphors. Return JSON: {"queries":["","",""]}`, { temperature: 0.2 });
     queries = (more.queries || []).map(String);
   }
 
-  const err = new Error(`No matching footage for "${beat.text}" (rejected: ${seen.join(' | ') || 'nothing found'})`);
+  const triedList = [...tried].map((q) => `"${q}"`).join(', ') || 'none';
+  const topNote = bestShortlistScore !== null
+    ? `${bestShortlistScore}/10${bestShortlistReason ? ` "${bestShortlistReason}"` : ''}`
+    : (bestShortlistReason ? `"${bestShortlistReason}"` : 'none');
+  const err = new Error(
+    `No matching footage for "${beat.text}" (queries: ${triedList}; hits: ${totalRaw} raw/${totalEligible} eligible/${totalSheet} sheet; top shortlist: ${topNote}; rejected: ${seen.join(' | ') || 'nothing found'})`
+  );
   err.noFootage = true;
   err.beatIndex = index;
   err.beatText = beat.text;
@@ -470,9 +528,16 @@ module.exports = {
   fetchWithRetry,
   hasUsableClips,
   unseenQueries,
+  selectCandidates,
+  shortlist,
+  findClip,
   inspectImagePixels,
   pickFile,
   isVerticalHit,
   MIN_SCORE,
+  SHORTLIST_MIN_SCORE,
+  MAX_PER_QUERY,
+  MAX_SHEET_CLIPS,
+  MAX_SHORTLIST_PICKS,
   BAD_TAGS
 };
