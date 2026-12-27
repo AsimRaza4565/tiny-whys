@@ -2430,6 +2430,29 @@
       "status": "failed",
       "failedRuns": 2,
       "lastError": "Quality check failed: beat 14: Literal word-pun mismatch: shows a GPS digital map website on a laptop screen for the word 'map' in 'map of the vessels'."
+    },
+    {
+      "topic": "Sensory adaptation (habituation to clothing)",
+      "title": "Why Don't You Feel Your Own Clothes?",
+      "thumb_keywords": [
+        "Own Clothes"
+      ],
+      "hook": "Your brain is hiding your own clothes from you.",
+      "science_concept": "This phenomenon is known as sensory adaptation, where your nervous system stops responding to a constant stimulus. Your skin is covered in touch receptors that fire rapidly when you first put on a shirt or a watch. If the pressure remains steady and unchanging, these neurons eventually stop sending signals to the brain to prevent information overload. This allows your brain to focus its limited processing power on new or changing sensations in your environment. The moment you move or the fabric shifts, those sensors re-awaken and start firing again. It is an essential biological filter that keeps your brain from being constantly distracted by its own environment.",
+      "try_this_tip": "Close your eyes and try to feel exactly where your socks touch your skin.",
+      "description": "Your brain filters out the constant sensation of clothing to prevent sensory overload. Here is the science behind why you only notice your clothes when you think about them.",
+      "pinned_comment": "Did you suddenly feel your shirt as soon as I mentioned it?",
+      "tags": [
+        "sensory adaptation",
+        "brain facts",
+        "neuroscience",
+        "human body mysteries",
+        "how we feel"
+      ],
+      "id": 39,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "No matching footage for \"Feel the shirt on your shoulders right now.\" (rejected: 2: hands massaging someone's back and shoulders, not a close-up of a hand resting on shirt fabric | 2: blurry and cut-off view of a person lying down on a wooden floor, missing the shoulder and shirt fabric | 3: A hand "
     }
   ]
 }
