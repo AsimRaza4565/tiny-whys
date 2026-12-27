@@ -59,6 +59,7 @@ Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames,
 }
 
 async function selfTest() {
+  process.env.TINY_WHYS_SKIP_DB = '1';
   const assert = require('assert');
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups, wrapThumbLines, selectThumbHighlights, renderThumbnailFromImage } = require('./video_renderer');
@@ -285,6 +286,11 @@ async function selfTest() {
   assert.strictEqual(cfReq.url, 'https://api.cloudflare.com/client/v4/accounts/acc-1/ai/run/@cf/black-forest-labs/flux-1-schnell');
   assert.strictEqual(JSON.parse(cfReq.opts.body).steps, 4);
   assert.strictEqual(cfBuf.toString(), 'fake-jpg');
+
+  const ledger = require('./usage_ledger');
+  assert.strictEqual(ledger.YT_METHOD_COSTS['videos.insert'], 1600);
+  assert.strictEqual(ledger.classifyQuotaError(429, 'RequestsPerDay'), 'daily_quota');
+  assert.strictEqual(await ledger.recordKeyUsage({ key_name: 'k', provider: 'gemini', action: 'text' }), false);
 
   console.log('All self-tests passed');
 }

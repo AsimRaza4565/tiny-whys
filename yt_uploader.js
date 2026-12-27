@@ -8,6 +8,7 @@ const path = require('path');
 const { Readable } = require('stream');
 const { google } = require('googleapis');
 const { PUBLISH_LABEL, getNextPublishSlotISO } = require('./schedule_config');
+const { wrapYouTubeClient, recordKeyUsage, classifyQuotaError } = require('./usage_ledger');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const CLIENT_ID = process.env.YOUTUBE_CLIENT_ID;
@@ -115,7 +116,7 @@ function getOAuthClient() {
  * Supports YOUTUBE_REFRESH_TOKEN env, YT_TOKEN_TINY_WHYS JSON env, or local youtube_token.json.
  */
 function getYouTubeClient() {
-  return google.youtube({ version: 'v3', auth: getOAuthClient() });
+  return wrapYouTubeClient(google.youtube({ version: 'v3', auth: getOAuthClient() }));
 }
 
 /**
@@ -147,7 +148,7 @@ async function uploadThumbnailWithFallback(videoId, thumbnailPath) {
     return { ok: false, reason: 'thumbnail file missing' };
   }
   const oauth2Client = getOAuthClient();
-  const yt = google.youtube({ version: 'v3', auth: oauth2Client });
+  const yt = wrapYouTubeClient(google.youtube({ version: 'v3', auth: oauth2Client }));
   const buf = fs.readFileSync(thumbnailPath);
 
   const procStatus = await waitForVideoProcessing(yt, videoId, 60000);
@@ -186,6 +187,17 @@ async function uploadThumbnailWithFallback(videoId, thumbnailPath) {
         }
       );
       const bodyText = await restRes.text();
+      await recordKeyUsage({
+        key_name: 'TINY_WHYS_YOUTUBE_DATA_API',
+        provider: 'youtube',
+        channel_id: 'tiny-whys',
+        action: 'thumbnails.set',
+        model: 'youtube-v3',
+        quota_units: 50,
+        ok: restRes.ok,
+        http_status: restRes.status,
+        error_class: restRes.ok ? null : classifyQuotaError(restRes.status, bodyText),
+      });
       if (!restRes.ok) {
         throw new Error(`HTTP ${restRes.status}: ${bodyText.slice(0, 220)}`);
       }

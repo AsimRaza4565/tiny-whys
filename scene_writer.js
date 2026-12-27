@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { askJson } = require('./ai_client');
 const { camera, ease, imagePreviewSheet, mix, sceneSheet } = require('./scene_engine');
+const { recordKeyUsage, extractRateLimitHeaders, classifyQuotaError } = require('./usage_ledger');
 
 const MIN_SCORE = 8;
 const FALLBACK_MIN_SCORE = 7;
@@ -46,6 +47,17 @@ async function generateCloudflareImage(prompt, {
         body: JSON.stringify({ prompt: String(prompt).slice(0, 2048), steps }),
         signal: AbortSignal.timeout(timeoutMs)
       });
+      await recordKeyUsage({
+        key_name: 'TINY_WHYS_CLOUDFLARE_API_TOKEN',
+        provider: 'cloudflare',
+        channel_id: 'tiny-whys',
+        action: 'image',
+        model: CF_MODEL,
+        ok: res.ok,
+        http_status: res.status,
+        error_class: res.ok ? null : classifyQuotaError(res.status),
+        ...extractRateLimitHeaders(res),
+      }, { skip: fetchImpl !== fetch });
       if (!res.ok) {
         const detail = String(await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140);
         const retryable = res.status === 429 || res.status >= 500;

@@ -19,6 +19,7 @@ const { collectFootage } = require('./footage_engine');
 const { renderVideo } = require('./video_renderer');
 const { checkVideo } = require('./quality_gate');
 const { notifyScheduled, notifyRunError } = require('./slack_notify');
+const { isExternalPaused } = require('./usage_ledger');
 
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
@@ -121,6 +122,14 @@ async function runAutopilot() {
   const today = new Date().toISOString().slice(0, 10);
   const state = loadJson(STATE_PATH);
   const rules = loadJson(RULES_PATH);
+  if (!FORCE && !DRY_RUN && !explicitId) {
+    const ext = await isExternalPaused('tiny-whys', today);
+    const localPaused = Boolean(state.paused || ((state.pausedUntil || '') >= today));
+    if (localPaused || ext.paused) {
+      console.log(`Tiny Whys autopilot is paused${ext.paused ? ' (via Studio)' : ''} — skipping run.`);
+      return;
+    }
+  }
   if (!manual && !HEAL && state.lastRunDate >= today) {
     console.log(`Today's Short is already done (${state.lastRunDate}).`);
     return;

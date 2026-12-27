@@ -10,6 +10,7 @@ const { spawnSync } = require('child_process');
 const { getNextPublishSlotISO } = require('./schedule_config');
 const { getRecentChannelVideos, postFirstComments } = require('./yt_uploader');
 const { checkPublishWatch, notifyRunError } = require('./slack_notify');
+const { isExternalPaused } = require('./usage_ledger');
 
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
 
@@ -35,6 +36,14 @@ async function runSweeper() {
     console.log(`OK: today has "${match.title}" (${match.id}).`);
     return;
   }
+  try {
+    const state = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8'));
+    const ext = await isExternalPaused('tiny-whys', today);
+    if (state.paused || ((state.pausedUntil || '') >= today) || ext.paused) {
+      console.log(`Tiny Whys is paused${ext.paused ? ' (via Studio)' : ''} — skipping sweeper heal.`);
+      return;
+    }
+  } catch { /* ignore */ }
   if (!getNextPublishSlotISO().startsWith(today)) {
     console.log("Too late for today's slot. Tomorrow's run will continue as normal.");
     return;

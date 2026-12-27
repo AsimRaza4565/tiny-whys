@@ -11,6 +11,7 @@ const { askJson } = require('./ai_client');
 const { ffmpeg } = require('./video_renderer');
 const { renderScene, renderImageClip } = require('./scene_engine');
 const { planScenes, drawFallback } = require('./scene_writer');
+const { recordKeyUsage, extractRateLimitHeaders, classifyQuotaError } = require('./usage_ledger');
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const SEARCH_CACHE = path.join(__dirname, '.footage_cache');
@@ -74,10 +75,39 @@ async function search(query, { fetchImpl = fetch, sleepImpl = sleep, cacheDir = 
 
   if (!process.env.PIXABAY_API_KEY) throw new Error('PIXABAY_API_KEY missing');
 
+  const trackedFetch = async (url, opts) => {
+    try {
+      const r = await fetchImpl(url, opts);
+      await recordKeyUsage({
+        key_name: 'TINY_WHYS_PIXABAY_API_KEY',
+        provider: 'pixabay',
+        channel_id: 'tiny-whys',
+        action: 'search',
+        model: 'pixabay-videos',
+        ok: r.ok,
+        http_status: r.status,
+        error_class: r.ok ? null : classifyQuotaError(r.status),
+        ...extractRateLimitHeaders(r),
+      }, { skip: fetchImpl !== fetch });
+      return r;
+    } catch (e) {
+      await recordKeyUsage({
+        key_name: 'TINY_WHYS_PIXABAY_API_KEY',
+        provider: 'pixabay',
+        channel_id: 'tiny-whys',
+        action: 'search',
+        model: 'pixabay-videos',
+        ok: false,
+        error_class: classifyQuotaError(0, e?.message),
+      }, { skip: fetchImpl !== fetch });
+      throw e;
+    }
+  };
+
   const res = await fetchWithRetry(
     `https://pixabay.com/api/videos/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&per_page=40&safesearch=true`,
     `Pixabay search "${q}"`,
-    { fetchImpl, sleepImpl, timeoutMs: 30000, maxAttempts: 4, baseDelayMs: 2000 }
+    { fetchImpl: trackedFetch, sleepImpl, timeoutMs: 30000, maxAttempts: 4, baseDelayMs: 2000 }
   );
   const hits = (await res.json()).hits || [];
   fs.writeFileSync(file, JSON.stringify(hits));
