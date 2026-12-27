@@ -2427,9 +2427,9 @@
         "eyes"
       ],
       "id": 38,
-      "status": "planned",
-      "failedRuns": 1,
-      "lastError": "Quality check failed: beat 2: The visual shows someone writing with a pen on paper instead of looking up at a clear blue sky.; beat 9: The visual shows a curtain casting shadows in a room instead of blood cells or light gaps in capillaries.; beat 10: The visual shows someone looking through a photo "
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "Quality check failed: beat 14: Literal word-pun mismatch: shows a GPS digital map website on a laptop screen for the word 'map' in 'map of the vessels'."
     }
   ]
 }
