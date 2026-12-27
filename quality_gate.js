@@ -52,7 +52,7 @@ async function checkVideo(file, beats, timing) {
   const review = await askJson(`These are ${frames.length} frames, in order, from a vertical science Short. Frame N is captured midway through spoken line N. Captions intentionally display only 1-3 uppercase words at a time without punctuation.
 ${lines}
 Do NOT flag a caption just because it shows a short 1-3 word slice of line N (such as the expected chunk shown in parentheses).
-Do NOT flag clean 3D editorial science illustrations (glowing brains, neurons, spines, nerves, human silhouettes, body-part diagrams) that accurately illustrate line N.
+This video intentionally uses a HYBRID style mixing real-world live-action stock clips and clean 3D editorial science illustrations (glowing brains, neurons, spines, nerves, human silhouettes, body-part diagrams). Do NOT flag a frame for switching between live-action footage and 3D illustration, or for "inconsistent visual style" / "style continuity" — only flag actual content, quality, framing, or caption errors.
 List EVERY serious visual problem (any flagged frame will be replaced automatically with a custom AI illustration):
 - Raw green screen or blue chroma-key studio background.
 - Digital countdown timers or big black-background numbers.
