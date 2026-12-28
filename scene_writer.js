@@ -143,37 +143,36 @@ function checkSpec(spec) {
 }
 
 /**
- * Smart hybrid router: chooses "ai" vs "stock" for EVERY line (including line 1 hook and the last line).
- * Typical split: ~65-80% AI vertical science illustrations, ~20-35% unmistakable everyday Pixabay shots.
+ * Stock-first hybrid router: chooses "stock" vs "ai" for EVERY line (including line 1 hook and the last line).
+ * Typical split: ~60-70% real Pixabay video clips, ~30-40% AI vertical science illustrations (usually 3-5 beats).
  */
 async function planDrawings(beats, { askImpl = askJson } = {}) {
   const r = await askImpl(`A vertical science Short shows one picture per spoken line:
 ${beats.map((b, i) => `${i + 1}. "${b.text}" (suggested visual: ${b.visual || 'none'})`).join('\n')}
 
-Decide for EVERY line whether it should use "ai" (custom vertical 9:16 3D science illustration) or "stock" (real Pixabay stock video).
-Use "ai" (aim for roughly 65-80% of lines) for:
-- Line 1 (the hook) whenever it shows a specific body trick, illusion, anatomy, or anomaly (almost always "ai" so viewers stop scrolling immediately!).
-- Any anatomy, inside-the-body process, brain, nerves, spine, tendons, blood vessels, airflow, pressure, receptors, or muscles.
-- Any specific physical action/test stock sites never have cleanly (e.g., pinching nose while humming, pressing wrist against doorway, crossing index and middle fingers, tracing a 6 in the air, staring at a dot, covering one eye).
-- Any metaphor or comparison (mental chapters, lid on a bottle, crossed wires, pipe with no exit, ghost pulling arm) — NEVER send metaphors to stock video, because stock sites show literal word-puns (guitars, rain gutters, ribbons, dark hallways).
-- The last line whenever it depicts a specific test, result, or science visual.
+Decide for EVERY line whether it should use "stock" (real Pixabay stock video) or "ai" (custom vertical 9:16 3D science illustration).
+Use a STOCK-FIRST hybrid split: aim for roughly 60-70% "stock" (real moving video) and 30-40% "ai" (typically 3-5 beats for the lines a camera cannot film cleanly).
 
-Use "stock" ONLY for simple, unmistakable everyday real-world scenes or natural emotions that Pixabay definitely films clearly:
-- Examples: person thinking/wondering, smiling person relaxing, person walking in a park/autumn leaves, flipping book pages, feet moving/walking, clock ticking, rain falling, airplane window, ocean waves, pouring coffee.
-- Never use "stock" for dark/moody scenes, abstract concepts, close-up body tricks, or anything involving text/screens/brands.
+Prefer "stock" (including line 1 hook and the last line when filmable) for:
+- Everyday human actions, reactions, and emotions: person thinking, wondering, smiling, surprised, staring, reading a book, walking in a park, lying down relaxing, looking up at the sky, looking in a mirror.
+- Filmable body details and simple props: close-up of an open human eye, hands or fingers moving, bare feet, wall clock ticking, flipping book pages, pouring coffee, rain falling, airplane window, ocean waves, sharp flower in focus, city street.
+- Only pick "stock" when ordinary real-world footage literally depicts the scene without needing edits, overlays, or metaphors.
+
+Use "ai" ONLY for lines real stock sites cannot film cleanly (so we avoid literal word-puns and wrong matches):
+- Inside-the-body anatomy and mechanisms: retina rods/cones, nerve signals, synapses, tendons, capillary blood flow, air pressure trapped in throat/nose, muscle contraction, molecules.
+- Specific hard-to-film body tricks or multi-part poses: pinching nose while humming, pressing wrist against doorway, crossing index and middle fingers, tracing a 6 in the air, holding a colored ball behind your head, staring at a dot while covering one eye.
+- Metaphors, comparisons, or edited split-views: mental chapters, lid on a bottle, crossed wires, pipe with no exit, ghost pulling arm, split color-center/grayscale-edges view — NEVER send metaphors or edited views to "stock".
+- Dark/moody scenes, abstract concepts, or anything involving text, screens, or brand logos.
+- Line 1 (hook) or the last line ONLY when it specifically requires an unfilmable illusion, anatomy cutaway, or body trick.
 
 For every "ai" line, include "idea": ONE clear, simple, literal 9:16 vertical scene (1-2 sentences, single focal subject, natural front or 3/4 view — avoid complex overlapping multi-finger poses or cramming cutaway + airflow + hands into one shot). Keep every scene clean and free of text, labels, letters, numbers, question marks, or logos.
-Return JSON: {"plan":[{"line":1,"source":"ai","idea":"..."},{"line":2,"source":"stock"}]}`, { temperature: 0.2 });
+Return JSON: {"plan":[{"line":1,"source":"stock"},{"line":2,"source":"ai","idea":"..."}]}`, { temperature: 0.2 });
 
   const plan = {};
   for (const item of (r.plan || [])) {
     const line = Number(item.line);
     if (!Number.isInteger(line) || line < 1 || line > beats.length) continue;
     if (item.source === 'ai' && item.idea) plan[line] = String(item.idea).trim();
-  }
-  // Guarantee line 1 hook defaults to AI if the planner omitted it entirely
-  if (!Array.isArray(r.plan) || !r.plan.some((p) => Number(p.line) === 1)) {
-    plan[1] = String(beats[0]?.visual || beats[0]?.text || '');
   }
   return plan;
 }

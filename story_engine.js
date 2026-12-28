@@ -106,8 +106,9 @@ function checkScript(script, facts = '') {
 const EXAMPLE = `You can see your own nose right now. / Close one eye. There it is. / It never left. Your brain just deletes it. / Your eyes send your brain far more than it can use. / So it pays attention to whatever changes, / and quietly ignores whatever stays the same. / Your nose has been in the same spot your whole life, / so your brain stopped mentioning it. / It does the same with the feeling of your socks. / That isn't laziness. / It saves your attention for things that matter, / like something moving in the corner of your eye. / So your nose is always there. You only see it when somebody brings it up.`;
 
 const VISUAL_GUIDE = `- Describe the exact concrete scene to show on a vertical 9:16 screen for that line (clear human action, anatomy, test, or everyday setting — NO text, NO logos, NO abstract tunnels).
-- Hard-to-film body tricks, anatomy, nerve signals, and metaphors are automatically rendered as custom 3D vertical science illustrations, so write vivid, accurate science lines instead of twisting sentences for stock video.
-- For ordinary human/world lines (e.g., "person thinking", "flipping book pages", "walking in autumn leaves", "feet moving", "clock ticking"), also provide "queries": 3 simple 1-2 word searches in case real stock video fits cleanly.`;
+- Prefer broad, filmable everyday real-world scenes whenever they honestly fit the line (e.g., "close-up of open human eye", "person looking up at blue sky", "person smiling", "hands moving", "walking in park", "clock ticking", "reading a book", "sharp flower in focus") so most lines can use real stock video.
+- For inside-the-body anatomy, nerve signals, hard-to-film body tricks, or metaphors, describe a clear single-subject visual (those lines are automatically rendered as custom 3D vertical science illustrations instead of risking awkward stock matches).
+- ALWAYS include "queries" on EVERY beat: 3 simple 1-2 word everyday stock searches (avoid impossible combos like "grayscale sides" or "colorful center").`;
 
 function makeBeatChecker(usedClips = []) {
   if (!process.env.PIXABAY_API_KEY) return null;

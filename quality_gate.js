@@ -385,17 +385,26 @@ async function selfTest() {
   assert(fbCalls[1].url.includes(CF_FALLBACK_MODEL));
   assert.strictEqual(fbBuf.toString(), 'schnell-jpg');
 
-  // Hybrid planner allows line 1 (hook) and last line (outro), and keeps stock beats null
+  // Stock-first hybrid planner: aims for ~60-70% stock, allows AI on hook/outro only when needed, does not force omitted line 1 to AI
+  let planPrompt = '';
   const plan = await planDrawings(fakeBeats.slice(0, 3), {
-    askImpl: async () => ({
-      plan: [
-        { line: 1, source: 'ai', idea: 'hook visual' },
-        { line: 2, source: 'stock' },
-        { line: 3, source: 'ai', idea: 'outro visual' }
-      ]
-    })
+    askImpl: async (p) => {
+      planPrompt = p;
+      return {
+        plan: [
+          { line: 1, source: 'ai', idea: 'hook visual' },
+          { line: 2, source: 'stock' },
+          { line: 3, source: 'ai', idea: 'outro visual' }
+        ]
+      };
+    }
   });
+  assert(/STOCK-FIRST/i.test(planPrompt) && /60-70% "stock"/.test(planPrompt), 'planner must use stock-first hybrid target');
   assert.deepStrictEqual(plan, { 1: 'hook visual', 3: 'outro visual' });
+  const omittedLine1 = await planDrawings(fakeBeats.slice(0, 2), {
+    askImpl: async () => ({ plan: [{ line: 2, source: 'ai', idea: 'anatomy diagram' }] })
+  });
+  assert.deepStrictEqual(omittedLine1, { 2: 'anatomy diagram' });
 
   // drawFallback rescues via SVG if Cloudflare fails
   const svgRes = await drawFallback(fakeBeats[0], null, fakeBeats[1], 3, {}, {
