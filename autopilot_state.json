@@ -4,7 +4,7 @@
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
   "lastRunDate": "2026-12-28",
-  "lastSlotUtc": "2026-12-27T17:00:00.000Z",
+  "lastSlotUtc": "2026-12-28T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -174,15 +174,21 @@
       "title": "Why Don't You Feel Your Own Clothes?",
       "publishAt": "2026-12-27T17:00:00.000Z",
       "videoId": "ORZmk0P2Kg0"
+    },
+    {
+      "id": 40,
+      "title": "Why Can't You See Colors on the Side?",
+      "publishAt": "2026-12-28T17:00:00.000Z",
+      "videoId": "8OwxFyUVkI0"
     }
   ],
   "lastVideos": [
     {
-      "id": 39,
-      "videoId": "ORZmk0P2Kg0",
-      "title": "Why Don't You Feel Your Own Clothes?",
-      "publishAt": "2026-12-27T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/ORZmk0P2Kg0"
+      "id": 40,
+      "videoId": "8OwxFyUVkI0",
+      "title": "Why Can't You See Colors on the Side?",
+      "publishAt": "2026-12-28T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/8OwxFyUVkI0"
     }
   ],
   "usedClips": [
@@ -374,7 +380,8 @@
     23501,
     18714,
     61299,
-    44223
+    44223,
+    9734
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",

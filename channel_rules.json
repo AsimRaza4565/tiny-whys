@@ -2478,9 +2478,11 @@
         "human biology"
       ],
       "id": 40,
-      "status": "planned",
+      "status": "scheduled",
       "failedRuns": 1,
-      "lastError": "No matching footage for \"Ask a friend to move a colored toy from behind your head into your side view.\" (queries: \"person standing\", \"holding toy\", \"side view\", \"standing\", \"blue toy\", \"shoulder\"; hits: 240 raw/219 eligible/37 sheet; top shortlist: 0/10 \"None of the clips depict a person looking for"
+      "lastError": "No matching footage for \"Ask a friend to move a colored toy from behind your head into your side view.\" (queries: \"person standing\", \"holding toy\", \"side view\", \"standing\", \"blue toy\", \"shoulder\"; hits: 240 raw/219 eligible/37 sheet; top shortlist: 0/10 \"None of the clips depict a person looking for",
+      "video_id": "8OwxFyUVkI0",
+      "scheduled_slot": "2026-12-28T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
