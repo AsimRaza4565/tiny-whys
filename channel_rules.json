@@ -2503,9 +2503,11 @@
         "crying and nose"
       ],
       "id": 41,
-      "status": "planned",
+      "status": "scheduled",
       "failedRuns": 1,
-      "lastError": "AI visual failed for beat 3 (\"Lightly press fingertip near your nostril, feel the moisture.\") (forceAi): Cloudflare AI (@cf/black-forest-labs/flux-1-schnell) HTTP 429: {\"errors\":[{\"message\":\"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare"
+      "lastError": "AI visual failed for beat 3 (\"Lightly press fingertip near your nostril, feel the moisture.\") (forceAi): Cloudflare AI (@cf/black-forest-labs/flux-1-schnell) HTTP 429: {\"errors\":[{\"message\":\"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare",
+      "video_id": "jn41-LLFx4s",
+      "scheduled_slot": "2026-12-28T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }

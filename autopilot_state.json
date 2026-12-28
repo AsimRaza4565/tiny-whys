@@ -180,15 +180,21 @@
       "title": "Why Can't You See Colors on the Side?",
       "publishAt": "2026-12-28T17:00:00.000Z",
       "videoId": "8OwxFyUVkI0"
+    },
+    {
+      "id": 41,
+      "title": "Why Does My Nose Run When I Cry?",
+      "publishAt": "2026-12-28T17:00:00.000Z",
+      "videoId": "jn41-LLFx4s"
     }
   ],
   "lastVideos": [
     {
-      "id": 40,
-      "videoId": "8OwxFyUVkI0",
-      "title": "Why Can't You See Colors on the Side?",
+      "id": 41,
+      "videoId": "jn41-LLFx4s",
+      "title": "Why Does My Nose Run When I Cry?",
       "publishAt": "2026-12-28T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/8OwxFyUVkI0"
+      "url": "https://youtube.com/shorts/jn41-LLFx4s"
     }
   ],
   "usedClips": [
@@ -381,7 +387,9 @@
     18714,
     61299,
     44223,
-    9734
+    9734,
+    272620,
+    324682
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",
