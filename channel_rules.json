@@ -2508,6 +2508,29 @@
       "lastError": "AI visual failed for beat 3 (\"Lightly press fingertip near your nostril, feel the moisture.\") (forceAi): Cloudflare AI (@cf/black-forest-labs/flux-1-schnell) HTTP 429: {\"errors\":[{\"message\":\"AiError: AiError: you have used up your daily free allocation of 10,000 neurons, please upgrade to Cloudflare",
       "video_id": "jn41-LLFx4s",
       "scheduled_slot": "2026-12-28T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why can't you remember a word you know?",
+      "title": "Why Can't I Remember a Word I Know?",
+      "thumb_keywords": [
+        "Word"
+      ],
+      "hook": "You know the word, but your brain hides it.",
+      "science_concept": "When a word is on the tip of your tongue, the brain has partially activated the memory of that word but cannot fully retrieve it. The frontal lobe sends a signal that the target is close, while the hippocampus struggles to pull the exact lexical entry from long‑term storage. Competing similar words create interference, so the brain keeps searching. This state often feels like the word is just out of reach, and hearing the first letter or a related cue can break the impasse. The phenomenon shows how memory retrieval is a constructive, not a perfect, process.",
+      "try_this_tip": "Think of the word's first letter or a rhyme and say it aloud; the cue often releases the blocked memory.",
+      "description": "Ever felt a word is right there but you can't say it? This is the tip‑of‑the‑tongue effect, a common memory glitch.",
+      "pinned_comment": "What word have you been stuck on lately?",
+      "tags": [
+        "tip of the tongue",
+        "why cant i remember a word",
+        "memory retrieval failure",
+        "brain word forgetting",
+        "cognitive psychology"
+      ],
+      "id": 42,
+      "status": "scheduled",
+      "video_id": "Te35kmzifOw",
+      "scheduled_slot": "2026-12-29T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }

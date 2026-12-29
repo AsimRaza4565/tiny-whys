@@ -4,7 +4,7 @@
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
   "lastRunDate": "2026-12-29",
-  "lastSlotUtc": "2026-12-28T17:00:00.000Z",
+  "lastSlotUtc": "2026-12-29T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -186,15 +186,21 @@
       "title": "Why Does My Nose Run When I Cry?",
       "publishAt": "2026-12-28T17:00:00.000Z",
       "videoId": "jn41-LLFx4s"
+    },
+    {
+      "id": 42,
+      "title": "Why Can't I Remember a Word I Know?",
+      "publishAt": "2026-12-29T17:00:00.000Z",
+      "videoId": "Te35kmzifOw"
     }
   ],
   "lastVideos": [
     {
-      "id": 41,
-      "videoId": "jn41-LLFx4s",
-      "title": "Why Does My Nose Run When I Cry?",
-      "publishAt": "2026-12-28T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/jn41-LLFx4s"
+      "id": 42,
+      "videoId": "Te35kmzifOw",
+      "title": "Why Can't I Remember a Word I Know?",
+      "publishAt": "2026-12-29T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/Te35kmzifOw"
     }
   ],
   "usedClips": [
@@ -389,7 +395,20 @@
     44223,
     9734,
     272620,
-    324682
+    324682,
+    187517,
+    180223,
+    61290,
+    238456,
+    237650,
+    94744,
+    1046,
+    132,
+    44637,
+    109470,
+    204421,
+    1656,
+    45119
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",
