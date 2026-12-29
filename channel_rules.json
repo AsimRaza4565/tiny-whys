@@ -2531,6 +2531,29 @@
       "status": "scheduled",
       "video_id": "Te35kmzifOw",
       "scheduled_slot": "2026-12-29T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why do we yawn when others yawn?",
+      "title": "Why Do We Yawn When Others Yawn?",
+      "thumb_keywords": [
+        "Yawn"
+      ],
+      "hook": "You just yawned because you saw this text.",
+      "science_concept": "Yawning is contagious because our brains contain mirror neurons that fire both when we perform an action and when we observe it. Seeing or hearing someone yawn triggers these neurons, creating a reflexive urge to yawn. This response may have evolved to synchronize group alertness and brain temperature. The brain cooling hypothesis suggests yawning helps cool the cerebral cortex, improving mental performance. Contagious yawning is stronger among close social bonds, indicating a link to empathy.",
+      "try_this_tip": "Play a short video of someone yawning and notice if you yawn too.",
+      "description": "Yawning spreads like a silent chain reaction. The science behind it reveals how our brains mirror others.",
+      "pinned_comment": "Do you yawn more when you watch friends yawn?",
+      "tags": [
+        "why do we yawn",
+        "contagious yawning",
+        "mirror neurons yawning",
+        "yawning and empathy",
+        "brain cooling yawning"
+      ],
+      "id": 43,
+      "status": "scheduled",
+      "video_id": "37TFtXruN0Q",
+      "scheduled_slot": "2026-12-29T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
