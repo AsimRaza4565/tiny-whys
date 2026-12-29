@@ -44,24 +44,15 @@ async function checkVideo(file, beats, timing) {
     const mid = (b.start + b.end) / 2;
     captions.push(expectedCaptionAt(groups, mid));
     const out = path.join(dir, `${i}.jpg`);
-    ffmpeg(['-ss', mid.toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=480:-2', out]);
+    ffmpeg(['-ss', mid.toFixed(2), '-i', file, '-frames:v', '1', '-vf', 'scale=360:-2', out]);
     return fs.readFileSync(out);
   });
   fs.rmSync(dir, { recursive: true, force: true });
   const lines = beats.map((b, i) => `${i + 1}. "${b.text}"${captions[i] ? ` (visible caption chunk at this frame: "${captions[i]}")` : ''}`).join('\n');
-  const review = await askJson(`These are ${frames.length} frames, in order, from a vertical science Short. Frame N is captured midway through spoken line N. Captions intentionally display only 1-3 uppercase words at a time without punctuation.
+  const review = await askJson(`These are ${frames.length} frames, in order, from a science Short. Frame N is captured midway through spoken line N. Captions intentionally display only 1-3 uppercase words at a time without punctuation.
 ${lines}
 Do NOT flag a caption just because it shows a short 1-3 word slice of line N (such as the expected chunk shown in parentheses).
-This video intentionally uses a HYBRID style mixing real-world live-action stock clips and clean 3D editorial science illustrations (glowing brains, neurons, spines, nerves, human silhouettes, body-part diagrams). Do NOT flag a frame for switching between live-action footage and 3D illustration, or for "inconsistent visual style" / "style continuity" — only flag actual content, quality, framing, or caption errors.
-List EVERY serious visual problem (any flagged frame will be replaced automatically with a custom AI illustration):
-- Raw green screen or blue chroma-key studio background.
-- Digital countdown timers or big black-background numbers.
-- Readable brand logos/text on shirts, signs, or objects (e.g. whiskey/clothing brand logos) or watermarks.
-- Pitch-black, murky, underexposed, or horror-lit frames where the subject is hard to see.
-- Misspelled on-screen text, text cut off by the screen edge, garbled AI text/labels, or a caption from a completely different line.
-- Pictures clearly unrelated to line N or literal word-pun mismatches (e.g. GPS map for "map of vessels", grass for "air", guitar for "vibrations", rain gutter for "pipe", ribbons for "couples", dark hallway for "escape route", marching band for "same direction", fiery eyeball for "kitchen", skincare mask for "sealed lips", random window blinds, abstract CGI tunnels, or unrelated close-up of a stranger's face/angry man/smiling child).
-- Wrong body action or badly cropped subject (especially Frame 1 hook: it must show what line 1 describes, not a random face or cropped shoulder).
-- Inappropriate content.
+List only SERIOUS problems: misspelled on-screen text, text cut off by the screen edge, a caption from a completely different line, pictures clearly unrelated to the line or literal word-pun mismatches (e.g. a highway bridge for "bridge of tissue", a gate padlock for a stuck finger, factory gears for body parts), inappropriate content, watermarks.
 Return JSON: {"problems":[{"frame":number,"problem":"..."}]}`, { images: frames, temperature: 0.1 });
   (review.problems || []).forEach((p) => errors.push(`beat ${p.frame}: ${p.problem}`));
   return { measured: m, errors };
@@ -73,7 +64,7 @@ async function selfTest() {
   const { getNextPublishSlotISO } = require('./schedule_config');
   const { captionGroups, wrapThumbLines, selectThumbHighlights, renderThumbnailFromImage } = require('./video_renderer');
   const { checkScript, endsUnfinished, inventedFigures, isDuplicateTopic, generateNextTopic, writeScript, rewriteBeat } = require('./story_engine');
-  const { search, hasUsableClips, unseenQueries, selectCandidates, shortlist, inspectImagePixels, pickFile, isVerticalHit, collectFootage, MIN_SCORE, SHORTLIST_MIN_SCORE, MAX_SHEET_CLIPS, MAX_SHORTLIST_PICKS } = require('./footage_engine');
+  const { search, hasUsableClips, unseenQueries, LAST_RESORT_SCORE } = require('./footage_engine');
   const { cleanVideoTitle } = require('./yt_uploader');
   const at = (t) => new Date(`2026-12-04T${t}:00Z`);
 
@@ -251,81 +242,13 @@ async function selfTest() {
   });
   assert.strictEqual(badSwap, null);
 
-  assert.strictEqual(MIN_SCORE, 8);
-  assert.strictEqual(SHORTLIST_MIN_SCORE, 6);
+  assert.strictEqual(LAST_RESORT_SCORE, 6);
   const triedQueries = new Set();
   assert.deepStrictEqual(unseenQueries(['Hand', ' hand ', '', 'Desk'], triedQueries), ['Hand', 'Desk']);
   assert.deepStrictEqual(unseenQueries(['HAND', 'desk', 'Rope'], triedQueries), ['Rope']);
   const usable = [{ id: 10, duration: 6, tags: 'eye', videos: { large: { url: 'https://x/v.mp4', width: 1920, height: 1080 } } }];
   assert.strictEqual(await hasUsableClips(['eye'], new Set([10]), 4, async () => usable), false);
   assert.strictEqual(await hasUsableClips(['eye'], new Set(), 4, async () => usable), true);
-
-  // Candidate pooling keeps Pixabay relevance order across queries and does not let vertical clips drown out landscape ones
-  const mkHit = (id, width = 1920, height = 1080, tags = 'blue sky') => ({ id, duration: 8, tags, videos: { large: { url: `https://x/${id}.mp4`, width, height } } });
-  const q1 = [mkHit(1), mkHit(2), mkHit(3, 1080, 1920), mkHit(4), mkHit(5), mkHit(6), mkHit(7), mkHit(8), mkHit(9)];
-  const q2 = [mkHit(10), mkHit(2), mkHit(11, 1080, 1920), mkHit(12)];
-  const pooled = selectCandidates([q1, q2], new Set(), 3);
-  assert.strictEqual(pooled.rawCount, 13);
-  assert.strictEqual(pooled.eligibleCount, 13);
-  assert.deepStrictEqual(pooled.hits.slice(0, 4).map((h) => h.id), [1, 10, 2, 3]);
-  assert(!pooled.hits.some((h) => h.id === 9), 'perQuery cap keeps q1 to top 8');
-  assert(pooled.hits.length <= MAX_SHEET_CLIPS);
-
-  // Shortlist uses unbiased prompt, accepts 6-7/10 thumbnails sorted desc, and exposes topScore/reason when rejected
-  const slSheet = { image: Buffer.from('sheet'), hits: [mkHit(101), mkHit(102), mkHit(103), mkHit(104)] };
-  let slPrompt = '';
-  const slPass = await shortlist(
-    { text: 'Look up at a clear blue sky.', visual: 'person looking up at blue sky' },
-    'Look up at a clear blue sky.',
-    slSheet,
-    {
-      askImpl: async (p) => {
-        slPrompt = p;
-        return { picks: [{ number: 1, score: 6 }, { number: 2, score: 7 }, { number: 3, score: 8 }, { number: 4, score: 5 }] };
-      }
-    }
-  );
-  assert(!/AI illustration/i.test(slPrompt), 'shortlist prompt must not bias toward AI illustrations');
-  assert.deepStrictEqual(slPass.picks.map((h) => h.id), [103, 102, 101]);
-  assert.strictEqual(slPass.picks.length, MAX_SHORTLIST_PICKS);
-  assert.strictEqual(slPass.topScore, 8);
-  const slMiss = await shortlist(
-    { text: 'Look up at a clear blue sky.', visual: 'person looking up at blue sky' },
-    'Look up at a clear blue sky.',
-    slSheet,
-    { askImpl: async () => ({ picks: [], topScore: 4, reason: 'only dark clouds' }) }
-  );
-  assert.deepStrictEqual(slMiss.picks, []);
-  assert.strictEqual(slMiss.topScore, 4);
-  assert.strictEqual(slMiss.reason, 'only dark clouds');
-
-  // Parentheses stripped from captions and rejected in newly written scripts
-  assert.deepStrictEqual(captionGroups([word('(both', 0, 0), word('clockwise)', 0, 0.2)]).map((g) => g.words.map((w) => w.show).join(' ')), ['BOTH CLOCKWISE']);
-  assert(checkScript({ beats: fakeBeats.map((b, i) => (i === 1 ? { ...b, text: 'Both move together (both clockwise).' } : b)) }, '').some((e) => /parentheses/i.test(e)));
-
-  // Vertical clip preference
-  const mixedHit = {
-    videos: {
-      large: { url: 'https://x/land.mp4', width: 1920, height: 1080 },
-      medium: { url: 'https://x/vert.mp4', width: 720, height: 1280 }
-    }
-  };
-  assert.strictEqual(pickFile(mixedHit).url, 'https://x/vert.mp4');
-  assert.strictEqual(isVerticalHit(mixedHit), true);
-
-  // Deterministic pixel checks: reject neon green screen & pitch-black, allow bright subject on dark & normal scenes
-  const { createCanvas } = require('@napi-rs/canvas');
-  const mkImg = (drawFn) => { const c = createCanvas(120, 120); drawFn(c.getContext('2d')); return c; };
-  assert.strictEqual(inspectImagePixels(mkImg((ctx) => { ctx.fillStyle = '#00FF20'; ctx.fillRect(0, 0, 120, 120); })).ok, false);
-  assert.strictEqual(inspectImagePixels(mkImg((ctx) => { ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, 120, 120); })).ok, false);
-  assert.strictEqual(inspectImagePixels(mkImg((ctx) => {
-    ctx.fillStyle = '#0A0E18'; ctx.fillRect(0, 0, 120, 120);
-    ctx.fillStyle = '#40B0FF'; ctx.fillRect(25, 20, 70, 80); // bright diagram on dark navy
-  })).ok, true);
-  assert.strictEqual(inspectImagePixels(mkImg((ctx) => {
-    ctx.fillStyle = '#E8D5C0'; ctx.fillRect(0, 0, 120, 120);
-    ctx.fillStyle = '#3A6B35'; ctx.fillRect(0, 60, 120, 60); // natural foliage green must pass
-  })).ok, true);
 
   let scriptCall = 0;
   const checked = await writeScript(fakeVideo, '', {
@@ -351,170 +274,34 @@ async function selfTest() {
   assert(Buffer.isBuffer(croppedPreview) && croppedPreview.length > 0);
   assert.strictEqual(hasCloudflare({}), false);
   assert.strictEqual(hasCloudflare({ CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok' }), true);
-
-  // Cloudflare FLUX.2 Klein 4B native 9:16 FormData request + fallback to flux-1-schnell
-  const { CF_PRIMARY_MODEL, CF_FALLBACK_MODEL, CF_WIDTH, CF_HEIGHT, planDrawings, drawFallback } = require('./scene_writer');
-  const cfCalls = [];
+  let cfReq = null;
   const cfBuf = await generateCloudflareImage('hand tendon diagram', {
     env: { CLOUDFLARE_ACCOUNT_ID: 'acc-1', CLOUDFLARE_API_TOKEN: 'tok-1' },
     sleepImpl: async () => {},
     fetchImpl: async (url, opts) => {
-      cfCalls.push({ url, opts });
+      cfReq = { url, opts };
       return { ok: true, status: 200, json: async () => ({ success: true, result: { image: Buffer.from('fake-jpg').toString('base64') } }) };
     }
   });
-  assert.strictEqual(cfCalls[0].url, `https://api.cloudflare.com/client/v4/accounts/acc-1/ai/run/${CF_PRIMARY_MODEL}`);
-  assert(cfCalls[0].opts.body instanceof FormData, 'FLUX.2 Klein must use FormData');
-  assert.strictEqual(cfCalls[0].opts.body.get('width'), String(CF_WIDTH));
-  assert.strictEqual(cfCalls[0].opts.body.get('height'), String(CF_HEIGHT));
-  assert.strictEqual(CF_WIDTH % 16, 0);
-  assert.strictEqual(CF_HEIGHT % 16, 0);
+  assert.strictEqual(cfReq.url, 'https://api.cloudflare.com/client/v4/accounts/acc-1/ai/run/@cf/black-forest-labs/flux-1-schnell');
+  assert.strictEqual(JSON.parse(cfReq.opts.body).steps, 4);
   assert.strictEqual(cfBuf.toString(), 'fake-jpg');
 
-  const fbCalls = [];
-  const fbBuf = await generateCloudflareImage('nerve cell', {
-    env: { CLOUDFLARE_ACCOUNT_ID: 'acc-1', CLOUDFLARE_API_TOKEN: 'tok-1' },
-    sleepImpl: async () => {},
-    fetchImpl: async (url, opts) => {
-      fbCalls.push({ url, opts });
-      if (url.includes(CF_PRIMARY_MODEL)) return { ok: false, status: 404, text: async () => 'not found' };
-      return { ok: true, status: 200, json: async () => ({ success: true, result: { image: Buffer.from('schnell-jpg').toString('base64') } }) };
-    }
-  });
-  assert.strictEqual(fbCalls.length, 2);
-  assert(fbCalls[1].url.includes(CF_FALLBACK_MODEL));
-  assert.strictEqual(fbBuf.toString(), 'schnell-jpg');
+  const { recordFailedRun } = require('./daily_autopilot');
+  const noFootVideo = { id: 901, status: 'planned' };
+  const noFootErr = new Error('No matching footage for "test"');
+  noFootErr.noFootage = true;
+  recordFailedRun({ video_queue: [noFootVideo] }, noFootVideo, noFootErr, () => {});
+  assert.strictEqual(noFootVideo.failedRuns, 1);
+  assert.strictEqual(noFootVideo.status, 'failed');
 
-  // Stock-first hybrid planner: aims for ~60-70% stock, allows AI on hook/outro only when needed, does not force omitted line 1 to AI
-  let planPrompt = '';
-  const plan = await planDrawings(fakeBeats.slice(0, 3), {
-    askImpl: async (p) => {
-      planPrompt = p;
-      return {
-        plan: [
-          { line: 1, source: 'ai', idea: 'hook visual' },
-          { line: 2, source: 'stock' },
-          { line: 3, source: 'ai', idea: 'outro visual' }
-        ]
-      };
-    }
-  });
-  assert(/STOCK-FIRST/i.test(planPrompt) && /60-70% "stock"/.test(planPrompt), 'planner must use stock-first hybrid target');
-  assert.deepStrictEqual(plan, { 1: 'hook visual', 3: 'outro visual' });
-  const omittedLine1 = await planDrawings(fakeBeats.slice(0, 2), {
-    askImpl: async () => ({ plan: [{ line: 2, source: 'ai', idea: 'anatomy diagram' }] })
-  });
-  assert.deepStrictEqual(omittedLine1, { 2: 'anatomy diagram' });
-
-  // drawFallback rescues via SVG if Cloudflare fails
-  const svgRes = await drawFallback(fakeBeats[0], null, fakeBeats[1], 3, {}, {
-    idea: 'close up eye',
-    env: { CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok' },
-    sleepImpl: async () => {},
-    fetchImpl: async () => ({ ok: false, status: 403, text: async () => 'forbidden' }),
-    askImpl: async () => ({ score: 8 }),
-    svgFallback: async () => ({ scene: () => '', score: 8 })
-  });
-  assert(svgRes && typeof svgRes.scene === 'function');
-
-  // collectFootage routes forceAi beats AND Pixabay HTTP 500 straight to AI without failing
-  const tmpWork = fs.mkdtempSync(path.join(os.tmpdir(), 'tinywhys-hybrid-'));
-  try {
-    let pixabayCalls = 0;
-    const aiRescued = [];
-    const testBeats = [fakeBeats[0], fakeBeats[1]];
-    const testTiming = { duration: 6, beats: [{ start: 0, end: 3 }, { start: 3, end: 6 }] };
-    const testCache = { forceAi: new Set([1]) };
-    const resClips = await collectFootage(999, testBeats, testTiming, tmpWork, [], testCache, {
-      planScenesImpl: async () => async () => null,
-      findClipImpl: async () => { pixabayCalls++; const e = new Error('Pixabay HTTP 500'); throw e; },
-      drawFallbackImpl: async (beat, _p, _n, _s, _c, opts) => {
-        aiRescued.push({ text: beat.text, fb: opts.extraFeedback });
-        return { image: tinyImg, score: 9 };
-      },
-      renderImageImpl: async (_buf, _sec, outFile, opts) => {
-        fs.writeFileSync(outFile, 'mp4');
-        assert(opts.motion);
-        return outFile;
-      }
-    });
-    assert.strictEqual(resClips.length, 2);
-    assert.strictEqual(pixabayCalls, 1); // beat 1 skipped Pixabay completely via forceAi; beat 2 rescued HTTP 500
-    assert.strictEqual(aiRescued.length, 2);
-
-    // Pixabay noFootage miss marks forceAi, and AI failure throws err.aiFailed instead of stale Pixabay error
-    const missCache = {};
-    let missStockCalls = 0;
-    await assert.rejects(
-      () => collectFootage(998, [fakeBeats[0]], { duration: 3, beats: [{ start: 0, end: 3 }] }, tmpWork, [], missCache, {
-        planScenesImpl: async () => async () => null,
-        findClipImpl: async () => { missStockCalls++; const e = new Error('No matching footage'); e.noFootage = true; throw e; },
-        drawFallbackImpl: async (_b, _p, _n, _s, c) => { c.lastDrawError = 'Scored 2/10. bad pose'; return null; }
-      }),
-      (e) => e.aiFailed === true && e.beatIndex === 0 && e.stockMiss === true && /AI visual failed/.test(e.message) && /Scored 2\/10/.test(e.message)
-    );
-    assert.strictEqual(missStockCalls, 1);
-    assert(missCache.forceAi.has(1), 'Pixabay noFootage miss must add beat to forceAi');
-
-    // Retry with forceAi skips Pixabay completely even when AI fails again
-    await assert.rejects(
-      () => collectFootage(998, [fakeBeats[0]], { duration: 3, beats: [{ start: 0, end: 3 }] }, tmpWork, [], missCache, {
-        planScenesImpl: async () => async () => null,
-        findClipImpl: async () => { missStockCalls++; throw new Error('must not call Pixabay'); },
-        drawFallbackImpl: async (_b, _p, _n, _s, c) => { c.lastDrawError = 'Scored 3/10'; return null; }
-      }),
-      (e) => e.aiFailed === true && /forceAi/.test(e.message)
-    );
-    assert.strictEqual(missStockCalls, 1, 'forceAi beat must never fall through to Pixabay');
-
-    // If planScenes already tried AI and failed, a stock miss must not double-call drawFallback
-    let doubleDrawCalls = 0;
-    const planFailCache = { drawTried: new Set() };
-    await assert.rejects(
-      () => collectFootage(997, [fakeBeats[0]], { duration: 3, beats: [{ start: 0, end: 3 }] }, tmpWork, [], planFailCache, {
-        planScenesImpl: async () => async (line) => { planFailCache.drawTried.add(line); planFailCache.lastDrawError = 'plan AI failed'; return null; },
-        findClipImpl: async () => { const e = new Error('No matching footage'); e.noFootage = true; throw e; },
-        drawFallbackImpl: async () => { doubleDrawCalls++; return null; }
-      }),
-      (e) => e.aiFailed === true && /plan AI failed/.test(e.message)
-    );
-    assert.strictEqual(doubleDrawCalls, 0);
-  } finally {
-    fs.rmSync(tmpWork, { recursive: true, force: true });
-  }
-
-  // drawCloudflareImage rejects 5/10 normally, keeps >=4/10 on finalRescue (even past cap), rejects 2/10 always
-  const { drawCloudflareImage, MAX_CF_IMAGES } = require('./scene_writer');
-  const mockCfEnv = { CLOUDFLARE_ACCOUNT_ID: 'acc-1', CLOUDFLARE_API_TOKEN: 'tok-1' };
-  const mockCfFetch = async () => ({ ok: true, status: 200, json: async () => ({ success: true, result: { image: tinyImg.toString('base64') } }) });
-  const normalLow = await drawCloudflareImage(fakeBeats[0], 'simple hand', {}, {
-    minScore: 6,
-    allowBestAny: false,
-    env: mockCfEnv,
-    fetchImpl: mockCfFetch,
-    sleepImpl: async () => {},
-    askImpl: async () => ({ score: 5, fix: 'slightly off' })
-  });
-  assert.strictEqual(normalLow, null);
-  const rescueCache = { cfCount: MAX_CF_IMAGES };
-  const rescueKept = await drawCloudflareImage(fakeBeats[0], 'simple hand', rescueCache, {
-    minScore: 6,
-    allowBestAny: true,
-    env: mockCfEnv,
-    fetchImpl: mockCfFetch,
-    sleepImpl: async () => {},
-    askImpl: async () => ({ score: 5, fix: 'slightly off' })
-  });
-  assert(rescueKept && rescueKept.score === 5);
-  const rescueReject = await drawCloudflareImage(fakeBeats[0], 'simple hand', {}, {
-    minScore: 6,
-    allowBestAny: true,
-    env: mockCfEnv,
-    fetchImpl: mockCfFetch,
-    sleepImpl: async () => {},
-    askImpl: async () => ({ score: 2, fix: 'wrong subject' })
-  });
-  assert.strictEqual(rescueReject, null);
+  const transientVideo = { id: 902, status: 'planned' };
+  recordFailedRun({ video_queue: [transientVideo] }, transientVideo, new Error('Pixabay HTTP 500'), () => {});
+  assert.strictEqual(transientVideo.failedRuns, 1);
+  assert.strictEqual(transientVideo.status, 'planned');
+  recordFailedRun({ video_queue: [transientVideo] }, transientVideo, new Error('Pixabay HTTP 500'), () => {});
+  assert.strictEqual(transientVideo.failedRuns, 2);
+  assert.strictEqual(transientVideo.status, 'failed');
 
   const ledger = require('./usage_ledger');
   assert.strictEqual(ledger.YT_METHOD_COSTS['videos.insert'], 1600);

@@ -23,7 +23,7 @@ const { isExternalPaused } = require('./usage_ledger');
 
 const RULES_PATH = path.join(__dirname, 'channel_rules.json');
 const STATE_PATH = path.join(__dirname, 'autopilot_state.json');
-const MAX_TRIES = 4;
+const MAX_TRIES = 3;
 // An idea that fails this many whole runs (e.g. the main run and the sweep) is dropped for the next one
 const MAX_FAILED_RUNS = 2;
 const isTransientError = (e) => Boolean(e?.transient || /Pixabay|AI unavailable/i.test(e?.message || ''));
@@ -96,22 +96,10 @@ async function produce(video, outDir, usedClips, cache = {}) {
   console.log(`  ${out.duration}s, ${out.sizeMB} MB, ${check.measured.lufs} LUFS`);
   if (check.errors.length) {
     const err = new Error(`Quality check failed: ${check.errors.join('; ')}`);
-    const badBeats = [];
-    const badReasons = {};
-    for (const msg of check.errors) {
-      const m = /^beat (\d+):\s*(.+)/.exec(msg);
-      if (!m) continue;
-      const idx = Number(m[1]) - 1;
-      if (Number.isInteger(idx) && idx >= 0) {
-        if (!badBeats.includes(idx)) badBeats.push(idx);
-        badReasons[idx] = badReasons[idx] ? `${badReasons[idx]}; ${m[2]}` : m[2];
-      }
-    }
-    // Searches are cached, so a retry rules out bad clip IDs AND routes failed stock beats straight to AI
+    const badBeats = check.errors.map((e) => Number(/^beat (\d+):/.exec(e)?.[1]) - 1).filter((n) => Number.isInteger(n) && n >= 0);
+    // Searches are cached, so a retry would pick the same clip again unless it is ruled out
     err.badClips = badBeats.map((idx) => clips[idx]?.id).filter(Boolean);
     err.badBeats = badBeats;
-    err.badReasons = badReasons;
-    err.badWasStock = badBeats.filter((idx) => !clips[idx]?.drawn);
     err.badTiming = check.errors.some((e) => /^length .+ is outside/.test(e));
     err.badAudio = check.errors.some((e) => /loudness|stereo/i.test(e));
     err.badRender = !badBeats.length && !err.badTiming && !err.badAudio;
@@ -185,7 +173,6 @@ async function runAutopilot() {
   const cache = {};
   const rewrittenBeats = new Set();
   for (let attempt = 1; !result; attempt++) {
-    cache.finalRescue = attempt >= MAX_TRIES;
     try {
       result = await produce(video, outDir, [...(state.usedClips || []), ...rejected], cache);
     } catch (e) {
@@ -195,18 +182,13 @@ async function runAutopilot() {
         throw e;
       }
       rejected.push(...(e.badClips || []));
-      cache.forceAi = cache.forceAi || new Set();
-      cache.beatFeedback = cache.beatFeedback || {};
       (e.badBeats || []).forEach((idx) => {
         if (cache.clips) cache.clips[idx] = null;
         cache.drawTried?.delete(idx + 1);
-        if (e.badReasons?.[idx]) cache.beatFeedback[idx + 1] = e.badReasons[idx];
       });
-      // Any Pixabay clip rejected by quality_gate switches straight to AI instead of retrying Pixabay
-      (e.badWasStock || []).forEach((idx) => cache.forceAi.add(idx + 1));
       if (e.badAudio) cache.timing = null;
       if (e.badRender) Object.assign(cache, { clips: null, drawTried: null });
-      if ((e.noFootage || e.aiFailed) && !video.beats) {
+      if (e.noFootage && !video.beats) {
         const idx = e.beatIndex;
         const canSwapSingle = cache.beats && Number.isInteger(idx) && !rewrittenBeats.has(idx);
         const swapped = canSwapSingle ? await rewriteBeat(video, cache.beats, idx, e.message, { usedClips: [...(state.usedClips || []), ...rejected] }).catch(() => null) : null;
@@ -215,19 +197,13 @@ async function runAutopilot() {
           cache.beats = swapped;
           cache.timing = null;
           if (cache.clips) cache.clips[idx] = null;
-          cache.forceAi.delete(idx + 1);
-          delete cache.beatFeedback[idx + 1];
           cache.drawTried?.delete(idx + 1);
           if (cache.drawingPlan) delete cache.drawingPlan[idx + 1];
           console.log(`  Rewrote beat ${idx + 1} only; keeping the other ${swapped.length - 1} beats/clips.`);
-        } else if (e.noFootage) {
-          cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it with a simple everyday human/body shot or an inside-the-body mechanism that can be illustrated (avoid off-topic object puns).`;
-          Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, forceAi: new Set(), beatFeedback: {}, initialized: false });
-          rewrittenBeats.clear();
         } else {
-          // Beat already rewritten once or rewrite failed: clear drawTried so the next attempt can retry AI cleanly
-          if (cache.clips) cache.clips[idx] = null;
-          cache.drawTried?.delete(idx + 1);
+          cache.scriptFeedback = `Line "${e.beatText}" could not find stock footage; rewrite it with a simple everyday human/body shot or an inside-the-body mechanism that can be illustrated (avoid off-topic object puns).`;
+          Object.assign(cache, { beats: null, timing: null, drawingPlan: null, drawTried: null, clips: null, initialized: false });
+          rewrittenBeats.clear();
         }
       } else if (e.badTiming && !video.beats) {
         cache.scriptFeedback = 'Previous script duration was outside 25-59s; adjust total word count to fit 35-50s.';
@@ -265,15 +241,16 @@ async function runAutopilot() {
   await notifyScheduled();
 }
 
-/** Counts a failed run on this idea; after MAX_FAILED_RUNS it is marked failed so the next run takes the next idea. */
-function recordFailedRun(rules, video, err) {
+/** Counts a failed run on this idea; skips immediately after 1 footage-unavailability failure, or MAX_FAILED_RUNS otherwise. */
+function recordFailedRun(rules, video, err, save = saveJson) {
   video.failedRuns = (video.failedRuns || 0) + 1;
   video.lastError = err.message.slice(0, 300);
-  if (video.failedRuns >= MAX_FAILED_RUNS) {
+  const limit = err?.noFootage ? 1 : MAX_FAILED_RUNS;
+  if (video.failedRuns >= limit) {
     video.status = 'failed';
-    console.warn(`Video #${video.id} has failed ${video.failedRuns} runs. The next run will take the next idea (set its status back to "planned" to retry it).`);
+    console.warn(`Video #${video.id} has failed ${video.failedRuns} run${video.failedRuns === 1 ? '' : 's'}${err?.noFootage ? ' (no matching footage)' : ''}. The next run will take the next idea (set its status back to "planned" to retry it).`);
   }
-  saveJson(RULES_PATH, rules);
+  save(RULES_PATH, rules);
 }
 
 if (require.main === module) {
@@ -284,4 +261,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runAutopilot };
+module.exports = { runAutopilot, recordFailedRun };

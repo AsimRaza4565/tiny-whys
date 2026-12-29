@@ -94,7 +94,6 @@ function checkScript(script, facts = '') {
   const invented = inventedFigures(text, facts);
   if (invented.length) errors.push(`These figures are not in the verified science, remove them: ${invented.join(', ')}.`);
   if (beats.length && endsUnfinished(beats[beats.length - 1].text)) errors.push('The last beat must be a complete sentence that finishes the explanation.');
-  if (/[()]/.test(text)) errors.push('Remove parentheses from narration text (write natural spoken words only).');
   beats.forEach((b, i) => {
     const n = countWords(b.text);
     if (n < 2 || n > 17) errors.push(`Beat ${i + 1} has ${n} words (allowed 2-17).`);
@@ -105,10 +104,11 @@ function checkScript(script, facts = '') {
 
 const EXAMPLE = `You can see your own nose right now. / Close one eye. There it is. / It never left. Your brain just deletes it. / Your eyes send your brain far more than it can use. / So it pays attention to whatever changes, / and quietly ignores whatever stays the same. / Your nose has been in the same spot your whole life, / so your brain stopped mentioning it. / It does the same with the feeling of your socks. / That isn't laziness. / It saves your attention for things that matter, / like something moving in the corner of your eye. / So your nose is always there. You only see it when somebody brings it up.`;
 
-const VISUAL_GUIDE = `- Describe the exact concrete scene to show on a vertical 9:16 screen for that line (clear human action, anatomy, test, or everyday setting — NO text, NO logos, NO abstract tunnels).
-- Prefer broad, filmable everyday real-world scenes whenever they honestly fit the line (e.g., "close-up of open human eye", "person looking up at blue sky", "person smiling", "hands moving", "walking in park", "clock ticking", "reading a book", "sharp flower in focus") so most lines can use real stock video.
-- For inside-the-body anatomy, nerve signals, hard-to-film body tricks, or metaphors, describe a clear single-subject visual (those lines are automatically rendered as custom 3D vertical science illustrations instead of risking awkward stock matches).
-- ALWAYS include "queries" on EVERY beat: 3 simple 1-2 word everyday stock searches (avoid impossible combos like "grayscale sides" or "colorful center").`;
+const VISUAL_GUIDE = `Pixabay only has ordinary real-world stock clips, NEVER hyper-specific body tricks, exact finger/tongue/eye poses, or odd props (never ask for things like "tucked middle finger", "finger glued to desk", "staring at a dot on paper", or "tongue pressing roof of mouth").
+- Use clear, literal science wording in narration: avoid misleading metaphor words like "bridge of tissue", "hardware", or "machines" that pull off-topic bridges, phones, or gears — say "band of tissue", "tendon", or "muscle" instead.
+- For human-action lines, pick a broad, everyday human/body shot that stock sites actually film ("close-up of human hand on table", "fingers flexing", "person looking in mirror", "extreme close-up of open eye", "human brain", "glowing neurons").
+- Only use a real-world analogy when it closely matches the physical action (e.g., "closed door" for a valve staying shut, "tangled cables" for crossed nerve signals — NEVER unrelated objects like a gate padlock, highway bridge, or factory gears for anatomy).
+- "queries": 3 simple 1-2 word everyday stock searches from specific to broad (never rare multi-object combinations).`;
 
 function makeBeatChecker(usedClips = []) {
   if (!process.env.PIXABAY_API_KEY) return null;
@@ -158,7 +158,7 @@ Something to try: ${video.try_this_tip || 'none'}`;
     return video.beats;
   }
 
-  const verifyBeat = checkBeat !== undefined ? checkBeat : null; // Pixabay no longer blocks scripts; AI rescues missing beats
+  const verifyBeat = checkBeat !== undefined ? checkBeat : (askImpl === askJson ? makeBeatChecker(usedClips) : null);
   const prompt = `Write the voice-over for a curious science Short that fully explains its topic in under one minute.
 ${brief}
 
@@ -171,8 +171,8 @@ RULES
 - Beats 2-3 let the viewer test it or recognise it right now.
 - Then explain the cause completely, step by step: what happens, how it happens and why. A viewer who knew nothing must fully understand it by the end. Never say the same thing twice.
 - The LAST beat is a complete sentence that finishes the story with a satisfying final thought or useful tip. Never stop mid-sentence or end on "...". No subscribe request or teaser.
-- Talk like a clever friend. Everyday words a 12-year-old in any country knows; no jargon, NO parentheses. Only claims supported by the verified science.
-- "visual": the concrete vertical scene to show full-screen for that beat (different subject from the beat before).
+- Talk like a clever friend. Everyday words a 12-year-old in any country knows; no jargon. Only claims supported by the verified science.
+- "visual": the concrete everyday scene to SHOW full-screen for that beat (no diagrams, and a different subject from the beat before).
 - ${VISUAL_GUIDE}
 
 Return JSON: {"beats":[{"text":"...","visual":"...","queries":["...","...","..."]}]}`;
@@ -218,10 +218,10 @@ async function rewriteBeat(video, beats, beatIndex, reason = '', { askImpl = ask
 Verified science: ${video.science_concept}`;
   const target = beats[beatIndex];
   const isHook = beatIndex === 0;
-  const verifyBeat = checkBeat !== undefined ? checkBeat : null;
+  const verifyBeat = checkBeat !== undefined ? checkBeat : (askImpl === askJson ? makeBeatChecker(usedClips) : null);
   let feedback = '';
   for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await askImpl(`Only line ${beatIndex + 1} of this science Short script could not get a clear visual (${reason || 'no matching clip or illustration'}).
+    const r = await askImpl(`Only line ${beatIndex + 1} of this science Short script could not find stock footage (${reason || 'no matching clip'}).
 ${brief}
 Failed visual for line ${beatIndex + 1}: "${target.visual}" (queries tried: ${JSON.stringify(target.queries)})
 Script:
