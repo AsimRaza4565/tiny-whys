@@ -4,7 +4,7 @@
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
   "lastRunDate": "2026-12-30",
-  "lastSlotUtc": "2026-12-29T17:00:00.000Z",
+  "lastSlotUtc": "2026-12-30T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -198,15 +198,21 @@
       "title": "Why Do We Yawn When Others Yawn?",
       "publishAt": "2026-12-29T17:00:00.000Z",
       "videoId": "37TFtXruN0Q"
+    },
+    {
+      "id": 45,
+      "title": "Why Is Your Breath Both Hot and Cold?",
+      "publishAt": "2026-12-30T17:00:00.000Z",
+      "videoId": "oeQtmwKuoWg"
     }
   ],
   "lastVideos": [
     {
-      "id": 43,
-      "videoId": "37TFtXruN0Q",
-      "title": "Why Do We Yawn When Others Yawn?",
-      "publishAt": "2026-12-29T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/37TFtXruN0Q"
+      "id": 45,
+      "videoId": "oeQtmwKuoWg",
+      "title": "Why Is Your Breath Both Hot and Cold?",
+      "publishAt": "2026-12-30T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/oeQtmwKuoWg"
     }
   ],
   "usedClips": [
@@ -426,7 +432,20 @@
     379716,
     2301,
     38084,
-    41820
+    41820,
+    99219,
+    183449,
+    139472,
+    139474,
+    3595,
+    385645,
+    133570,
+    141825,
+    50959,
+    223122,
+    3501,
+    20112,
+    129420
   ],
   "slackNotified": {
     "noslot:2026-12-15T17:00:00.000Z": "2026-12-16T05:25:00.000Z",

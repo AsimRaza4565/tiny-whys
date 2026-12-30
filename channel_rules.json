@@ -2597,9 +2597,11 @@
         "cool science facts"
       ],
       "id": 45,
-      "status": "planned",
+      "status": "scheduled",
       "failedRuns": 1,
-      "lastError": "Quality check failed: beat 7: Visual shows a waving flag instead of illustrating fast moving air creating a low pressure zone.; beat 8: Visual shows a candle flame instead of surrounding air being pulled into the flow."
+      "lastError": "Quality check failed: beat 7: Visual shows a waving flag instead of illustrating fast moving air creating a low pressure zone.; beat 8: Visual shows a candle flame instead of surrounding air being pulled into the flow.",
+      "video_id": "oeQtmwKuoWg",
+      "scheduled_slot": "2026-12-30T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
