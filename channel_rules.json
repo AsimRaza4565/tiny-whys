@@ -2554,6 +2554,29 @@
       "status": "scheduled",
       "video_id": "37TFtXruN0Q",
       "scheduled_slot": "2026-12-29T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Globus Sensation",
+      "title": "Why Do You Get a Lump in Your Throat?",
+      "thumb_keywords": [
+        "Lump in Throat"
+      ],
+      "hook": "The lump in your throat is not actually there.",
+      "science_concept": "When you are stressed or about to cry, your autonomic nervous system triggers a fight-or-flight response. This causes the glottis, the opening between your vocal cords, to stay wide open to allow more oxygen into your lungs. However, the act of swallowing requires you to force that same glottis shut to protect your airway. The physical sensation of a lump is actually the result of your muscles fighting against each other to perform two opposite tasks at once. This muscle tension is interpreted by your brain as a solid mass in your neck. It is a temporary side effect of your body trying to balance breathing and swallowing during high emotion.",
+      "try_this_tip": "Try to swallow while holding a deep breath to feel the slight tension in your glottis.",
+      "description": "Ever wondered why your throat feels tight when you're sad? It is actually a physical conflict between your breathing and swallowing muscles.",
+      "pinned_comment": "Have you ever felt this 'phantom' lump during a sad movie?",
+      "tags": [
+        "human body facts",
+        "science of crying",
+        "biology explained",
+        "throat lump",
+        "nervous system"
+      ],
+      "id": 44,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "Quality check failed: beat 2: The spoken word 'deep' is omitted from the caption, which incorrectly displays 'BREATH AND TRY' instead of 'DEEP BREATH AND'."
     }
   ]
 }
