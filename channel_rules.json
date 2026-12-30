@@ -2574,9 +2574,9 @@
         "nervous system"
       ],
       "id": 44,
-      "status": "planned",
-      "failedRuns": 1,
-      "lastError": "Quality check failed: beat 2: The spoken word 'deep' is omitted from the caption, which incorrectly displays 'BREATH AND TRY' instead of 'DEEP BREATH AND'."
+      "status": "failed",
+      "failedRuns": 2,
+      "lastError": "No matching footage for \"Swallowing, however, needs the same glottis to close like a door.\" (rejected: nothing found)"
     }
   ]
 }
