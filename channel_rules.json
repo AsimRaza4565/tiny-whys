@@ -2577,6 +2577,29 @@
       "status": "failed",
       "failedRuns": 2,
       "lastError": "No matching footage for \"Swallowing, however, needs the same glottis to close like a door.\" (rejected: nothing found)"
+    },
+    {
+      "topic": "Why is your breath both hot and cold?",
+      "title": "Why Is Your Breath Both Hot and Cold?",
+      "thumb_keywords": [
+        "Hot and Cold"
+      ],
+      "hook": "You can blow hot and cold air.",
+      "science_concept": "When you exhale with a wide mouth, you feel the warm air directly from your lungs. However, when you purse your lips to blow, the air travels much faster. This fast-moving stream creates a low-pressure zone that pulls in the cooler surrounding air. This physical phenomenon is known as entrainment. Additionally, the rapid airflow increases the rate of evaporation on your skin. This process removes heat from your hand, making the breath feel cold.",
+      "try_this_tip": "Blow on your hand with a wide 'haaa' sound, then switch to a narrow 'whooo' whistle.",
+      "description": "Ever noticed how your breath can feel freezing or boiling? It all comes down to the physics of airflow and entrainment.",
+      "pinned_comment": "Which one felt more surprising to you?",
+      "tags": [
+        "human body facts",
+        "physics of breath",
+        "science experiments",
+        "how the body works",
+        "cool science facts"
+      ],
+      "id": 45,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "Quality check failed: beat 7: Visual shows a waving flag instead of illustrating fast moving air creating a low pressure zone.; beat 8: Visual shows a candle flame instead of surrounding air being pulled into the flow."
     }
   ]
 }
