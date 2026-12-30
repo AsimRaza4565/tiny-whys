@@ -35,16 +35,17 @@ function retryDelayMs(attempt, res, baseDelayMs) {
 }
 
 /** Retries HTTP 429/5xx and transient network/timeout errors with exponential backoff. */
-async function fetchWithRetry(url, label, { fetchImpl = fetch, sleepImpl = sleep, timeoutMs = 30000, maxAttempts = 4, baseDelayMs = 2000 } = {}) {
+async function fetchWithRetry(url, label, { fetchImpl = fetch, sleepImpl = sleep, timeoutMs = 30000, maxAttempts = 4, baseDelayMs = 2000, headers = {} } = {}) {
+  const tag = /coverr/i.test(label) ? 'coverr' : 'pixabay';
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+      const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
       if (res.ok) return res;
       const retryable = res.status === 429 || res.status >= 500;
       const detail = String(await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140);
       if (retryable && attempt < maxAttempts) {
         const waitMs = retryDelayMs(attempt, res, baseDelayMs);
-        console.warn(`  [pixabay] ${label} returned HTTP ${res.status}${detail ? ` (${detail})` : ''}; retrying in ${Math.round(waitMs / 1000)}s`);
+        console.warn(`  [${tag}] ${label} returned HTTP ${res.status}${detail ? ` (${detail})` : ''}; retrying in ${Math.round(waitMs / 1000)}s`);
         await sleepImpl(waitMs);
         continue;
       }
@@ -56,7 +57,7 @@ async function fetchWithRetry(url, label, { fetchImpl = fetch, sleepImpl = sleep
       if (e.status !== undefined) throw e;
       if (isRetryableError(e) && attempt < maxAttempts) {
         const waitMs = retryDelayMs(attempt, null, baseDelayMs);
-        console.warn(`  [pixabay] ${label} failed (${e.message}); retrying in ${Math.round(waitMs / 1000)}s`);
+        console.warn(`  [${tag}] ${label} failed (${e.message}); retrying in ${Math.round(waitMs / 1000)}s`);
         await sleepImpl(waitMs);
         continue;
       }
@@ -112,6 +113,84 @@ async function search(query, { fetchImpl = fetch, sleepImpl = sleep, cacheDir = 
   const hits = (await res.json()).hits || [];
   fs.writeFileSync(file, JSON.stringify(hits));
   if (Number(res.headers?.get?.('x-ratelimit-remaining') || 100) < 40) await sleepImpl(60000); // always leave room on the shared key
+  return hits;
+}
+
+function hasCoverr(env = process.env) {
+  return Boolean(String(env.COVERR_API_KEY || '').trim());
+}
+
+/** Normalizes a free, non-AI Coverr clip into the same shape as a Pixabay hit. */
+function normalizeCoverrHit(h) {
+  if (!h || h.is_premium !== false || h.is_ai_generated === true) return null;
+  const mp4Url = h.urls?.mp4_download || h.urls?.mp4;
+  if (!mp4Url) return null;
+  const isVertical = Boolean(h.is_vertical);
+  // Coverr's mp4_download delivers up to 1080p (1920x1080 landscape or 1080x1920 vertical)
+  const width = isVertical ? Math.min(Number(h.max_width) || 1080, 1080) : Math.min(Number(h.max_width) || 1920, 1920);
+  const height = isVertical ? Math.min(Number(h.max_height) || 1920, 1920) : Math.min(Number(h.max_height) || 1080, 1080);
+  return {
+    id: `coverr:${h.id}`,
+    source: 'coverr',
+    is_vertical: isVertical,
+    duration: Number(h.duration) || 0,
+    tags: Array.isArray(h.tags) ? h.tags.join(', ') : String(h.tags || ''),
+    videos: {
+      large: { url: mp4Url, width, height },
+      tiny: { thumbnail: h.thumbnail || h.poster || '' }
+    }
+  };
+}
+
+/** One Coverr search (free watermark-free clips only). Results are cached for 24 hours under a separate key. */
+async function searchCoverr(query, { fetchImpl = fetch, sleepImpl = sleep, cacheDir = SEARCH_CACHE, env = process.env } = {}) {
+  const key = String(env.COVERR_API_KEY || '').trim();
+  if (!key) return [];
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const q = query.toLowerCase().trim().slice(0, 90);
+  const file = path.join(cacheDir, `${crypto.createHash('sha1').update(`coverr:${q}`).digest('hex')}.json`);
+  if (fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < DAY_MS) return JSON.parse(fs.readFileSync(file, 'utf8'));
+
+  const trackedFetch = async (url, opts) => {
+    try {
+      const r = await fetchImpl(url, opts);
+      await recordKeyUsage({
+        key_name: 'TINY_WHYS_COVERR_API_KEY',
+        provider: 'coverr',
+        channel_id: 'tiny-whys',
+        action: 'search',
+        model: 'coverr-videos',
+        ok: r.ok,
+        http_status: r.status,
+        error_class: r.ok ? null : classifyQuotaError(r.status),
+        ...extractRateLimitHeaders(r),
+      }, { skip: fetchImpl !== fetch });
+      return r;
+    } catch (e) {
+      await recordKeyUsage({
+        key_name: 'TINY_WHYS_COVERR_API_KEY',
+        provider: 'coverr',
+        channel_id: 'tiny-whys',
+        action: 'search',
+        model: 'coverr-videos',
+        ok: false,
+        error_class: classifyQuotaError(0, e?.message),
+      }, { skip: fetchImpl !== fetch });
+      throw e;
+    }
+  };
+
+  const url = `https://api.coverr.co/videos?query=${encodeURIComponent(q)}&page_size=20&urls=true&filter=is_premium:false`;
+  const res = await fetchWithRetry(url, `Coverr search "${q}"`, {
+    fetchImpl: trackedFetch,
+    sleepImpl,
+    headers: { 'x-api-key': key },
+    timeoutMs: 30000,
+    maxAttempts: 2,
+    baseDelayMs: 2000
+  });
+  const hits = ((await res.json()).hits || []).map(normalizeCoverrHit).filter(Boolean);
+  fs.writeFileSync(file, JSON.stringify(hits));
   return hits;
 }
 
@@ -232,6 +311,8 @@ Return JSON: {"pick":1,"score":0,"shows":"what is visible"}`, { images: [canvas.
 
 async function download(hit, file) {
   const res = await fetchWithRetry(pickFile(hit).url, `Clip download #${hit.id}`, { timeoutMs: 180000, maxAttempts: 3, baseDelayMs: 2000 });
+  const contentType = String(res.headers?.get?.('content-type') || '');
+  if (/text\/html/i.test(contentType)) throw new Error(`Clip download #${hit.id} returned HTML instead of video`);
   fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
 }
 
@@ -299,11 +380,56 @@ Suggest 3 different simple 1-2 word searches not in ${JSON.stringify([...tried])
   throw err;
 }
 
+/** Secondary real-footage fallback using free, non-AI Coverr clips. Never throws; returns null on miss or error. */
+async function findCoverrClip(beat, index, seconds, script, taken, workDir, { searchImpl = searchCoverr, sheetImpl = contactSheet, shortlistImpl = shortlist, downloadImpl = download, chooseImpl = chooseMoment } = {}) {
+  if (searchImpl === searchCoverr && !hasCoverr()) return null;
+  const wanted = index === 0 ? MIN_HOOK_SCORE : MIN_SCORE;
+  const file = path.join(workDir, `clip_${index + 1}.mp4`);
+  const tried = new Set();
+  const pool = new Map();
+  let spare = null;
+
+  try {
+    for (const q of unseenQueries(beat.queries, tried).slice(0, 3)) {
+      const hits = await searchImpl(q);
+      hits
+        .filter((h) => h && !taken.has(h.id) && h.duration >= seconds + 0.4 && pickFile(h) && !BAD_TAGS.test(h.tags || ''))
+        .sort((a, b) => Number(Boolean(b.is_vertical)) - Number(Boolean(a.is_vertical)))
+        .slice(0, 8)
+        .forEach((h) => pool.set(h.id, h));
+    }
+    const hits = [...pool.values()].slice(0, 16);
+    const sheet = hits.length ? await sheetImpl(hits) : null;
+    const picked = sheet ? await shortlistImpl(beat, script, sheet) : [];
+    for (const hit of picked) {
+      taken.add(hit.id);
+      await downloadImpl(hit, file);
+      const m = await chooseImpl(beat, script, index === 0, file, hit, seconds);
+      if (m && m.score >= wanted) return { file, id: hit.id, source: 'coverr', duration: hit.duration, ...m };
+      if (m && m.score >= LAST_RESORT_SCORE && m.score > (spare?.score || 0)) spare = { hit, m };
+    }
+    if (spare && index > 0) {
+      await downloadImpl(spare.hit, file);
+      return { file, id: spare.hit.id, source: 'coverr', duration: spare.hit.duration, ...spare.m };
+    }
+  } catch (e) {
+    console.warn(`  [coverr] fallback skipped for "${beat.text}": ${e.message}`);
+  }
+  return null;
+}
+
 /** Makes one verified clip per beat. `recentIds` are clips used in earlier videos. */
-async function collectFootage(videoId, beats, timing, workDir, recentIds = [], cache = {}) {
+async function collectFootage(videoId, beats, timing, workDir, recentIds = [], cache = {}, deps = {}) {
+  const planScenesImpl = deps.planScenesImpl || planScenes;
+  const findClipImpl = deps.findClipImpl || findClip;
+  const findCoverrImpl = deps.findCoverrImpl || findCoverrClip;
+  const drawFallbackImpl = deps.drawFallbackImpl || drawFallback;
+  const renderImageImpl = deps.renderImageImpl || renderImageClip;
+  const renderSceneImpl = deps.renderSceneImpl || renderScene;
+
   const taken = new Set(recentIds);
   const script = beats.map((b) => b.text).join(' ');
-  const drawingFor = await planScenes(videoId, beats, cache);
+  const drawingFor = await planScenesImpl(videoId, beats, cache);
   cache.clips = cache.clips || [];
   const validCache = beats.map((_, i) => {
     const c = cache.clips[i];
@@ -317,8 +443,8 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   const saveDrawing = async (drawn, i, onScreen) => {
     const outFile = path.join(workDir, `scene_${i + 1}.mp4`);
     const file = drawn.image
-      ? await renderImageClip(drawn.image, onScreen, outFile)
-      : await renderScene(drawn.scene, onScreen, outFile);
+      ? await renderImageImpl(drawn.image, onScreen, outFile)
+      : await renderSceneImpl(drawn.scene, onScreen, outFile);
     console.log(`  beat ${i + 1} [${drawn.score}/10] "${beats[i].text}" -> ${drawn.image ? 'Cloudflare illustration' : 'animated drawing'}`);
     const item = { file, start: 0, focusX: 0.5, drawn: true, onScreen, scene: drawn.scene, image: drawn.image, score: drawn.score };
     cache.clips[i] = item;
@@ -343,14 +469,23 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
       continue;
     }
     try {
-      const clip = await findClip(beats[i], i, seconds, script, taken, workDir);
+      const clip = await findClipImpl(beats[i], i, seconds, script, taken, workDir);
       console.log(`  beat ${i + 1} [${clip.score}/10] "${beats[i].text}" -> ${clip.shows}`);
       cache.clips[i] = clip;
       clips.push(clip);
     } catch (e) {
+      const coverrClip = (e.noFootage || e.transient)
+        ? await findCoverrImpl(beats[i], i, seconds, script, taken, workDir)
+        : null;
+      if (coverrClip) {
+        console.log(`  beat ${i + 1} [${coverrClip.score}/10] [coverr] "${beats[i].text}" -> ${coverrClip.shows}`);
+        cache.clips[i] = coverrClip;
+        clips.push(coverrClip);
+        continue;
+      }
       if (i > 0 && e.noFootage && !cache.drawTried?.has(i + 1)) {
         cache.drawTried = cache.drawTried || new Set();
-        const fb = await drawFallback(beats[i], beats[i - 1], beats[i + 1], onScreen, cache);
+        const fb = await drawFallbackImpl(beats[i], beats[i - 1], beats[i + 1], onScreen, cache);
         cache.drawTried.add(i + 1);
         if (fb) {
           await saveDrawing(fb, i, onScreen);
@@ -363,4 +498,17 @@ async function collectFootage(videoId, beats, timing, workDir, recentIds = [], c
   return clips;
 }
 
-module.exports = { collectFootage, search, download, fetchWithRetry, hasUsableClips, unseenQueries, LAST_RESORT_SCORE };
+module.exports = {
+  collectFootage,
+  search,
+  searchCoverr,
+  normalizeCoverrHit,
+  hasCoverr,
+  pickFile,
+  findCoverrClip,
+  download,
+  fetchWithRetry,
+  hasUsableClips,
+  unseenQueries,
+  LAST_RESORT_SCORE
+};

@@ -287,7 +287,7 @@ async function selfTest() {
   assert.strictEqual(JSON.parse(cfReq.opts.body).steps, 4);
   assert.strictEqual(cfBuf.toString(), 'fake-jpg');
 
-  const { recordFailedRun } = require('./daily_autopilot');
+  const { recordFailedRun, buildDescription } = require('./daily_autopilot');
   const noFootVideo = { id: 901, status: 'planned' };
   const noFootErr = new Error('No matching footage for "test"');
   noFootErr.noFootage = true;
@@ -302,6 +302,151 @@ async function selfTest() {
   recordFailedRun({ video_queue: [transientVideo] }, transientVideo, new Error('Pixabay HTTP 500'), () => {});
   assert.strictEqual(transientVideo.failedRuns, 2);
   assert.strictEqual(transientVideo.status, 'failed');
+
+  // Coverr attribution only appears when a Coverr clip was used
+  assert(!/coverr/i.test(buildDescription({ description: 'Test.' }, { title: 'Deep Haze' })));
+  assert(/Videos by Coverr \(https:\/\/coverr\.co\)/.test(buildDescription({ description: 'Test.' }, { title: 'Deep Haze' }, { usedCoverr: true })));
+
+  // Coverr normalization strictly filters out premium/watermarked & AI-generated clips
+  const { normalizeCoverrHit, searchCoverr, findCoverrClip, collectFootage, pickFile } = require('./footage_engine');
+  assert.strictEqual(normalizeCoverrHit({ id: 'p1', is_premium: true, is_ai_generated: false, urls: { mp4_download: 'https://cdn/p.mp4' } }), null);
+  assert.strictEqual(normalizeCoverrHit({ id: 'a1', is_premium: false, is_ai_generated: true, urls: { mp4_download: 'https://cdn/a.mp4' } }), null);
+  assert.strictEqual(normalizeCoverrHit({ id: 'n1', is_premium: false, is_ai_generated: false, urls: {} }), null);
+  const okCoverr = normalizeCoverrHit({
+    id: 'abc123',
+    is_premium: false,
+    is_ai_generated: false,
+    is_vertical: true,
+    duration: '8.5',
+    max_width: 2160,
+    max_height: 3840,
+    tags: ['eye', 'close up'],
+    thumbnail: 'https://cdn.coverr.co/t.jpg',
+    urls: { mp4_download: 'https://cdn.coverr.co/v.mp4?download=true' }
+  });
+  assert.strictEqual(okCoverr.id, 'coverr:abc123');
+  assert.strictEqual(okCoverr.source, 'coverr');
+  assert.strictEqual(okCoverr.duration, 8.5);
+  assert.strictEqual(okCoverr.tags, 'eye, close up');
+  assert.strictEqual(pickFile(okCoverr).height, 1920);
+  const lowResCoverr = normalizeCoverrHit({
+    id: 'low1',
+    is_premium: false,
+    is_ai_generated: false,
+    is_vertical: false,
+    duration: '6',
+    max_width: 1280,
+    max_height: 720,
+    urls: { mp4_download: 'https://cdn.coverr.co/low.mp4' }
+  });
+  assert.strictEqual(pickFile(lowResCoverr), null);
+
+  // searchCoverr uses x-api-key header, filter=is_premium:false, urls=true, and separate cache key
+  const covCache = fs.mkdtempSync(path.join(os.tmpdir(), 'tinywhys-cov-'));
+  try {
+    let covCall = null;
+    const covHits = await searchCoverr('blue sky', {
+      cacheDir: covCache,
+      env: { COVERR_API_KEY: 'cov-key' },
+      sleepImpl: async () => {},
+      fetchImpl: async (url, opts) => {
+        covCall = { url, opts };
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => ({
+            hits: [
+              { id: 'free1', is_premium: false, is_ai_generated: false, duration: '7', max_width: 1920, max_height: 1080, tags: ['sky'], thumbnail: 'https://t', urls: { mp4_download: 'https://v.mp4' } },
+              { id: 'prem1', is_premium: true, is_ai_generated: false, duration: '7', max_width: 1920, max_height: 1080, tags: ['sky'], thumbnail: 'https://t', urls: { mp4_download: 'https://v2.mp4' } },
+              { id: 'ai1', is_premium: false, is_ai_generated: true, duration: '7', max_width: 1920, max_height: 1080, tags: ['sky'], thumbnail: 'https://t', urls: { mp4_download: 'https://v3.mp4' } }
+            ]
+          })
+        };
+      }
+    });
+    assert(/urls=true/.test(covCall.url) && /filter=is_premium:false/.test(covCall.url));
+    assert.strictEqual(covCall.opts.headers['x-api-key'], 'cov-key');
+    assert.deepStrictEqual(covHits.map((h) => h.id), ['coverr:free1']);
+    const cachedCov = await searchCoverr('blue sky', {
+      cacheDir: covCache,
+      env: { COVERR_API_KEY: 'cov-key' },
+      fetchImpl: async () => { throw new Error('must use cache'); }
+    });
+    assert.deepStrictEqual(cachedCov.map((h) => h.id), ['coverr:free1']);
+  } finally {
+    fs.rmSync(covCache, { recursive: true, force: true });
+  }
+
+  // findCoverrClip honors MIN_HOOK_SCORE for beat 1 and returns source:'coverr' when matched
+  const covMatch = await findCoverrClip(fakeBeats[0], 0, 3, 'script', new Set(), os.tmpdir(), {
+    searchImpl: async () => [okCoverr],
+    sheetImpl: async (hits) => ({ image: Buffer.from('s'), hits }),
+    shortlistImpl: async (_b, _s, sh) => sh.hits,
+    downloadImpl: async () => {},
+    chooseImpl: async () => ({ start: 0, focusX: 0.5, score: 8, shows: 'macro eye' })
+  });
+  assert(covMatch && covMatch.source === 'coverr' && covMatch.id === 'coverr:abc123');
+  const covHookLow = await findCoverrClip(fakeBeats[0], 0, 3, 'script', new Set(), os.tmpdir(), {
+    searchImpl: async () => [okCoverr],
+    sheetImpl: async (hits) => ({ image: Buffer.from('s'), hits }),
+    shortlistImpl: async (_b, _s, sh) => sh.hits,
+    downloadImpl: async () => {},
+    chooseImpl: async () => ({ start: 0, focusX: 0.5, score: 7, shows: 'macro eye' })
+  });
+  assert.strictEqual(covHookLow, null);
+
+  // collectFootage order: Pixabay primary (0 Coverr calls) -> Coverr fallback on miss -> AI fallback when both miss -> Coverr rescues HTTP 500
+  const covWork = fs.mkdtempSync(path.join(os.tmpdir(), 'tinywhys-order-'));
+  try {
+    let coverrCalls = 0;
+    let drawCalls = 0;
+    const timing2 = { duration: 6, beats: [{ start: 0, end: 3 }, { start: 3, end: 6 }] };
+    const out1 = await collectFootage(995, fakeBeats.slice(0, 2), timing2, covWork, [], {}, {
+      planScenesImpl: async () => async () => null,
+      findClipImpl: async (_b, idx) => {
+        if (idx === 0) return { file: 'pix1.mp4', id: 1, start: 0, focusX: 0.5, duration: 5, score: 9, shows: 'pix ok' };
+        const e = new Error('No matching footage'); e.noFootage = true; throw e;
+      },
+      findCoverrImpl: async () => {
+        coverrCalls++;
+        return { file: 'cov2.mp4', id: 'coverr:x', source: 'coverr', start: 0, focusX: 0.5, duration: 6, score: 8, shows: 'cov ok' };
+      },
+      drawFallbackImpl: async () => { drawCalls++; return null; }
+    });
+    assert.strictEqual(coverrCalls, 1);
+    assert.strictEqual(drawCalls, 0);
+    assert.strictEqual(out1[0].id, 1);
+    assert.strictEqual(out1[1].source, 'coverr');
+
+    // When both Pixabay and Coverr miss on beat 2, AI fallback runs
+    let covMiss = 0;
+    const out2 = await collectFootage(994, fakeBeats.slice(0, 2), timing2, covWork, [], {}, {
+      planScenesImpl: async () => async () => null,
+      findClipImpl: async (_b, idx) => {
+        if (idx === 0) return { file: 'pix1.mp4', id: 1, start: 0, focusX: 0.5, duration: 5, score: 9, shows: 'pix ok' };
+        const e = new Error('No matching footage'); e.noFootage = true; throw e;
+      },
+      findCoverrImpl: async () => { covMiss++; return null; },
+      drawFallbackImpl: async () => { drawCalls++; return { image: tinyImg, score: 8 }; },
+      renderImageImpl: async (_buf, _sec, outFile) => { fs.writeFileSync(outFile, 'mp4'); return outFile; }
+    });
+    assert.strictEqual(covMiss, 1);
+    assert.strictEqual(drawCalls, 1);
+    assert.strictEqual(out2[1].drawn, true);
+
+    // When Pixabay returns HTTP 500 on beat 1 and Coverr also misses, rethrow the original transient error (not noFootage)
+    await assert.rejects(
+      () => collectFootage(993, [fakeBeats[0]], { duration: 3, beats: [{ start: 0, end: 3 }] }, covWork, [], {}, {
+        planScenesImpl: async () => async () => null,
+        findClipImpl: async () => { const e = new Error('Pixabay HTTP 500'); e.transient = true; throw e; },
+        findCoverrImpl: async () => null
+      }),
+      (e) => e.transient === true && !e.noFootage && /Pixabay HTTP 500/.test(e.message)
+    );
+  } finally {
+    fs.rmSync(covWork, { recursive: true, force: true });
+  }
 
   const ledger = require('./usage_ledger');
   assert.strictEqual(ledger.YT_METHOD_COSTS['videos.insert'], 1600);

@@ -45,10 +45,11 @@ function resolvePython() {
   throw new Error('No Python with edge-tts and numpy found');
 }
 
-function buildDescription(video, music) {
+function buildDescription(video, music, { usedCoverr = false } = {}) {
   const intro = String(video.description || '').replace(/#\w+/g, '').trim();
+  const coverrCredit = usedCoverr ? '\n\nVideos by Coverr (https://coverr.co)' : '';
   return `${intro}\n\nA new everyday mystery every day on Tiny Whys.\n\n#TinyWhys #Science #Shorts\n\n` +
-    `Music: "${music.title}" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/`;
+    `Music: "${music.title}" Kevin MacLeod (incompetech.com)\nLicensed under Creative Commons: By Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/${coverrCredit}`;
 }
 
 /** Script -> narration -> matching footage -> render -> checks. */
@@ -105,7 +106,8 @@ async function produce(video, outDir, usedClips, cache = {}) {
     err.badRender = !badBeats.length && !err.badTiming && !err.badAudio;
     throw err;
   }
-  return { videoPath, thumbPath, title, description: buildDescription(video, music), clipIds: clips.map((c) => c.id).filter(Boolean) };
+  const usedCoverr = clips.some((c) => c?.source === 'coverr' || String(c?.id || '').startsWith('coverr:'));
+  return { videoPath, thumbPath, title, description: buildDescription(video, music, { usedCoverr }), clipIds: clips.map((c) => c.id).filter(Boolean) };
 }
 
 async function runAutopilot() {
@@ -261,4 +263,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runAutopilot, recordFailedRun };
+module.exports = { runAutopilot, recordFailedRun, buildDescription };
