@@ -2602,6 +2602,29 @@
       "lastError": "Quality check failed: beat 7: Visual shows a waving flag instead of illustrating fast moving air creating a low pressure zone.; beat 8: Visual shows a candle flame instead of surrounding air being pulled into the flow.",
       "video_id": "oeQtmwKuoWg",
       "scheduled_slot": "2026-12-30T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "Why does my nose itch when I think about it?",
+      "title": "Why Does My Nose Itch When I Think About It?",
+      "thumb_keywords": [
+        "Nose Itch"
+      ],
+      "hook": "You can feel your nose right now.",
+      "science_concept": "When you focus attention on a body part, the brain's somatosensory cortex amplifies its signals. This top‑down attention reduces the normal filtering that keeps minor sensations unnoticed. The nose receives constant tiny mechanical and thermal inputs, but they are usually ignored. By thinking about the nose, you lift the inhibition, making those faint signals feel like an itch or tingling. The sensation is therefore a perceptual awareness rather than a new physical stimulus.",
+      "try_this_tip": "Close your eyes and try not to think about your nose for 30 seconds—notice how it suddenly becomes noticeable.",
+      "description": "Ever notice your nose tingling when you think about it? Learn why your brain makes you feel it.",
+      "pinned_comment": "Do you feel your nose more when you think about it? Let us know!",
+      "tags": [
+        "nose itch when thinking",
+        "why nose tingles",
+        "attention body sensation",
+        "somatosensory awareness",
+        "why you feel your nose"
+      ],
+      "id": 46,
+      "status": "scheduled",
+      "video_id": "A55oo2-fj40",
+      "scheduled_slot": "2026-12-31T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }

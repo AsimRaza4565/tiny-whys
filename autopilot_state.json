@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2026-12-30",
-  "lastSlotUtc": "2026-12-30T17:00:00.000Z",
+  "lastRunDate": "2026-12-31",
+  "lastSlotUtc": "2026-12-31T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -204,15 +204,21 @@
       "title": "Why Is Your Breath Both Hot and Cold?",
       "publishAt": "2026-12-30T17:00:00.000Z",
       "videoId": "oeQtmwKuoWg"
+    },
+    {
+      "id": 46,
+      "title": "Why Does My Nose Itch When I Think About It?",
+      "publishAt": "2026-12-31T17:00:00.000Z",
+      "videoId": "A55oo2-fj40"
     }
   ],
   "lastVideos": [
     {
-      "id": 45,
-      "videoId": "oeQtmwKuoWg",
-      "title": "Why Is Your Breath Both Hot and Cold?",
-      "publishAt": "2026-12-30T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/oeQtmwKuoWg"
+      "id": 46,
+      "videoId": "A55oo2-fj40",
+      "title": "Why Does My Nose Itch When I Think About It?",
+      "publishAt": "2026-12-31T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/A55oo2-fj40"
     }
   ],
   "usedClips": [
@@ -445,7 +451,20 @@
     223122,
     3501,
     20112,
-    129420
+    129420,
+    125430,
+    215152,
+    199039,
+    43459,
+    215189,
+    327083,
+    275914,
+    122737,
+    43633,
+    122390,
+    148539,
+    129425,
+    251346
   ],
   "slackNotified": {
     "published:nVQ54oj7h2o": "2026-12-17T17:21:42.083Z",
