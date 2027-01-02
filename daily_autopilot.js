@@ -243,14 +243,13 @@ async function runAutopilot() {
   await notifyScheduled();
 }
 
-/** Counts a failed run on this idea; skips immediately after 1 footage-unavailability failure, or MAX_FAILED_RUNS otherwise. */
+/** Counts a failed run on this idea; after MAX_FAILED_RUNS it is marked failed so the next run takes the next idea. */
 function recordFailedRun(rules, video, err, save = saveJson) {
   video.failedRuns = (video.failedRuns || 0) + 1;
   video.lastError = err.message.slice(0, 300);
-  const limit = err?.noFootage ? 1 : MAX_FAILED_RUNS;
-  if (video.failedRuns >= limit) {
+  if (video.failedRuns >= MAX_FAILED_RUNS) {
     video.status = 'failed';
-    console.warn(`Video #${video.id} has failed ${video.failedRuns} run${video.failedRuns === 1 ? '' : 's'}${err?.noFootage ? ' (no matching footage)' : ''}. The next run will take the next idea (set its status back to "planned" to retry it).`);
+    console.warn(`Video #${video.id} has failed ${video.failedRuns} runs. The next run will take the next idea (set its status back to "planned" to retry it).`);
   }
   save(RULES_PATH, rules);
 }

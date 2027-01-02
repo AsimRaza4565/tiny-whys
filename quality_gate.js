@@ -293,6 +293,9 @@ async function selfTest() {
   noFootErr.noFootage = true;
   recordFailedRun({ video_queue: [noFootVideo] }, noFootVideo, noFootErr, () => {});
   assert.strictEqual(noFootVideo.failedRuns, 1);
+  assert.strictEqual(noFootVideo.status, 'planned');
+  recordFailedRun({ video_queue: [noFootVideo] }, noFootVideo, noFootErr, () => {});
+  assert.strictEqual(noFootVideo.failedRuns, 2);
   assert.strictEqual(noFootVideo.status, 'failed');
 
   const transientVideo = { id: 902, status: 'planned' };
