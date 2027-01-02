@@ -2648,6 +2648,30 @@
       "status": "scheduled",
       "video_id": "6k93mQfKEzo",
       "scheduled_slot": "2027-01-01T17:00:00.000Z (10:00 PM PKT)"
+    },
+    {
+      "topic": "The Size-Weight Illusion (Charpentier's Illusion)",
+      "title": "Why Do Small Objects Feel Heavier?",
+      "thumb_keywords": [
+        "Small",
+        "Heavier"
+      ],
+      "hook": "Small objects actually feel heavier to you.",
+      "science_concept": "This is known as the Size-Weight Illusion, and it happens because your brain is a prediction machine. When you see a large object, your brain expects it to be heavy and pre-activates your muscles with significant force. When you lift it and it is lighter than that prediction, your brain interprets the ease as the object being feather-light. For a small object, your brain expects very little weight and applies minimal force. When it resists more than expected, your brain perceives it as much heavier than its actual mass. Your perception of weight is a calculation of expectation versus reality, not just raw sensory data.",
+      "try_this_tip": "Put the same heavy book in a small box and a large box, then lift them.",
+      "description": "Your brain is constantly making guesses about the world, but sometimes it gets them wrong. Discover the Size-Weight Illusion and why your eyes can trick your muscles.",
+      "pinned_comment": "Did the smaller box feel heavier to you?",
+      "tags": [
+        "brain tricks",
+        "science facts",
+        "human biology",
+        "illusions",
+        "psychology"
+      ],
+      "id": 48,
+      "status": "planned",
+      "failedRuns": 1,
+      "lastError": "Quality check failed: beat 1: The visual shows coins being held in a hand for 'Small objects actually feel heavier to you', but the caption text 'ACTUALLY FEEL' relates to line 1 while the video context is unclear.; beat 11: The visual shows peppercorns on a spoon for the line 'You aren't measuring "
     }
   ]
 }
