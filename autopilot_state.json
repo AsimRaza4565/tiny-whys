@@ -3,8 +3,8 @@
   "channelId": "UCgzKcUqdpwE7UdE1XD3dZcQ",
   "publishSlotPKT": "20:30",
   "publishSlotUTC": "15:30",
-  "lastRunDate": "2027-01-01",
-  "lastSlotUtc": "2027-01-01T17:00:00.000Z",
+  "lastRunDate": "2027-01-02",
+  "lastSlotUtc": "2027-01-02T17:00:00.000Z",
   "nextAiVideoId": 13,
   "titleHistory": [
     {
@@ -216,15 +216,21 @@
       "title": "Why Can't You Feel Wetness?",
       "publishAt": "2027-01-01T17:00:00.000Z",
       "videoId": "6k93mQfKEzo"
+    },
+    {
+      "id": 48,
+      "title": "Why Do Small Objects Feel Heavier?",
+      "publishAt": "2027-01-02T17:00:00.000Z",
+      "videoId": "stkaxEZLQ8o"
     }
   ],
   "lastVideos": [
     {
-      "id": 47,
-      "videoId": "6k93mQfKEzo",
-      "title": "Why Can't You Feel Wetness?",
-      "publishAt": "2027-01-01T17:00:00.000Z",
-      "url": "https://youtube.com/shorts/6k93mQfKEzo"
+      "id": 48,
+      "videoId": "stkaxEZLQ8o",
+      "title": "Why Do Small Objects Feel Heavier?",
+      "publishAt": "2027-01-02T17:00:00.000Z",
+      "url": "https://youtube.com/shorts/stkaxEZLQ8o"
     }
   ],
   "usedClips": [
@@ -483,7 +489,18 @@
     119,
     19167,
     68056,
-    324683
+    324683,
+    11254,
+    125771,
+    135161,
+    192292,
+    7954,
+    "coverr:xxJoOcQSab",
+    3191,
+    394689,
+    "coverr:whERxpEzUf",
+    215188,
+    213021
   ],
   "slackNotified": {
     "published:awgKlv6zQY8": "2026-12-18T17:22:08.970Z",

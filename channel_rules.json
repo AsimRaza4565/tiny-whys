@@ -2669,9 +2669,11 @@
         "psychology"
       ],
       "id": 48,
-      "status": "planned",
+      "status": "scheduled",
       "failedRuns": 1,
-      "lastError": "Quality check failed: beat 1: The visual shows coins being held in a hand for 'Small objects actually feel heavier to you', but the caption text 'ACTUALLY FEEL' relates to line 1 while the video context is unclear.; beat 11: The visual shows peppercorns on a spoon for the line 'You aren't measuring "
+      "lastError": "Quality check failed: beat 1: The visual shows coins being held in a hand for 'Small objects actually feel heavier to you', but the caption text 'ACTUALLY FEEL' relates to line 1 while the video context is unclear.; beat 11: The visual shows peppercorns on a spoon for the line 'You aren't measuring ",
+      "video_id": "stkaxEZLQ8o",
+      "scheduled_slot": "2027-01-02T17:00:00.000Z (10:00 PM PKT)"
     }
   ]
 }
